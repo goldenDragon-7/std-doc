@@ -64,8 +64,8 @@
           "groups": [
             {
               "rows": [
-                { "cells": [ {"text":"Session-only cron (no durable persistence)"}, {"text":"accepted, under review"} ] },
-                { "cells": [ {"text":"Postgres NOTIFY over polling for channel"}, {"text":"accepted"} ] }
+                [ {"text":"Session-only cron (no durable persistence)"}, {"text":"accepted, under review"} ],
+                [ {"text":"Postgres NOTIFY over polling for channel"}, {"text":"accepted"} ]
               ]
             }
           ]
@@ -90,8 +90,8 @@
           "groups": [
             {
               "rows": [
-                { "cells": [ {"text":"cron -> loop-gate"}, {"text":"false-pass on expired job"} ] },
-                { "cells": [ {"text":"channel -> handoff writer"}, {"text":"delivered:true read as received"} ] }
+                [ {"text":"cron -> loop-gate"}, {"text":"false-pass on expired job"} ],
+                [ {"text":"channel -> handoff writer"}, {"text":"delivered:true read as received"} ]
               ]
             }
           ]

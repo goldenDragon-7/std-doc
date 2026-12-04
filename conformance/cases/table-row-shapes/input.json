@@ -1,0 +1,43 @@
+{
+  "title": "Table Row Shapes",
+  "nodes": [
+    {
+      "slug": "rows",
+      "title": "Row Shapes",
+      "tagline": "the shapes the C1 render gate reads",
+      "blocks": [
+        {
+          "type": "prose",
+          "text": "Every row below is the CORRECT array shape. This case pins the bytes of the table primitive's row rendering, because the C1 authored-vs-rendered gate (ARM 2 / ARM 2.b) decides by reading the rendered structure: a <tr> inside <tbody> means a row was authored, and a <td> inside it means its cells reached the reader. If the template ever stops emitting <td> for a correct row, the gate would start reporting content loss on every healthy table in the repo. Without this fixture, that drift is invisible until an author is told their working table is broken."
+        },
+        {
+          "type": "table",
+          "columns": ["left", "middle", "right"],
+          "groups": [
+            {
+              "rows": [
+                ["a1", "a2", "a3"],
+                ["b1", "b2", "b3"]
+              ]
+            },
+            {
+              "name": "named group",
+              "rows": [
+                ["c1", "c2", "c3"]
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "columns": ["one"],
+          "groups": [
+            {
+              "rows": [["single column row"]]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

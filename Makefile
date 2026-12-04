@@ -26,7 +26,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION)
 # (no glibc/musl linkage); cross-compiled entirely from one host, no Windows box.
 PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 
-.PHONY: build release verify sign clean version dist
+.PHONY: build release verify sign clean version dist check-floor
 
 # Internal-only paths pruned from the public source bundle (make dist).
 #
@@ -38,11 +38,15 @@ PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 # blocks anything not deliberately admitted. This list is convenience; that gate
 # is the guarantee.
 DIST_EXCLUDE := briefs _audit_out prd HANDOFF.md CLAUDE.md COMING-ATTRACTIONS.md RELEASE.md Makefile.internal \
-                strategy services contrib bridge \
+                strategy services contrib bridge control GATES.json VERSION.txt instruments probes .agents \
                 docs/design docs/findings docs/primitive-candidates docs/templates/GAPS.md \
+                docs/architecture docs/packages docs/history docs/plans docs/releases \
                 .claude go/LETTER-to-the-next-maker.md go/probably_trash \
                 style-interview/demo/_review-spec style-interview/demo/pager-preview \
-                style-interview/demo/published-pager conformance/cases/prd-python-prep
+                style-interview/demo/published-pager conformance/cases/prd-python-prep \
+                scripts/control-status.py scripts/check-*.sh scripts/gen_arch_viewer.py \
+                scripts/gen-backlog-triage.py scripts/gates_status_board.sh scripts/post-release-cleanup.sh \
+                scripts/run_advisory.sh scripts/lib
 DIST_NAME    := std-doc-$(VERSION)
 
 build:
@@ -88,6 +92,17 @@ dist:
 	@echo "public bundle:  $(DIST)/$(DIST_NAME)/   (pruned: $(DIST_EXCLUDE))"
 	@echo "dist tarball:   $(DIST)/$(DIST_NAME)-dist.tar.gz"
 	@du -sh $(DIST)/$(DIST_NAME) | sed 's/^/total:          /'
+
+# Tier 0 floor gate — SDLC control plane, ruling propagation, arch reconciliation,
+# package-to-arch link, gates registry, and fast pure-Go unit suites (<2 min).
+check-floor:
+	python3 scripts/control-status.py --verify
+	bash scripts/check-ruling-propagation.sh
+	bash scripts/check-arch-reconciliation.sh
+	bash scripts/check-package-arch-link.sh
+	bash scripts/check-gates-registered.sh
+	bash scripts/check-provisional-gates.sh
+	cd $(MODULE_DIR) && $(GO) test ./internal/core ./internal/template ./internal/gate ./internal/palette ./internal/sanitize ./internal/wire
 
 # Prove a real artifact works: conformance gate, then extract one tarball to a
 # clean dir and publish from it (lib must travel correctly).

@@ -309,6 +309,147 @@ func richTextCode(raw string) string {
 	return b.String()
 }
 
+// mdAnyLinkRe matches markdown links [label](target) for opt-in richinline.
+// Targets are strictly gated by isSafeInlineURL before emitting an <a> tag.
+var mdAnyLinkRe = regexp.MustCompile(`\[([^\[\]]+)\]\(([^\s()<>'"]+)\)`)
+
+// italicRe matches *italic* spans (non-empty, not starting/ending with space,
+// not adjacent to another asterisk so **bold** is never misread as italic).
+var italicRe = regexp.MustCompile(`\*([^\s*](?:[^*\n]*[^\s*])?)\*`)
+
+// isSafeInlineURL allows only http://, https://, #fragment, and relative paths
+// (no protocol-relative // and no other schemes like javascript: or data:).
+func isSafeInlineURL(raw string) bool {
+	if raw == "" || strings.ContainsAny(raw, " \t\r\n\"'<>\\") {
+		return false
+	}
+	low := strings.ToLower(raw)
+	if strings.HasPrefix(low, "https://") {
+		return len(low) > len("https://")
+	}
+	if strings.HasPrefix(low, "http://") {
+		return len(low) > len("http://")
+	}
+	if strings.HasPrefix(raw, "#") {
+		return len(raw) > 1
+	}
+	if strings.HasPrefix(raw, "//") {
+		return false
+	}
+	// Reject any other scheme (javascript:, data:, vbscript:, file:, etc.):
+	// a colon appearing before the first '/', '?', or '#' denotes a URL scheme.
+	for i := 0; i < len(raw); i++ {
+		switch raw[i] {
+		case ':':
+			return false
+		case '/', '?', '#':
+			return true
+		}
+	}
+	return true
+}
+
+// richInlineFormat is the opt-in `richinline` op renderer (Ctx.RichInline).
+// Kept strictly separate from legacy richInline/richText/richTextCode so all
+// 91 legacy conformance goldens stay byte-identical.
+//
+// Escapes all raw HTML before/around every span, resolving `code` first so
+// formatting inside code spans remains literal, then safe [label](url) links,
+// then **bold**, then *italic*.
+func richInlineFormat(raw string) string {
+	if !strings.ContainsAny(raw, "`*[") {
+		return esc(raw)
+	}
+	var b strings.Builder
+	// Split on backticks only when paired; an odd trailing backtick stays literal.
+	segs := strings.Split(raw, "`")
+	limit := len(segs)
+	trailingBacktick := false
+	if limit%2 == 0 {
+		// Unmatched backtick: treat the final delimiter + tail as plain text.
+		trailingBacktick = true
+		limit--
+	}
+	for i := 0; i < limit; i++ {
+		if i%2 == 1 {
+			b.WriteString("<code>" + esc(segs[i]) + "</code>")
+			continue
+		}
+		b.WriteString(richInlineLinksAndEmphasis(segs[i]))
+	}
+	if trailingBacktick {
+		b.WriteString(richInlineLinksAndEmphasis("`" + segs[limit]))
+	}
+	return b.String()
+}
+
+func richInlineLinksAndEmphasis(raw string) string {
+	locs := mdAnyLinkRe.FindAllStringSubmatchIndex(raw, -1)
+	if len(locs) == 0 {
+		return richInlineBoldItalic(raw)
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range locs {
+		b.WriteString(richInlineBoldItalic(raw[last:m[0]]))
+		label, target := raw[m[2]:m[3]], raw[m[4]:m[5]]
+		if isSafeInlineURL(target) {
+			b.WriteString(`<a href="` + esc(target) + `">` + richInlineBoldItalic(label) + `</a>`)
+		} else {
+			// Unsafe scheme (e.g. javascript:, data:) — emit escaped literal text, never an anchor.
+			b.WriteString(esc(raw[m[0]:m[1]]))
+		}
+		last = m[1]
+	}
+	b.WriteString(richInlineBoldItalic(raw[last:]))
+	return b.String()
+}
+
+func richInlineBoldItalic(raw string) string {
+	if !strings.Contains(raw, "*") {
+		return esc(raw)
+	}
+	// Resolve paired **bold** first.
+	if strings.Contains(raw, "**") {
+		parts := strings.Split(raw, "**")
+		if len(parts)%2 == 1 {
+			var b strings.Builder
+			for i, p := range parts {
+				if i%2 == 1 {
+					if p == "" {
+						b.WriteString("****")
+					} else {
+						b.WriteString("<strong>" + richInlineItalicOnly(p) + "</strong>")
+					}
+				} else {
+					b.WriteString(richInlineItalicOnly(p))
+				}
+			}
+			return b.String()
+		}
+	}
+	return richInlineItalicOnly(raw)
+}
+
+func richInlineItalicOnly(raw string) string {
+	if !strings.Contains(raw, "*") {
+		return esc(raw)
+	}
+	locs := italicRe.FindAllStringSubmatchIndex(raw, -1)
+	if len(locs) == 0 {
+		return esc(raw)
+	}
+	var b strings.Builder
+	last := 0
+	for _, m := range locs {
+		b.WriteString(esc(raw[last:m[0]]))
+		b.WriteString("<em>" + esc(raw[m[2]:m[3]]) + "</em>")
+		last = m[1]
+	}
+	b.WriteString(esc(raw[last:]))
+	return b.String()
+}
+
 func itoa(i int) string { return strconv.Itoa(i) }
 
 // --- node accessors (a node is a *wire.OrderedMap) -------------------------

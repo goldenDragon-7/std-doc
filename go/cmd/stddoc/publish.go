@@ -99,6 +99,16 @@ func cmdPublish(args []string) error {
 		if lerr != nil {
 			return lerr
 		}
+		// C1 — the authored-vs-rendered gate (gitea #11/#12, redirects #13).
+		// "Renders a broken page silently" is exactly what the comment above
+		// promised to prevent, and exactly what shipped anyway: core.Lint only
+		// typechecks the JSON. This pass asks whether the READER got what the
+		// author wrote, and aborts publish when they did not.
+		renderedFindings, rerr := core.LintRendered(doc, lib)
+		if rerr != nil {
+			return rerr
+		}
+		findings = append(findings, renderedFindings...)
 		// Warnings are surfaced even on a successful publish. A warning nobody
 		// ever sees is not a warning — it is a silent degrade wearing a label.
 		if len(findings) > 0 {

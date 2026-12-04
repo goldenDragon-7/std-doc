@@ -52,15 +52,20 @@ func buildRegistry(lib *library.Library) (*registry.Registry, error) {
 			return template.Render(tmpl, block, ctx)
 		}, cssMap[t])
 		if raw, ok := rawTmpl[t]; ok {
-			fv := fieldValidator(t, raw)
+			validators := []func(*wire.OrderedMap) []registry.Finding{fieldValidator(t, raw)}
 			if sel, isVariant := detectVariantSelector(raw); isVariant {
-				vv := variantValidator(t, sel)
-				reg.RegisterValidator(t, func(b *wire.OrderedMap) []registry.Finding {
-					return append(fv(b), vv(b)...)
-				})
-			} else {
-				reg.RegisterValidator(t, fv)
+				validators = append(validators, variantValidator(t, sel))
 			}
+			if ceiling := cssRevealLadderCeiling(cssMap[t]); ceiling > 0 {
+				validators = append(validators, revealLadderValidator(t, findRevealListField(raw), ceiling))
+			}
+			reg.RegisterValidator(t, func(b *wire.OrderedMap) []registry.Finding {
+				var out []registry.Finding
+				for _, fn := range validators {
+					out = append(out, fn(b)...)
+				}
+				return out
+			})
 		}
 	}
 

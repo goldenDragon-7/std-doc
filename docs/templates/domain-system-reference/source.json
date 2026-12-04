@@ -77,9 +77,9 @@
           "groups": [
             {
               "rows": [
-                { "cells": [ {"text":"Max recurring lifetime"}, {"text":"7 days, then final fire + silent delete"} ] },
-                { "cells": [ {"text":"Jitter"}, {"text":"up to 10% of period, max 15 min"} ] },
-                { "cells": [ {"text":"Fires only when"}, {"text":"REPL is idle (not mid-query)"} ] }
+                [ {"text":"Max recurring lifetime"}, {"text":"7 days, then final fire + silent delete"} ],
+                [ {"text":"Jitter"}, {"text":"up to 10% of period, max 15 min"} ],
+                [ {"text":"Fires only when"}, {"text":"REPL is idle (not mid-query)"} ]
               ]
             }
           ]

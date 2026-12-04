@@ -82,7 +82,7 @@ then, this one-time step is expected.)*
 ## The 60-second first run
 
 In Claude, say **`/std-doc`** (or *"turn this into a doc I can talk to"*). Claude
-writes the doc, publishes it, serves it, hands you a `http://localhost:33333/…`
+writes the doc, publishes it, serves it, hands you a `http://127.0.0.1:33333/…`
 URL, and watches the inbox. **Select any sentence and leave a comment** — Claude
 edits the doc and it reloads, walking you through exactly what changed. That loop
 — comment → edit → reload-with-walkthrough — *is* std-doc.
@@ -91,14 +91,56 @@ New here? Just say *"introduce yourself"* — it'll open with **Meet std-doc**.
 
 ---
 
+## What's new in v0.15.0
+
+- **Modern zero-CDN Web UI library:** 74 declarative keys in `templates.json` (81 listed by `stddoc primitives`, including 10 new zero-CDN native HTML/CSS primitives: `accordion`, `popover-note`, `dialog-detail`, `bento-grid`, `metric-strip`, `evidence-matrix`, `changelog`, `diff-view`, `arch-card`, and `presence-bar`), plus opt-in inline formatting (`richinline`).
+- **8 canonical Layer-2 page templates:** `decision-board`, `rfc-decision`, `architecture-review`, `runbook`, `status-report`, `detective-findings`, `onboarding-tour`, and `release-dossier` — see `examples/layer2-templates/`.
+- **5 built-in visual styles (including 2 OKLCH voices):** `techno-dark`, `parchment-light`, `playful`, `editorial-ink`, and `studio-slate` (`stddoc publish --style studio-slate`).
+- **Derived search & structural lint:** Search indexing is derived directly from `templates.json` (zero manual field lists), CSS tabs scale up to 24 with CSS-derived lint thresholds, and rendered lint catches accidental empty table cells.
+- **Single-host multi-doc daemon & embeddable Go host:** One lightweight loopback process per user (`stddoc daemon start|status|stop`) serving multiple mounted documents behind a Hub Dashboard (`/`), path-scoped `/d/<slug>/` routes, out-of-tree read-only state overlays (never mutating mounted doc folders), and live SSE (`/d/<slug>/events`) — powered by the zero-dependency `go/pkg/stddocserve` package.
+- **Multiplayer Edition architecture & hooks:** Built-in `Host.OnFeedback` and `Host.PublishEvent` SSE hooks plus the `presence-bar` primitive connect cleanly to an embedding P2P host gateway for signed Ed25519 invites, 4-role RBAC, live peer presence, and cross-host reload.
+
+---
+
+## Single-host daemon & Multiplayer Edition
+
+### Single-host multi-document serving
+
+Run one local daemon on `127.0.0.1:33333` and mount as many living documents as you like:
+
+```bash
+stddoc daemon start                                         # start the single-user loopback host (127.0.0.1:33333)
+stddoc serve ./published --slug design-review --note "RFC"  # mount into the live host -> http://127.0.0.1:33333/d/design-review/
+stddoc ls                                                   # list every mounted doc on the Hub Dashboard
+stddoc status design-review                                 # open / answered / declined comments
+stddoc unmount design-review                                # detach a mounted document
+stddoc daemon stop                                          # stop cleanly (mounts persist in state/mounts.json)
+```
+
+Mounted document directories are **never written to** by default — feedback (`inbox.jsonl`, `history.json`) and co-drawing boards live in `~/.config/stddoc/state/<slug>/`, so even read-only (`0555`) folders serve cleanly. Need the classic isolated one-off server instead? Pass `stddoc serve ./published --standalone --port 33333`.
+
+### Using Multiplayer Edition
+
+Multiplayer Edition layers signed peer-to-peer collaboration over `go/pkg/stddocserve` using an embedding P2P host gateway (which mounts the host at `/stddoc/` and exposes `/stddoc/api/v1/mp/*` and the `stddoc__share` / `stddoc__join` / `stddoc__members` MCP tools):
+
+1. **Mount on the host:** `stddoc serve ./published --slug design-review` (auto-discovers the live host via `STDDOC_HOST_URL` → `~/.config/stddoc/cf-serve.json` → `~/.config/stddoc/daemon.json`) or `stddoc__mount`.
+2. **Mint an expiring Ed25519 invite:** Call `stddoc__share` or `POST /stddoc/api/v1/mp/share` with `{"slug":"design-review","role":"commenter","ttl_hours":24,"max_uses":5}` to receive a single-doc `stddoc-invite:...` link (default TTL 24h, max 7 days, 1–64 uses enforced host-side).
+3. **Join on a peer host:** Call `stddoc__join` or `POST /stddoc/api/v1/mp/join` with `{"invite":"stddoc-invite:...","name":"maya"}`. The peer verifies the host-signed capability, proves invite possession without sending the invite secret over the relay, pulls the document snapshot (automatically chunked above 40 KiB), and mounts a local browser mirror at `http://127.0.0.1:<port>/stddoc/d/<slug>/`.
+4. **Collaborate live:** Browser comments trigger `Host.OnFeedback`, sign and replicate over the relay, and push SSE `reload`/`feedback` and `presence` updates (`GET/POST /stddoc/api/v1/mp/presence`) straight into connected tabs and `presence-bar` strips.
+5. **Manage RBAC & revoke:** Call `stddoc__members` or `GET/POST /stddoc/api/v1/mp/members` (`action`: `list` | `set_role` | `revoke`) across four roles — `owner`, `editor`, `commenter` (default), and strictly read-only `reader`. Revocations persist in `members.jsonl` and reject subsequent comments/joins with `member_revoked`.
+
+Walk through the full worked guide (including HTTP payloads, Go embedding, and security details) in **`examples/multiplayer-quickstart/`**.
+
+---
+
 ## Where to go next
 
 - **`style-interview/`** — the onboarding tutorial. Seven short pages that teach the
   voice by *being* the thing they describe. Start here; it's the warmest door.
-- **`SKILL.md`** — the full how-to: the four moves, the reply protocol, the detail.
+- **`SKILL.md`** — the full how-to: the four moves, CLI commands, styles, single-host daemon, and Multiplayer workflow.
 - **`self-doc/`** — std-doc documented as a std-doc. It self-hosts; read it served.
 - **`examples/`** — worked, runnable docs: `hello-living-doc`, `structured-controls`,
-  `data-derived-example`.
+  `data-derived-example`, `primitive-gallery`, `layer2-templates` (all 8 canonical page templates), and `multiplayer-quickstart` (single-host daemon + Multiplayer Edition guide).
 
 ---
 

@@ -50,20 +50,25 @@ truth, (2) multi-page + auto-generated nav, (3) auto-rebake on every change,
 `evidence` drill-down layer renders as collapsed `<details>`.
 
 > **Go-only.** The engine is the single `stddoc` Go binary (`go/cmd/stddoc`,
-> built from `go/`); the library is **data** in `go/stddoc-lib/`. There is no
+> built from `go/`); the multi-document HTTP host lives in pure-Go stdlib-only
+> `go/pkg/stddocserve`; the library is **data** in `go/stddoc-lib/`. There is no
 > Python in this package anymore. The commands below are the whole surface:
-> `publish · freeze · serve · roll · graduate · primitives`. (`serve` folds in
-> the old inject + server + watch jobs. `primitives` lists every primitive —
-> see examples/primitive-gallery/ to see them all live.)
+> `publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives`.
+> (`primitives` lists every registered primitive with a one-line description —
+> see `examples/primitive-gallery/` and `examples/layer2-templates/` live.)
 
 ```bash
-stddoc publish source.json published            # derive HTML from canonical JSON
-stddoc publish source.json published --overlay ~/prefs.css   # + inline reader-preference CSS (survives freeze)
-stddoc serve   published                         # inject widget + serve + presence heartbeat
-stddoc freeze  published                          # portable server-free snapshot + .zip
-stddoc status  published                          # which comments are open · answered · declined
-stddoc ls                                         # every live std-doc server on this machine, one row each
-stddoc inject  published                          # (re)inject the widget without starting a server
+stddoc publish source.json published --style studio-slate  # derive HTML from canonical JSON
+stddoc publish source.json published --overlay ~/prefs.css # + inline reader-preference CSS (survives freeze)
+stddoc lint    source.json                                 # validate schema + rendered checks (tabs, empty cells)
+stddoc daemon  start                                       # start single-host loopback daemon (127.0.0.1:33333)
+stddoc serve   published [--slug name] [--standalone]      # mount into live host (or run isolated with --standalone)
+stddoc unmount <slug>                                      # detach a mounted doc from the live host
+stddoc freeze  published                                   # portable server-free snapshot + .zip (0 external refs)
+stddoc status  published                                   # which comments are open · answered · declined
+stddoc ls                                                  # every mounted doc / live std-doc server on this machine
+stddoc inject  published                                   # (re)inject the widget without starting a server
+stddoc primitives [--count]                                # list all 81 registered primitives (74 templates.json keys)
 ```
 
 `publish` only renders the pages — `serve` injects the comment widget. A published
@@ -76,16 +81,30 @@ share one `feedback/` dir, so when you reply set the change's `page` (see
 `protocol/responding.md`) — that's what makes History click-to-navigate across
 pages. Moves 1–2 still govern the *prose inside* nodes; Moves 3–4 are unchanged.
 
-**Style preference (remembering a reader's default).** Three named styles ship:
-`techno-dark` (default), `parchment-light`, `playful`. `publish --style <name>`
-picks one. Precedence: **`--style` flag › `STDDOC_STYLE` env › `techno-dark`** —
-so a reader can set `STDDOC_STYLE=playful` once for a persistent default. And if
+**Style preference (remembering a reader's default).** Five named styles ship:
+`techno-dark` (default), `parchment-light`, `playful`, plus two OKLCH voices
+added in v0.15.0: `editorial-ink` (warm print-inspired light) and `studio-slate`
+(balanced dark slate). `publish --style <name>` picks one. Precedence:
+**`--style` flag › `STDDOC_STYLE` env › `techno-dark`** —
+so a reader can set `STDDOC_STYLE=studio-slate` once for a persistent default. And if
 they ever say *"make `<style>` my default,"* **record it as a one-line note in
-their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: playful`) and honor it
+their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: studio-slate`) and honor it
 on every publish thereafter. That note is where a per-reader preference lives —
 the skill has no other persistent state.
 
-**Bring your own style.** The three named styles are not a cap. Drop any
+**Layer-2 page templates & modern zero-CDN primitives (v0.15.0).** Eight canonical
+page templates ship in `go/stddoc-lib/page_templates.json` (`decision-board`,
+`rfc-decision`, `architecture-review`, `runbook`, `status-report`,
+`detective-findings`, `onboarding-tour`, `release-dossier`) — author a node with
+`"template": "<name>"` and pass only its structured fields; see
+**`examples/layer2-templates/`**. Ten zero-CDN native HTML/CSS primitives
+(`accordion`, `popover-note`, `dialog-detail`, `bento-grid`, `metric-strip`,
+`evidence-matrix`, `changelog`, `diff-view`, `arch-card`, `presence-bar`) plus
+opt-in `richinline` formatting require zero external scripts and pass `freeze`
+cleanly. Search indexing is derived automatically from `templates.json` — no
+manual field allowlist to maintain.
+
+**Bring your own style.** The five named styles are not a cap. Drop any
 `<name>.css` into `stddoc-lib/styles/` (a `:root{…}` token block — copy
 `parchment-light.css` and change the values) and `publish --style <name>` uses
 it; point `STDDOC_LIB` at your own library copy to keep a client style out of
@@ -181,10 +200,23 @@ touch** — a page load or an edit to the doc. Open the **`http://localhost:…`
 URL, *not* the `file://` one (only the served copy listens). Direct equivalent:
 
 ```bash
-stddoc serve <dir> --port 33333            # --recursive for subfolders
+stddoc daemon start                                 # start single-host loopback daemon (127.0.0.1:33333)
+stddoc serve <dir> --slug <name> --note "<label>"   # mount into active host -> /d/<name>/
+stddoc serve <dir> --standalone --port 33333        # isolated single-doc server (--recursive for subfolders)
 ```
 
-`--port` is a **preference, not a claim**: the server force-checks it by binding
+**Single-host discovery & read-only overlay (v0.15.0).** Unless `--standalone` is
+passed, `stddoc serve` discovers a live multi-doc host in strict order —
+`STDDOC_HOST_URL` → `~/.config/stddoc/cf-serve.json` → `~/.config/stddoc/daemon.json`
+(verified via `GET /health`) — mounts the directory at `/d/<slug>/`, lists it on
+the Hub Dashboard (`/`), and stores feedback/codraw state in an out-of-tree
+overlay (`~/.config/stddoc/state/<slug>/`) so the document directory is never
+mutated (even on `0555` read-only mounts). The daemon binds `127.0.0.1` by
+default (opt-in `--bind-all`) and streams live `reload`, `feedback`, and
+`presence` updates over SSE at `/d/<slug>/events`. Use `stddoc daemon status`,
+`stddoc daemon stop`, and `stddoc unmount <slug>` to manage mounts.
+
+In `--standalone` mode, `--port` is a **preference, not a claim**: the server force-checks it by binding
 (atomic — no lsof race), and if it's busy it **advances to the next free port**,
 prints the real URL, and writes the chosen port to `<dir>/feedback/.port` as a
 small JSON state marker — `{"port":…, "state":"serving", …}` while it's up, and
@@ -299,6 +331,38 @@ anchor on the control's `data-cf-id` (it's a real id in the HTML, unlike runtime
 shape + reply: **`protocol/responding.md`**; worked example:
 **`examples/structured-controls/`**.
 
+### Multiplayer Edition — cross-host live collaboration
+
+`go/pkg/stddocserve` exposes two zero-dependency hooks (`Host.OnFeedback` and
+`Host.PublishEvent`) plus the `presence-bar` UI primitive so an embedding P2P
+host gateway can layer signed multiplayer sessions on top of mounted living
+documents (`/stddoc/api/v1/mp/*` and MCP verbs `stddoc__share`, `stddoc__join`,
+`stddoc__members`):
+
+1. **Mount on the host:** `stddoc serve <dir> --slug <slug>` (auto-discovers
+   `cf-serve.json`) or `stddoc__mount`.
+2. **Share & mint an invite:** `stddoc__share` or `POST /stddoc/api/v1/mp/share`
+   with `slug`, `role` (`commenter` default, or `owner` / `editor` / `reader`),
+   `ttl_hours` (default `24`, max `168`), `max_uses` (`1..64`, enforced
+   host-side), and `relays`. Returns a single-doc `stddoc-invite:...` capability
+   link (`stddoc-invite/1`, scoped to `channel_prefix = doc:<id>`).
+3. **Join on a peer host:** `stddoc__join` or `POST /stddoc/api/v1/mp/join` with
+   `invite` and display `name` (optional `slug`/`dir`). The peer verifies the
+   host-signed capability, proves invite possession without exposing the invite
+   secret over the relay, mirrors the doc into `<state_root>/mirrors/<slug>`
+   (auto-chunking snapshots >40 KiB), and mounts it locally at
+   `http://127.0.0.1:<port>/stddoc/d/<slug>/`.
+4. **Collaborate live:** Browser comments post to `/d/<slug>/feedback` →
+   `Host.OnFeedback` signs and replicates over the relay → peers verify RBAC and
+   trigger SSE `reload`/`feedback` walkthrough updates. Presence heartbeats
+   (`GET/POST /stddoc/api/v1/mp/presence`) stream into `presence-bar` over SSE.
+5. **Manage RBAC & revoke:** `stddoc__members` or `GET/POST /stddoc/api/v1/mp/members`
+   (`action`: `list` | `set_role` | `revoke`). `reader` is strictly read-only;
+   `revoke` persists to `members.jsonl` and rejects future comments/joins with
+   `member_revoked`.
+
+Worked guide with payloads and security model: **`examples/multiplayer-quickstart/`**.
+
 ## Gotchas (these will bite)
 
 - **A doc's life is measured in touches, not in shells.** `serve` stays up for
@@ -378,16 +442,18 @@ To bring an archived doc back, re-`publish` from its versioned `source.json` and
 │   ├── doctree-schema.md         # Move 0 — the source.json doc-tree contract
 │   └── mermaid-gotchas.md        # dark-theme Mermaid traps + fixes + pan-zoom viewer
 ├── go/                          # the engine — one static binary, built from here
-│   ├── cmd/stddoc/              # the CLI: publish · freeze · serve · roll · graduate · primitives
-│   ├── internal/               # renderer CORE + serve / gate / palette / template / d2
-│   └── stddoc-lib/             # the library as DATA (no code to ship)
-│       ├── templates.json      # the primitives, as data templates
+│   ├── cmd/stddoc/              # the CLI: publish · lint · freeze · serve · daemon · unmount · ls · status · roll · graduate · primitives
+│   ├── pkg/stddocserve/         # pure-Go stdlib-only multi-doc HTTP host + SSE + OnFeedback hook (embeddable)
+│   ├── internal/                # renderer CORE + serve / gate / palette / template / d2
+│   └── stddoc-lib/              # the library as DATA (no code to ship)
+│       ├── templates.json       # 74 primitive definitions, as data templates
+│       ├── page_templates.json  # 8 canonical Layer-2 page templates
 │       ├── primitive_css.json · page_atoms.json
-│       ├── lib/                # assets served at /lib/*
+│       ├── lib/                 # assets served at /lib/*
 │       │   ├── feedback.{js,css}        # comments + controls + presence + threaded history
 │       │   ├── mermaid.{css,js}         # diagram-card + fullscreen pan-zoom (served mode)
 │       │   └── vendor/svg-pan-zoom.min.js  # inlined into frozen diagram docs
-│       ├── styles/             # the three named styles (:root token blocks)
+│       ├── styles/              # five named styles (techno-dark, parchment-light, playful, editorial-ink, studio-slate)
 │       └── themes/
 └── examples/
     ├── hello-living-doc/         # a served, worked single-page example
@@ -395,5 +461,7 @@ To bring an archived doc back, re-`publish` from its versioned `source.json` and
     ├── data-derived-example/     # a worked source.json doc-tree (Move 0)
     ├── starter-no-nav/           # copy-from starter: layout:"no-nav"
     ├── starter-hero/             # copy-from starter: layout:"hero"
-    └── primitive-gallery/        # EVERY primitive, live, source.json beside each
+    ├── primitive-gallery/        # EVERY primitive, live, source.json beside each
+    ├── layer2-templates/         # all 8 canonical Layer-2 page templates, published live
+    └── multiplayer-quickstart/   # single-host daemon, Go embedding, and Multiplayer Edition guide
 ```

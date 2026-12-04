@@ -33,13 +33,13 @@ func TestLeafWorklistBatch1(t *testing.T) {
 		"nodes": [{
 			"slug": "a", "title": "A",
 			"blocks": [
-				{"type": "quote", "text": "The kingdom CAN do everything it needs.",
-				 "who": "the detective headline"},
+				{"type": "quote", "text": "The platform CAN do everything it needs.",
+				 "who": "the investigation headline"},
 				{"type": "kv", "rows": [
 					{"k": "Engine", "v": "Plain `+"`str.replace`"+` for `+"`{{ placeholder }}`"+`"},
-					{"k": "Renderer", "v": "src/codefactory/templates/__init__.py"}
+					{"k": "Renderer", "v": "src/renderer/templates/__init__.py"}
 				]},
-				{"type": "synthesis-note", "text": "Predecessor made 32 tool calls. Killed at write step."}
+				{"type": "synthesis-note", "text": "Predecessor made 32 tool calls. Stopped at write step."}
 			]
 		}]
 	}`)
@@ -48,10 +48,10 @@ func TestLeafWorklistBatch1(t *testing.T) {
 	h := renderNode(n, doc, reg, "", lib)
 
 	// quote
-	if !strings.Contains(h, "class='quote'") || !strings.Contains(h, "The kingdom CAN do everything") {
+	if !strings.Contains(h, "class='quote'") || !strings.Contains(h, "The platform CAN do everything") {
 		t.Error("quote: expected the quote box + text rendered")
 	}
-	if !strings.Contains(h, "class='who'") || !strings.Contains(h, "the detective headline") {
+	if !strings.Contains(h, "class='who'") || !strings.Contains(h, "the investigation headline") {
 		t.Error("quote: expected the who attribution rendered")
 	}
 

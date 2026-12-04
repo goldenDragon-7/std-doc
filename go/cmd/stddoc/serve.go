@@ -2,36 +2,35 @@ package main
 
 import (
 	"fmt"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"stddoc/internal/serve"
+	"stddoc/pkg/stddocserve"
 )
 
-// cmdServe injects the feedback library into a directory of HTML pages and runs
-// the native Go server — one command that folds inject + serve + presence
-// heartbeat together.
+// cmdServe mounts a directory of living HTML pages onto the active single-host
+// stddoc server (cf-serve or the single-user daemon), or runs the legacy
+// standalone per-doc server when --standalone is explicitly requested.
 //
-//	stddoc serve <dir> [--port N] [--strict-port] [--port-scan N]
-//	             [--idle-timeout S] [--exit-with-parent] [--recursive]
-//	             [--note TEXT] [--plugins DIR]
+// Discovery order (when --standalone is not set):
+//  1. STDDOC_HOST_URL (if live /health == 200) -> mount, 0 new processes
+//  2. <config>/cf-serve.json (if live /health == 200) -> mount, 0 new processes
+//  3. <config>/daemon.json (if live /health == 200) -> mount, 0 new processes
+//  4. Auto-start single-user daemon (default 127.0.0.1:33333), then mount
+//
+//	stddoc serve <dir> [--slug SLUG] [--note TEXT] [--recursive] [--plugins DIR]
+//	             [--standalone] [--port N] [--strict-port] [--port-scan N]
+//	             [--idle-timeout S] [--exit-with-parent] [--bind-all]
 func cmdServe(args []string) error {
 	opt := serve.Options{
-		Port:     0, // 0 = auto: pick a stable per-doc default (see serve.DefaultPortFor); an explicit --port overrides
-		PortScan: 50,
-		// A living document's whole job is to wait for a human (§V: "a room you
-		// can walk back into"). So the clock that ends a doc's life measures the
-		// one thing that matters — how long since anyone TOUCHED it, where a
-		// touch is a page load or an edit to the doc's files. The reader going
-		// to lunch doesn't kill it; a day of nobody caring does.
-		//
-		// This replaces a parent-death watchdog that ran by default and made
-		// every documented launch path self-destruct within ~5 seconds, because
-		// the parent in each of them is a wrapper shell that exits immediately.
-		// Pass --exit-with-parent to opt back into that behaviour deliberately;
-		// pass --idle-timeout 0 to never exit at all.
+		Port:        0,
+		PortScan:    50,
 		IdleTimeout: serve.DefaultIdleTimeout,
 	}
-	var dir, plugins string
+	var dir, plugins, slug, stateDir string
+	var standalone, bindAll bool
 	rest := []string{}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
@@ -43,6 +42,22 @@ func cmdServe(args []string) error {
 			return args[i], nil
 		}
 		switch a {
+		case "--standalone":
+			standalone = true
+		case "--slug":
+			v, err := next()
+			if err != nil {
+				return err
+			}
+			slug = v
+		case "--state-dir":
+			v, err := next()
+			if err != nil {
+				return err
+			}
+			stateDir = v
+		case "--bind-all":
+			bindAll = true
 		case "--port":
 			v, err := next()
 			if err != nil {
@@ -90,15 +105,56 @@ func cmdServe(args []string) error {
 		}
 	}
 	if len(rest) < 1 {
-		return fmt.Errorf("usage: stddoc serve <dir> [--port N] [--strict-port] [--port-scan N] [--idle-timeout S] [--exit-with-parent] [--recursive] [--note TEXT] [--plugins DIR]")
+		return fmt.Errorf("usage: stddoc serve <dir> [--slug SLUG] [--standalone] [--port N] [--strict-port] [--port-scan N] [--idle-timeout S] [--exit-with-parent] [--recursive] [--note TEXT] [--plugins DIR] [--bind-all]")
 	}
 	dir = rest[0]
 
-	root, err := resolveLibRoot(plugins)
+	// Legacy single-doc per-port compatibility path (PLAN.2.1).
+	if standalone {
+		root, err := resolveLibRoot(plugins)
+		if err != nil {
+			return err
+		}
+		opt.LibRoot = root
+		return serve.Run(dir, opt)
+	}
+
+	absDir, err := filepath.Abs(dir)
 	if err != nil {
 		return err
 	}
-	opt.LibRoot = root
 
-	return serve.Run(dir, opt)
+	baseURL, source, ok := discoverLiveHost()
+	if !ok {
+		d, err := startDaemonBackground(daemonStartOpts{
+			Port:     opt.Port,
+			StateDir: stateDir,
+			BindAll:  bindAll,
+			Plugins:  plugins,
+		})
+		if err != nil {
+			return fmt.Errorf("auto-start stddoc daemon: %w", err)
+		}
+		baseURL = d.URL
+		source = "daemon (auto-started)"
+	}
+
+	m, err := mountOnHost(baseURL, stddocserve.MountOptions{
+		Dir:       absDir,
+		Slug:      slug,
+		Note:      opt.Note,
+		Recursive: opt.Recursive,
+	})
+	if err != nil {
+		return err
+	}
+
+	liveURL := strings.TrimRight(baseURL, "/") + "/d/" + m.Slug + "/"
+	hubURL := strings.TrimRight(baseURL, "/") + "/"
+	fmt.Printf("[stddoc] mounted %s on %s\n", m.Dir, source)
+	fmt.Printf("[stddoc] slug:    %s\n", m.Slug)
+	fmt.Printf("[stddoc] open:    %s\n", liveURL)
+	fmt.Printf("[stddoc] hub:     %s\n", hubURL)
+	fmt.Printf("[stddoc] inbox:   %s\n", filepath.Join(m.StateDir, "feedback", "inbox.jsonl"))
+	return nil
 }

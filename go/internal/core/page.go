@@ -69,6 +69,7 @@ func makeCtx(doc *wire.OrderedMap, reg *registry.Registry, pal *palette.Palette)
 		RenderEvidence: renderEvidence,
 		RichText:       richText,
 		RichTextCode:   richTextCode,
+		RichInline:     richInlineFormat,
 		Doc:            doc,
 	}
 }
@@ -262,6 +263,7 @@ func RenderStandalone(doc *wire.OrderedMap, lib *library.Library) (string, strin
 		AnchorAttr:     anchorAttr,
 		RichText:       richText,
 		RichTextCode:   richTextCode,
+		RichInline:     richInlineFormat,
 		Doc:            doc,
 	}
 	title := getOr(doc, "title", "doc")
@@ -310,6 +312,7 @@ func Publish(doc *wire.OrderedMap, style string, lib *library.Library) (map[stri
 	if err != nil {
 		return nil, err
 	}
+	rememberSearchLib(doc, lib)
 	buildTree(doc)
 	// LAYER 2 pre-run gate: a node that names a missing template, or omits a
 	// field the template requires, fails HERE with a message naming the gap —

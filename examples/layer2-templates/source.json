@@ -1,0 +1,321 @@
+{
+  "title": "std-doc Layer-2 Canonical Templates Showcase",
+  "generated_date": "2026-12-03",
+  "palette": {
+    "accent": {"label": "Accent", "color": "#22d3ee"},
+    "green": {"label": "Good", "color": "#10b981"},
+    "red": {"label": "Risk", "color": "#ef4444"},
+    "gold": {"label": "Hold", "color": "#fbbf24"},
+    "purple": {"label": "Question", "color": "#a78bfa"}
+  },
+  "root": {
+    "summary": "All eight canonical Layer-2 page templates assembled strictly via data in page_templates.json using classic and modern native Web UI primitives."
+  },
+  "nodes": [
+    {
+      "slug": "decision-board",
+      "title": "Decision Board",
+      "template": "decision-board",
+      "lede": "Compact decision board assembling KPIs, color-coded cards, and reader questions.",
+      "kpis": [
+        {"v": "8", "cls": "g", "l": "Templates"},
+        {"v": "0", "cls": "p", "l": "External CDNs"}
+      ],
+      "sections": [
+        {
+          "n": "01",
+          "heading": "Zero-CDN Freeze Covenant",
+          "intro": "Every published page must pass freeze with zero external fetches.",
+          "cards": [
+            {"class": "good", "lead": "Native HTML/CSS only.", "paras": ["Exclusive details, Popover API, native dialog, and OKLCH require zero runtime scripts."]}
+          ],
+          "question": {
+            "id": "db-q1",
+            "prompt": "Adopt zero-CDN native controls as the standard?",
+            "options": [
+              {"value": "yes", "label": "Approve standard"},
+              {"value": "hold", "label": "Request revision"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "slug": "rfc-decision",
+      "title": "RFC Decision: Derived Search Indexing",
+      "template": "rfc-decision",
+      "context": "Replace static field whitelists in search indexing with AST-derived key discovery from templates.json so every new primitive is searchable on day one.",
+      "metrics": [
+        {"label": "Coverage", "value": "100%", "delta": "AST-derived", "tone": "green", "pct": 100},
+        {"label": "Drift Surface", "value": "0", "delta": "No hand list", "tone": "purple", "pct": 100}
+      ],
+      "options": [
+        {"eyebrow": "OPTION A", "title": "Derive from TemplatesJSON", "metric": "Recommended", "tone": "green", "span": "wide", "body": "Walk `templates.json` ops (`esc`, `rich`, `richcode`, `richinline`) in HTML text context."},
+        {"eyebrow": "OPTION B", "title": "Maintain Static Key List", "metric": "Rejected", "tone": "red", "body": "Reintroduces silent drift every time a primitive is added."}
+      ],
+      "tradeoffs": [
+        {"summary": "Exclude structural layout keys", "badge": "Pinned", "open": true, "body": "Attribute-context operands (`align`, `gap`, `variant`, `w`) are excluded so layout noise never pollutes search."},
+        {"summary": "Include mermaid and ascii diagram text", "badge": "Decided", "body": "Author-written diagram source stays searchable so file names and symbols are findable."}
+      ],
+      "evidence": [
+        {"claim": "All text-bearing primitives indexed automatically", "level": "MEASURED", "command": "go test ./internal/core -run TestSearch", "verdict": "PASS"}
+      ],
+      "decision": {
+        "id": "rfc-14",
+        "prompt": "Approve Option A (AST-derived search indexing)?",
+        "control": "radio",
+        "choices": [
+          {"value": "approve", "label": "Approve Option A"},
+          {"value": "revise", "label": "Revise scope"}
+        ]
+      }
+    },
+    {
+      "slug": "architecture-review",
+      "title": "Architecture Review: std-doc Engine",
+      "template": "architecture-review",
+      "overview": "Review of the declarative primitive renderer, Layer-2 template assembler, and freeze security gate.",
+      "kpis": [
+        {"label": "Golden Pages", "value": "91 / 91", "delta": "Byte-identical", "tone": "green", "pct": 100},
+        {"label": "Primitives", "value": "74", "delta": "+10 modern", "tone": "purple", "pct": 100}
+      ],
+      "components": [
+        {
+          "layer": "LAYER 1",
+          "name": "Template Renderer",
+          "status": "LIVE",
+          "tone": "green",
+          "summary": "Interprets declarative JSON AST nodes in `internal/template` with **zero** eval.",
+          "invariants": ["A0-1", "A0-5"],
+          "owner": "std-doc",
+          "dependencies": ["internal/wire", "internal/palette"]
+        },
+        {
+          "layer": "GATE",
+          "name": "Freeze Exfil Scanner",
+          "status": "LIVE",
+          "tone": "purple",
+          "summary": "Blocks external `src`, `<link href>`, CSS `url(https:)`, and inline script exfil.",
+          "invariants": ["A0-3"],
+          "owner": "std-doc",
+          "dependencies": ["internal/gate"]
+        }
+      ],
+      "invariants": [
+        {"summary": "A0-5 Golden-Master Strangler Proof", "badge": "UNBREAKABLE", "open": true, "body": "All 91 legacy conformance pages must hash to `d4be48daebbd273eecea769e6f272964054b41c8`."}
+      ],
+      "evidence": [
+        {"claim": "Conformance suite byte-identical", "level": "MEASURED", "command": "bash conformance/run_go.sh", "verdict": "PASS"}
+      ],
+      "history": [
+        {
+          "version": "v0.15.0",
+          "date": "2026-12-03",
+          "summary": "Modern native Web UI and 8 Layer-2 templates.",
+          "entries": [
+            {"kind": "added", "text": "Opt-in `richinline` op and OKLCH voices (`editorial-ink`, `studio-slate`)."}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "runbook",
+      "title": "Runbook: Freeze Gate Remediation",
+      "template": "runbook",
+      "severity": {
+        "lead": "Freeze Gate Violation (A0-3)",
+        "body": "Published HTML contains an external asset reference and cannot be frozen until remediated."
+      },
+      "summary": "Step-by-step operator procedure to locate and eliminate external CDN references before shipping a frozen bundle.",
+      "kpis": [
+        {"label": "Target Leaks", "value": "0", "delta": "Hard gate", "tone": "green", "pct": 100},
+        {"label": "MTTR", "value": "<5m", "delta": "Deterministic", "tone": "amber", "pct": 85}
+      ],
+      "steps": [
+        {"summary": "1. Run stddoc freeze to list offending URLs", "badge": "Diagnose", "open": true, "body": "Execute `stddoc freeze <dir>` and inspect every reported filename and external ref."},
+        {"summary": "2. Replace remote assets with inline or native primitives", "badge": "Remediate", "body": "Swap external scripts or web fonts for **zero-CDN** native HTML/CSS primitives and system fonts."},
+        {"summary": "3. Re-publish and re-verify freeze gate", "badge": "Verify", "body": "Confirm exit code `0` and zero external refs."}
+      ],
+      "config_diff": {
+        "title": "Remove external stylesheet link",
+        "file": "source.json",
+        "mode": "unified",
+        "rows": [
+          {"op": "del", "line": "12", "text": "\"style\": \"https://cdn.example.com/theme.css\""},
+          {"op": "add", "line": "12", "text": "\"style\": \"studio-slate\""}
+        ]
+      },
+      "signoff": {
+        "id": "rb-signoff",
+        "prompt": "Did stddoc freeze exit 0 after remediation?",
+        "control": "radio",
+        "choices": [
+          {"value": "pass", "label": "Verified exit 0"},
+          {"value": "escalate", "label": "Still blocked — escalate"}
+        ]
+      }
+    },
+    {
+      "slug": "status-report",
+      "title": "Status Report: Wave W-001",
+      "template": "status-report",
+      "room": "std-doc-w001",
+      "room_status": "Wave W-001 Active",
+      "peers": [
+        {"name": "Alex Rivera", "initials": "AR", "role": "Owner", "state": "active", "tone": "amber"},
+        {"name": "Maya Chen", "initials": "MC", "role": "Lead", "state": "reviewing", "tone": "purple"},
+        {"name": "Sam Patel", "initials": "SP", "role": "UI Lane", "state": "active", "tone": "green"}
+      ],
+      "summary": "Modern native UI library expansion, 8 canonical Layer-2 templates, OKLCH styles, and structural debt sweep.",
+      "metrics": [
+        {"label": "New Primitives", "value": "10", "delta": "Zero CDN", "tone": "green", "pct": 100},
+        {"label": "Layer-2 Templates", "value": "8", "delta": "1 -> 8", "tone": "purple", "pct": 100},
+        {"label": "OKLCH Voices", "value": "2", "delta": "WCAG AA", "tone": "amber", "pct": 100}
+      ],
+      "highlights": [
+        {"eyebrow": "DELIVERED", "title": "Native Interactive Primitives", "metric": "10", "tone": "green", "body": "Includes `accordion`, `popover-note`, `dialog-detail`, `bento-grid`, and `presence-bar`."},
+        {"eyebrow": "DEBT CLOSED", "title": "Derived Search & Lint", "metric": "3 issues", "tone": "purple", "body": "Closes `#14`, `#21`, and `ARM 2.c` with positive controls."}
+      ],
+      "changes": [
+        {
+          "version": "W-001",
+          "date": "2026-12-03",
+          "summary": "Wave W-001 implementation batch.",
+          "entries": [
+            {"kind": "added", "text": "Derived search indexing over `lib.TemplatesJSON`."},
+            {"kind": "fixed", "text": "Tabs reveal ladder extended to 24 with CSS-derived lint threshold."}
+          ]
+        }
+      ],
+      "question": {
+        "id": "sr-q1",
+        "prompt": "Ready to hand off W-001 to independent verifier?",
+        "control": "radio",
+        "choices": [
+          {"value": "ready", "label": "Yes — dispatch verifier"},
+          {"value": "hold", "label": "Hold for extra polish"}
+        ]
+      }
+    },
+    {
+      "slug": "detective-findings",
+      "title": "Detective Findings: Silent Cell & Tab Loss",
+      "template": "detective-findings",
+      "summary": "Forensic trace of silent table cell drops (ARM 2.c) and tab reveal ceiling truncation (#21).",
+      "evidence": [
+        {"claim": "Bare-string decisionmatrix cells render empty <td>s", "level": "MEASURED", "command": "go test ./internal/core -run TestRenderGateREDOnEmptySurvivingCells", "verdict": "PASS"},
+        {"claim": "Tabs > 24 warn via CSS-derived ceiling", "level": "MEASURED", "command": "go test ./internal/core -run TestTabsLadder", "verdict": "PASS"}
+      ],
+      "findings": [
+        {"summary": "Finding 1: ARM 2.c catches surviving empty <td> cells", "badge": "ERROR GATE", "open": true, "body": "Compares rendered blank `<td>` count against deliberately authored blank cells so intentional blanks stay clean."},
+        {"summary": "Finding 2: #21 CSS-derived reveal ceiling prevents drift", "badge": "WARN GATE", "body": "Parses max `nth-of-type(N)` from `primitive_css.json` instead of hardcoding a constant."}
+      ],
+      "diff": {
+        "title": "ARM 2.c count comparison",
+        "file": "go/internal/core/rendergate.go",
+        "mode": "split",
+        "rows": [
+          {"op": "del", "line": "112", "before": "// row-level <tr> -> 0 <td> only", "after": ""},
+          {"op": "add", "line": "112", "before": "", "after": "if blank := countBlankCells(page); blank > authoredBlankCells { ... }"}
+        ]
+      },
+      "deep_dive": {
+        "id": "df-trace",
+        "trigger": "Inspect Forensic Note",
+        "title": "Why Count Comparison Matters",
+        "subtitle": "Avoiding false positives on intentionally blank cells",
+        "body": "Counting deliberately blank cells on the **pristine** doc before `Publish` prevents both stack overflow on cyclic parent links and false positives on legal sparse tables."
+      }
+    },
+    {
+      "slug": "onboarding-tour",
+      "title": "Onboarding Tour: Building in std-doc",
+      "template": "onboarding-tour",
+      "welcome": "Welcome to std-doc — a zero-CDN, JSON-canonical publishing engine for living documents.",
+      "system": {
+        "layer": "CORE",
+        "name": "std-doc Publish Pipeline",
+        "status": "LIVE",
+        "tone": "green",
+        "summary": "Turns canonical `source.json` into interactive HTML pages, search indexes, and freeze-verified bundles.",
+        "invariants": ["A0-1", "A0-2", "A0-3", "A0-5"],
+        "owner": "std-doc",
+        "dependencies": ["go/stddoc-lib"]
+      },
+      "glossary": [
+        {
+          "id": "g-canon",
+          "lead": "Core rule:",
+          "trigger": "JSON is Canon",
+          "title": "D-001: JSON is Canon, HTML is Derived",
+          "body": "Always edit `source.json` and run `stddoc publish`; never hand-edit generated HTML.",
+          "hint": "Press Esc or click outside to close."
+        }
+      ],
+      "stops": [
+        {"summary": "Stop 1: Read README.md and SKILL.md", "badge": "5 min", "open": true, "body": "Start with the quickstart and four moves before authoring or changing templates."},
+        {"summary": "Stop 2: Run conformance and Go race tests", "badge": "3 min", "body": "Run `bash conformance/run_go.sh` and `go test -race ./...` to verify baseline."}
+      ],
+      "readiness": {
+        "id": "onb-ready",
+        "prompt": "Have you run the conformance suite locally?",
+        "control": "radio",
+        "choices": [
+          {"value": "yes", "label": "Yes — 91/91 golden pages verified"},
+          {"value": "next", "label": "Running it next"}
+        ]
+      }
+    },
+    {
+      "slug": "release-dossier",
+      "title": "Release Dossier: v0.15.0",
+      "template": "release-dossier",
+      "version": "v0.15.0 — Modern Web UI, Single-Host Daemon & Multiplayer",
+      "summary": "Zero-CDN modern primitive library, 8 canonical Layer-2 templates, 2 OKLCH voices, single-host daemon, and closed debt (#14, #21, ARM 2.c).",
+      "room": "release-v0-15-0",
+      "room_status": "Pre-release verification",
+      "reviewers": [
+        {"name": "Maya Chen", "initials": "MC", "role": "Release Lead", "state": "reviewing", "tone": "purple"},
+        {"name": "Jordan Lee", "initials": "JL", "role": "Independent Reviewer", "state": "active", "tone": "green"}
+      ],
+      "metrics": [
+        {"label": "Golden SHA-1", "value": "d4be48da", "delta": "91/91 intact", "tone": "green", "pct": 100},
+        {"label": "Freeze Leaks", "value": "0", "delta": "A0-3 PASS", "tone": "green", "pct": 100}
+      ],
+      "evidence": [
+        {"claim": "All 91 legacy conformance pages remain byte-identical", "level": "MEASURED", "command": "bash conformance/run_go.sh", "verdict": "PASS"},
+        {"claim": "All 8 Layer-2 templates publish with 0 lint errors and 0 freeze leaks", "level": "MEASURED", "command": "stddoc lint examples/layer2-templates/source.json && stddoc freeze examples/layer2-templates/published", "verdict": "PASS"}
+      ],
+      "changelog": [
+        {
+          "version": "v0.15.0",
+          "date": "2026-12-03",
+          "summary": "Wave W-001 release milestone.",
+          "entries": [
+            {"kind": "added", "text": "10 native HTML/CSS Layer-1 primitives and 7 new Layer-2 templates."},
+            {"kind": "added", "text": "Opt-in `richinline` op and OKLCH styles (`editorial-ink`, `studio-slate`)."},
+            {"kind": "fixed", "text": "Derived search indexing (#14), 24-tab ladder with CSS-derived warn (#21), and ARM 2.c empty cell lint."}
+          ]
+        }
+      ],
+      "diff": {
+        "title": "Library growth summary",
+        "file": "go/stddoc-lib/",
+        "mode": "unified",
+        "rows": [
+          {"op": "del", "line": "1", "text": "templates: 64 primitives · 1 page template · 3 styles"},
+          {"op": "add", "line": "1", "text": "templates: 74 primitives · 8 page templates · 5 styles (incl. 2 OKLCH)"}
+        ]
+      },
+      "approval": {
+        "id": "rel-ship",
+        "prompt": "Certify Wave W-001 for commit and merge?",
+        "control": "radio",
+        "choices": [
+          {"value": "ship", "label": "Certify PASS"},
+          {"value": "block", "label": "BLOCK — findings attached"}
+        ]
+      }
+    }
+  ]
+}

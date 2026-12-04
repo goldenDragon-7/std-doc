@@ -1,0 +1,6 @@
+/* editorial-ink — warm editorial parchment & archival ink in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.975 0.012 82);--surface:oklch(0.995 0.006 82);--surface2:oklch(0.942 0.016 80);--border:oklch(0.835 0.020 78);
+ --glow:oklch(0.45 0.14 252);--glow-dim:oklch(0.45 0.14 252 / 0.12);--amber:oklch(0.52 0.14 68);--green:oklch(0.44 0.12 156);
+ --red:oklch(0.48 0.18 24);--purple:oklch(0.45 0.15 292);--lavender:oklch(0.54 0.13 292);--gold:oklch(0.50 0.13 84);
+ --text:oklch(0.20 0.015 65);--text-2:oklch(0.32 0.018 65);--text-dim:oklch(0.45 0.018 65);--text-faint:oklch(0.56 0.014 65);
+ --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--sans:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif}

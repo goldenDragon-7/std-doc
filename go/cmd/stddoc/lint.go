@@ -57,6 +57,18 @@ func cmdLint(args []string) error {
 		return err
 	}
 
+	// C1 — the authored-vs-rendered gate (gitea #11/#12, redirects #13).
+	// core.Lint() never renders, by a documented invariant; this second pass
+	// does render, and its findings merge into the SAME exit-code decision
+	// below. Without this, `stddoc lint` printed "clean ✓" exit 0 on a doc
+	// whose reader got an error box where content should have been — a dark
+	// instrument, which is strictly worse than no instrument.
+	rendered, rerr := lintRendered(src, lib)
+	if rerr != nil {
+		return rerr
+	}
+	findings = append(findings, rendered...)
+
 	nErr := core.CountErrors(findings)
 	nWarn := core.CountWarns(findings)
 	if len(findings) > 0 {
@@ -117,6 +129,21 @@ func lintSource(src string, lib *library.Library) ([]registry.Finding, error) {
 		return nil, fmt.Errorf("parse %s: %w", src, err)
 	}
 	return core.Lint(doc, lib)
+}
+
+// lintRendered reads + parses a source.json and runs the C1 authored-vs-rendered
+// gate over its RENDERED pages (core.LintRendered). Separate from lintSource
+// because core.Lint must never render; see core.LintRendered's doc comment.
+func lintRendered(src string, lib *library.Library) ([]registry.Finding, error) {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := wire.ParseOrderedJSON(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", src, err)
+	}
+	return core.LintRendered(doc, lib)
 }
 
 // reportFindings prints findings to stderr, errors first then warnings, each

@@ -178,6 +178,45 @@ var oneLiners = map[string]string{
 	"reveal":         "an animated-in reveal paragraph with tone-colored gradient",
 	"showcase":       "a labeled 'LIVE RENDER' box wrapping other composed content, with a CSS fade-in",
 
+	// Additional declarative primitives (v0.12–v0.14):
+	"attribution":          "an inline speaker/author attribution badge with optional kind",
+	"band":                 "a full-width tone-tinted section band for grouping composed blocks",
+	"disclosure":           "a native <details>/<summary> expandable disclosure block",
+	"enrich-steps":         "a numbered multi-step enrichment/progression sequence",
+	"finding":              "a severity-colored finding card with optional ID and details",
+	"grid":                 "a responsive multi-column layout grid of composed items",
+	"kv":                   "a stacked key/value metadata list with richcode values",
+	"landscape-ascii":      "a multi-colored monospace ASCII architecture landscape",
+	"legend":               "a color-swatch legend keyed to the document palette",
+	"pattern-header":       "a section header with optional era kicker and title",
+	"phase-strip":          "a horizontal numbered phase strip colored by kind",
+	"presence":             "a compact reader presence strip showing active/idle readers",
+	"quote":                "a styled quotation block with optional attribution",
+	"row":                  "a weighted multi-column row layout with optional seam divider",
+	"schema-grid":          "a grid of schema/table boxes with typed field lists",
+	"sincelast":            "a 'since last visit' change summary callout",
+	"stamp":                "a date and role provenance stamp bar",
+	"stats":                "a multi-column KPI/statistic card strip",
+	"stats-bar":            "a compact palette-accented horizontal statistics bar",
+	"subtitle":             "a toned subtitle line beneath a page or section heading",
+	"synthesis-note":       "an emphasized labeled synthesis/summary note",
+	"table-list":           "a name-and-note list formatted as a compact catalog",
+	"tag":                  "a small palette-colored inline tag",
+	"timeline-infographic": "a stepped visual timeline with kind-colored milestones",
+	"verdict-box":          "a prominent kind-colored verdict callout box",
+
+	// Modern zero-CDN native Web UI primitives (v0.15):
+	"accordion":       "an exclusive native <details name=...> accordion stack with optional badges",
+	"arch-card":       "an architecture component card with layer, status, invariants, owner, and deps",
+	"bento-grid":      "a responsive CSS Grid bento layout with wide/tall spans and optional metrics",
+	"changelog":       "a structured release changelog grouped by version with added/changed/fixed badges",
+	"dialog-detail":   "a zero-JS native <dialog> detail viewer wired via Invoker Commands (commandfor)",
+	"diff-view":       "a unified or split code/config diff block with line numbers and +/- highlighting",
+	"evidence-matrix": "a verification matrix pairing claims, confidence levels, commands, and verdicts",
+	"metric-strip":    "a horizontal KPI strip with deltas, tones, and proportional progress bars",
+	"popover-note":    "a zero-JS native HTML Popover API inline note triggered via popovertarget",
+	"presence-bar":    "a multiplayer live peer presence bar bound to SSE presence updates",
+
 	// Structural (hand-coded) primitives — no gallery page (composite/heavy;
 	// see their own docs), but still listed so `stddoc primitives` never
 	// silently omits a real registered type.

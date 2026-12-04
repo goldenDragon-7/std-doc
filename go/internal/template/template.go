@@ -61,6 +61,12 @@ type Ctx struct {
 	// A template requests it explicitly via `richcode` instead of `rich`.
 	// Falls back to Esc when nil.
 	RichTextCode func(string) string
+	// RichInline is an opt-in inline-only formatter (the `richinline` op) that
+	// escapes raw HTML first and renders **bold**, *italic*, `code`, and safe
+	// [label](url) links (http/https/#/relative; blocks javascript:/data:).
+	// Kept separate from RichText and RichTextCode so all 91 legacy conformance
+	// goldens stay 100% byte-identical. Falls back to Esc when nil.
+	RichInline func(string) string
 	// Doc is the whole source doc-tree (compose/evidence may consult it).
 	Doc any
 }
@@ -360,6 +366,22 @@ func renderNode(node any, env []Frame, ctx *Ctx) (string, error) {
 			return ctx.Esc(v), nil
 		}
 		return ctx.RichTextCode(wire.PyStr(v)), nil
+	}
+
+	// richinline: opt-in inline-only formatting (**bold**, *italic*, `code`,
+	// safe [label](url)). Separate from `rich`/`richcode` to preserve A0-5
+	// golden-master byte-identity on all legacy pages.
+	if path, ok := m["richinline"]; ok {
+		v := resolve(asStr(path), env)
+		if v == nil {
+			if def, ok := m["default"]; ok {
+				v = def
+			}
+		}
+		if ctx.RichInline == nil {
+			return ctx.Esc(v), nil
+		}
+		return ctx.RichInline(wire.PyStr(v)), nil
 	}
 
 	if path, ok := m["anchor"]; ok {

@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -47,7 +48,12 @@ func (l *Library) Style(name string) (string, error) {
 	if s, ok := l.Styles[name]; ok {
 		return s, nil
 	}
-	return "", fmt.Errorf("unknown style %q; available: parchment-light, playful, techno-dark", name)
+	avail := make([]string, 0, len(l.Styles))
+	for k := range l.Styles {
+		avail = append(avail, k)
+	}
+	sort.Strings(avail)
+	return "", fmt.Errorf("unknown style %q; available: %s", name, strings.Join(avail, ", "))
 }
 
 // Theme returns the inline theme stylesheet for a layout:page doc

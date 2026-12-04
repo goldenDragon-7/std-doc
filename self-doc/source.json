@@ -1,6 +1,6 @@
 {
   "title": "std-doc — the doc that documents itself",
-  "generated_date": "2026-06-13",
+  "generated_date": "2026-12-04",
   "palette": {
     "core": {
       "label": "Core",
@@ -740,6 +740,28 @@
                   "note": "shipped v0.9.6, part of the v0.11 discoverability sweep"
                 }
               ]
+            },
+            {
+              "name": "layer2-templates",
+              "desc": "All 8 canonical Layer-2 page templates (decision-board, rfc-decision, architecture-review, runbook, status-report, detective-findings, onboarding-tour, release-dossier) published live in the studio-slate OKLCH style with zero external CDNs.",
+              "citations": [
+                {
+                  "path": "examples/layer2-templates/source.json",
+                  "evidence": "MEASURED",
+                  "note": "shipped v0.15.0, published + freeze-verified"
+                }
+              ]
+            },
+            {
+              "name": "multiplayer-quickstart",
+              "desc": "Worked guide to the v0.15.0 single-host daemon, zero-dependency go/pkg/stddocserve embedding, and Multiplayer Edition (Ed25519 invites, 4-role RBAC, live peer presence, and SSE reload).",
+              "citations": [
+                {
+                  "path": "examples/multiplayer-quickstart/source.json",
+                  "evidence": "MEASURED",
+                  "note": "shipped v0.15.0, published + freeze-verified"
+                }
+              ]
             }
           ]
         }
@@ -1273,15 +1295,15 @@
     {
       "slug": "the-primitive-library",
       "group": "The Pluggable Renderer",
-      "title": "The Primitive Library — All 37",
-      "tagline": "every first-party visual, by family",
+      "title": "The Primitive Library — Core Catalog & v0.15 Expansion",
+      "tagline": "original 37 showroom plus v0.15 expansion to 74 declarative keys (81 listed)",
       "status": "LIVE",
       "sections": [
         {
-          "name": "All 37, rendered — the catalog IS the demo",
+          "name": "Original 37 showroom (and the v0.15 expansion to 81 listed primitives)",
           "icon": "🧩",
           "tag": "showroom",
-          "summary": "No cryptic list. The table below is the complete catalog of all 37 first-party primitives — and it is itself rendered by the table primitive, with each name tinted by the palette engine. The chips, the band, and the diagrams beneath it are likewise produced live by the Go registry dispatching chip, callout, swimlane, statetrack and diagram blocks as you loaded this page. (The core renders author-placed blocks after a node's sections — Move 0 ordering — so the showroom sits here, directly below this one line, not buried under a long prose list.)"
+          "summary": "No cryptic list. The table below is the original 37-primitive showroom rendered live by the table primitive; as of v0.15.0 the library carries 74 declarative keys in templates.json (81 total listed by `stddoc primitives`, including 10 zero-CDN modern native Web UI primitives). Run `stddoc primitives --count` or see the Modern UI & Templates page for the full v0.15 additions."
         }
       ],
       "blocks": [
@@ -2769,6 +2791,215 @@
               "label": "Not sure yet"
             }
           ]
+        }
+      ]
+    },
+    {
+      "slug": "modern-ui-and-templates",
+      "group": "Beyond the Basics",
+      "title": "Modern Web UI, Layer-2 Templates & OKLCH Styles (v0.15.0)",
+      "tagline": "10 zero-CDN native primitives, 8 page templates, 5 styles, derived search",
+      "status": "LIVE",
+      "blocks": [
+        {
+          "type": "prose",
+          "lede": true,
+          "text": "v0.15.0 expands the declarative library with 10 zero-CDN native HTML/CSS primitives, 7 net-new canonical Layer-2 page templates (8 total), 2 WCAG AA OKLCH styles (`editorial-ink` and `studio-slate`), opt-in `richinline` formatting, and structural lint and search upgrades — while keeping all 91 legacy conformance golden pages byte-identical."
+        },
+        {
+          "type": "metric-strip",
+          "caption": "v0.15.0 Library Footprint (Measured via stddoc primitives --count)",
+          "items": [
+            {"label": "Declarative Keys", "value": "74", "delta": "+10 zero-CDN modern", "tone": "green", "pct": 100},
+            {"label": "Total Listed", "value": "81", "delta": "72 + 8 structural + 1 chrome", "tone": "purple", "pct": 100},
+            {"label": "Layer-2 Templates", "value": "8", "delta": "page_templates.json", "tone": "green", "pct": 100},
+            {"label": "Built-in Styles", "value": "5", "delta": "+2 OKLCH voices", "tone": "amber", "pct": 100}
+          ]
+        },
+        {
+          "type": "bento-grid",
+          "title": "What Shipped in v0.15.0",
+          "items": [
+            {
+              "eyebrow": "10 ZERO-CDN PRIMITIVES",
+              "title": "Native HTML/CSS Interactive Primitives",
+              "metric": "0 scripts",
+              "tone": "green",
+              "span": "wide",
+              "body": "`accordion` (exclusive `<details name>`), `popover-note` (Popover API), `dialog-detail` (native `<dialog>` + Invoker Commands), `bento-grid`, `metric-strip`, `evidence-matrix`, `changelog`, `diff-view`, `arch-card`, and `presence-bar`."
+            },
+            {
+              "eyebrow": "8 LAYER-2 PAGE TEMPLATES",
+              "title": "Canonical Document Shapes",
+              "metric": "1 -> 8",
+              "tone": "purple",
+              "body": "`decision-board`, `rfc-decision`, `architecture-review`, `runbook`, `status-report`, `detective-findings`, `onboarding-tour`, and `release-dossier`. See `examples/layer2-templates/`."
+            },
+            {
+              "eyebrow": "2 OKLCH VOICES",
+              "title": "editorial-ink & studio-slate",
+              "metric": "5 styles total",
+              "tone": "amber",
+              "body": "Use `--style editorial-ink` (warm print-inspired light) or `--style studio-slate` (balanced dark slate) alongside `techno-dark`, `parchment-light`, and `playful`."
+            },
+            {
+              "eyebrow": "SEARCH & LINT HARDENING",
+              "title": "Zero-Drift Indexing & Guards",
+              "metric": "100% derived",
+              "tone": "green",
+              "body": "Search indexing derives text-bearing keys directly from `templates.json`; CSS tabs extend to 24 with CSS-derived lint thresholds; rendered lint catches unintended empty `<td>` cells."
+            }
+          ]
+        },
+        {
+          "type": "changelog",
+          "title": "v0.15.0 Summary",
+          "releases": [
+            {
+              "version": "v0.15.0",
+              "date": "2026-12-04",
+              "summary": "Modern Web UI, Single-Host Daemon & Multiplayer Architecture.",
+              "entries": [
+                {"kind": "added", "text": "10 modern zero-CDN primitives, 7 new Layer-2 templates, opt-in `richinline`, and OKLCH voices (`editorial-ink`, `studio-slate`)."},
+                {"kind": "added", "text": "Single-host loopback daemon (`stddoc daemon`, `stddoc unmount`, `--standalone`) and embeddable pure-Go `go/pkg/stddocserve`."},
+                {"kind": "added", "text": "Multiplayer Edition hooks (`Host.OnFeedback`, `Host.PublishEvent` SSE, `presence-bar`) and worked guide in `examples/multiplayer-quickstart/`."},
+                {"kind": "fixed", "text": "AST-derived search indexing, 24-tab CSS ladder with derived lint warning, empty `<td>` render gate, and complete `stddoc primitives` descriptions."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "single-host-daemon",
+      "group": "Beyond the Basics",
+      "title": "Single-Host Daemon & Embeddable Go Host (v0.15.0)",
+      "tagline": "one loopback process per user, read-only state overlay, pure-Go stdlib package",
+      "status": "LIVE",
+      "blocks": [
+        {
+          "type": "prose",
+          "lede": true,
+          "text": "Instead of spawning a separate HTTP server on a new port for every document, v0.15.0 introduces a single multi-document host (`stddoc daemon`) backed by the zero-dependency `go/pkg/stddocserve` package. Every mounted doc appears on the Hub Dashboard (`/`) under `/d/<slug>/` while its source directory stays untouched."
+        },
+        {
+          "type": "arch-card",
+          "layer": "PURE-GO HOST",
+          "name": "go/pkg/stddocserve",
+          "status": "LIVE",
+          "tone": "green",
+          "summary": "Stdlib-only multi-document HTTP host with path-scoped `/d/<slug>/` routes, Hub `/`, JSON Control API (`/api/v1/mounts`, `/api/v1/status/<slug>`), read-only state overlays (`~/.config/stddoc/state/<slug>/`), and Server-Sent Events (`/d/<slug>/events`).",
+          "invariants": ["Zero external deps (stdlib only)", "Loopback 127.0.0.1 default (floor 33333)", "Zero writes into mounted doc dirs"],
+          "owner": "go/pkg/stddocserve",
+          "dependencies": ["Go standard library"]
+        },
+        {
+          "type": "accordion",
+          "title": "Single-Host Operations & Discovery",
+          "items": [
+            {
+              "summary": "CLI lifecycle: daemon start / status / stop, serve, unmount",
+              "badge": "CLI",
+              "open": true,
+              "body": "`stddoc daemon start` launches the single-user host on `127.0.0.1:33333` (pass `--port`, `--state-dir`, or `--bind-all` if needed). `stddoc serve <dir> --slug <name>` mounts into the live host; `stddoc unmount <slug>` detaches it; `stddoc serve <dir> --standalone` runs an isolated single-doc process."
+            },
+            {
+              "summary": "Host discovery order",
+              "badge": "ROUTING",
+              "body": "`stddoc serve` checks: 1) `STDDOC_HOST_URL` env var, 2) `~/.config/stddoc/cf-serve.json`, 3) `~/.config/stddoc/daemon.json` — validating each via `GET /health` before mounting."
+            },
+            {
+              "summary": "Read-only state overlay",
+              "badge": "SAFETY",
+              "body": "Feedback (`inbox.jsonl`, `history.json`) and co-drawing state live out-of-tree under `<state_root>/<slug>/`, so even `0555` read-only directories serve and collect feedback cleanly. Mounts persist across restarts in `<state_root>/mounts.json`."
+            }
+          ]
+        },
+        {
+          "type": "evidence-matrix",
+          "caption": "Standalone Host HTTP Surface",
+          "rows": [
+            {"claim": "Hub Dashboard listing all mounted documents and unread counts", "level": "MEASURED", "command": "GET /", "verdict": "LIVE"},
+            {"claim": "Health endpoint checked by CLI host discovery", "level": "MEASURED", "command": "GET /health", "verdict": "LIVE"},
+            {"claim": "Mount, list, inspect, and unmount document directories", "level": "MEASURED", "command": "GET/POST /api/v1/mounts · DELETE /api/v1/mounts/<slug>", "verdict": "LIVE"},
+            {"claim": "Server-Sent Events live reload, feedback, and presence stream", "level": "MEASURED", "command": "GET /d/<slug>/events", "verdict": "LIVE"}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "multiplayer-edition",
+      "group": "Beyond the Basics",
+      "title": "Multiplayer Edition — Cross-Host Living Docs (v0.15.0)",
+      "tagline": "signed Ed25519 invites, 4-role RBAC, live peer presence, SSE reload",
+      "status": "LIVE",
+      "blocks": [
+        {
+          "type": "prose",
+          "lede": true,
+          "text": "Multiplayer Edition connects `go/pkg/stddocserve` (`Host.OnFeedback` + `Host.PublishEvent` + `presence-bar`) to an embedding P2P host gateway so people on separate machines can review, comment on, and watch the same living document in real time."
+        },
+        {
+          "type": "presence-bar",
+          "room": "self-doc-multiplayer",
+          "status": "Example live presence strip",
+          "peers": [
+            {"name": "Alex Rivera", "initials": "AR", "role": "owner", "state": "active", "tone": "amber"},
+            {"name": "Maya Chen", "initials": "MC", "role": "commenter", "state": "reviewing", "tone": "purple"},
+            {"name": "Sam Patel", "initials": "SP", "role": "reader", "state": "active", "tone": "green"}
+          ]
+        },
+        {
+          "type": "bento-grid",
+          "title": "How to Use Multiplayer Edition",
+          "items": [
+            {
+              "eyebrow": "STEP 1 · HOST",
+              "title": "Mount & Share",
+              "metric": "stddoc__share",
+              "tone": "green",
+              "body": "Mount your doc (`stddoc serve <dir> --slug <slug>`), then call `stddoc__share` or `POST /stddoc/api/v1/mp/share` with `slug`, `role`, `ttl_hours` (default 24, max 168), `max_uses` (1–64), and `relays` to mint a `stddoc-invite:...` capability link."
+            },
+            {
+              "eyebrow": "STEP 2 · PEER",
+              "title": "Join & Mirror",
+              "metric": "stddoc__join",
+              "tone": "purple",
+              "body": "On the peer host, call `stddoc__join` or `POST /stddoc/api/v1/mp/join` with `invite` and `name`. The gateway verifies the Ed25519 capability, completes the local join proof (secret never leaves the peer), pulls chunked snapshots (>40 KiB), and mounts `/stddoc/d/<slug>/`."
+            },
+            {
+              "eyebrow": "STEP 3 · LIVE LOOP",
+              "title": "Comments, Presence & Reload",
+              "metric": "SSE + OnFeedback",
+              "tone": "amber",
+              "body": "Browser comments fire `Host.OnFeedback`, replicate over the signed relay, and push SSE `reload`/`feedback` events. Presence heartbeats (`GET/POST /stddoc/api/v1/mp/presence`) stream live into `presence-bar`."
+            },
+            {
+              "eyebrow": "STEP 4 · ACCESS CONTROL",
+              "title": "4-Role RBAC & Revocation",
+              "metric": "stddoc__members",
+              "tone": "red",
+              "body": "Manage `owner`, `editor`, `commenter` (default), and strictly read-only `reader` via `stddoc__members` or `/stddoc/api/v1/mp/members` (`list` | `set_role` | `revoke`). Revocations persist in `members.jsonl` and reject future activity with `member_revoked`."
+            }
+          ]
+        },
+        {
+          "type": "diff-view",
+          "title": "Multiplayer Boundary: Standalone Binary vs Embedding P2P Gateway",
+          "file": "multiplayer-boundary.txt",
+          "mode": "split",
+          "rows": [
+            {"op": "add", "line": "1", "before": "std-doc binary + go/pkg/stddocserve (zero deps)", "after": "Embedding P2P Gateway (mounts /stddoc/)"},
+            {"op": "ctx", "line": "2", "before": "Multi-doc HTTP host, Hub /, /d/<slug>/, overlay", "after": "/stddoc/api/v1/mp/{share,join,members,presence}"},
+            {"op": "ctx", "line": "3", "before": "Host.OnFeedback + Host.PublishEvent SSE push", "after": "Ed25519 relay transport, chunked snapshot sync"},
+            {"op": "ctx", "line": "4", "before": "Zero-CDN presence-bar UI primitive", "after": "MCP tools: stddoc__{share,join,members}"}
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "live",
+          "lead": "Full worked Multiplayer guide",
+          "body": "Open examples/multiplayer-quickstart/published/ for the complete runbook, JSON payloads, Go embedding checklist, and Ed25519 security model."
         }
       ]
     }

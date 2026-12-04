@@ -23,11 +23,11 @@ func TestRolecardPrimitive(t *testing.T) {
 			"slug": "a", "title": "A",
 			"blocks": [{
 				"type": "rolecard",
-				"name": "Captain Codefactory",
+				"name": "Lead Architect",
 				"role": "Orchestration",
 				"accent": "glow",
-				"summary": "Coordinates citizens across the fleet.",
-				"pills": ["tmux", "hk", "postgres"]
+				"summary": "Coordinates agents across the fleet.",
+				"pills": ["tmux", "mcp", "postgres"]
 			}]
 		}]
 	}`)
@@ -38,13 +38,13 @@ func TestRolecardPrimitive(t *testing.T) {
 	if !strings.Contains(h, "class='rolecard' style='--c:") {
 		t.Error("rolecard: expected the --c accent custom property when accent is set")
 	}
-	if !strings.Contains(h, "Captain Codefactory") || !strings.Contains(h, "Orchestration") {
+	if !strings.Contains(h, "Lead Architect") || !strings.Contains(h, "Orchestration") {
 		t.Error("rolecard: expected name and role rendered")
 	}
-	if !strings.Contains(h, "Coordinates citizens across the fleet.") {
+	if !strings.Contains(h, "Coordinates agents across the fleet.") {
 		t.Error("rolecard: expected summary rendered")
 	}
-	for _, pill := range []string{"tmux", "hk", "postgres"} {
+	for _, pill := range []string{"tmux", "mcp", "postgres"} {
 		if !strings.Contains(h, "<span class='rc-pill'>"+pill+"</span>") {
 			t.Errorf("rolecard: expected pill %q rendered", pill)
 		}

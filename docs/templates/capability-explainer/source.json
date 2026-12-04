@@ -80,8 +80,8 @@
           "groups": [
             {
               "rows": [
-                { "cells": [ {"text":"build1-ci"}, {"text":"ACTIVE"}, {"text":"build1 CI logs"} ] },
-                { "cells": [ {"text":"tiny-deploy"}, {"text":"DRY_RUN"}, {"text":"deploy.log"} ] }
+                [ {"text":"build1-ci"}, {"text":"ACTIVE"}, {"text":"build1 CI logs"} ],
+                [ {"text":"tiny-deploy"}, {"text":"DRY_RUN"}, {"text":"deploy.log"} ]
               ]
             }
           ]

@@ -13,7 +13,8 @@
     "Interactive",
     "Live Surfaces",
     "Motion",
-    "Layout & Composition"
+    "Layout & Composition",
+    "Modern Web UI"
   ],
   "palette": {
     "glow": {
@@ -2714,8 +2715,8 @@
           "content": [
             {
               "type": "quote",
-              "text": "The kingdom CAN do everything it needs — but every captain has to assemble the workflow by hand.",
-              "who": "the detective's headline"
+              "text": "The platform CAN do everything it needs — but every engineer has to assemble the workflow by hand.",
+              "who": "the investigation headline"
             }
           ]
         },
@@ -2730,7 +2731,7 @@
           "spans": [
             {
               "cls": "plain",
-              "text": "{\n  \"type\": \"quote\",\n  \"text\": \"The kingdom CAN do everything it needs.\",\n  \"who\": \"the detective's headline\"\n}"
+              "text": "{\n  \"type\": \"quote\",\n  \"text\": \"The platform CAN do everything it needs.\",\n  \"who\": \"the investigation headline\"\n}"
             }
           ]
         }
@@ -2756,7 +2757,7 @@
                 },
                 {
                   "k": "Renderer",
-                  "v": "src/codefactory/templates/__init__.py"
+                  "v": "src/renderer/templates/__init__.py"
                 }
               ]
             }
@@ -2829,11 +2830,11 @@
               "date": "2026-05-14",
               "roles": [
                 {
-                  "name": "Captain Codefactory",
+                  "name": "Lead Architect",
                   "kind": "accent"
                 },
                 {
-                  "name": "Mr. Dragon",
+                  "name": "Alex Rivera",
                   "kind": "hot"
                 },
                 {
@@ -2841,7 +2842,7 @@
                   "kind": "good"
                 }
               ],
-              "caption": "kingdom architecture · synthesis pass"
+              "caption": "platform architecture · synthesis pass"
             }
           ]
         },
@@ -2856,7 +2857,7 @@
           "spans": [
             {
               "cls": "plain",
-              "text": "{\n  \"type\": \"stamp\",\n  \"date\": \"2026-05-14\",\n  \"roles\": [\n    {\n      \"name\": \"Captain Codefactory\",\n      \"kind\": \"accent\"\n    }\n  ],\n  \"caption\": \"kingdom architecture \\u00b7 synthesis pass\"\n}"
+              "text": "{\n  \"type\": \"stamp\",\n  \"date\": \"2026-05-14\",\n  \"roles\": [\n    {\n      \"name\": \"Lead Architect\",\n      \"kind\": \"accent\"\n    }\n  ],\n  \"caption\": \"platform architecture \\u00b7 synthesis pass\"\n}"
             }
           ]
         }
@@ -3026,6 +3027,495 @@
             {
               "cls": "plain",
               "text": "{\n  \"type\": \"band\",\n  \"label\": \"THE PLANES\",\n  \"tone\": \"glow\",\n  \"content\": [\n    {\"type\": \"prose\", \"text\": \"Seven planes, one substrate.\"},\n    {\"type\": \"grid\", \"across\": 2, \"content\": [ …panels… ]}\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-accordion",
+      "group": "Modern Web UI",
+      "title": "accordion",
+      "status": "LIVE",
+      "tagline": "the `accordion` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "accordion",
+              "id": "demo-acc",
+              "title": "Native Exclusive Accordion",
+              "items": [
+                {
+                  "summary": "Zero-CDN exclusive details",
+                  "badge": "HTML5",
+                  "open": true,
+                  "body": "Uses native `<details name=\"...\">` so opening one item closes siblings with **zero JavaScript**."
+                },
+                {
+                  "summary": "Composable child blocks",
+                  "badge": "Rich",
+                  "body": "Supports *richinline* text and nested `content` blocks."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"accordion\",\n  \"id\": \"demo-acc\",\n  \"title\": \"Native Exclusive Accordion\",\n  \"items\": [\n    {\n      \"summary\": \"Zero-CDN exclusive details\",\n      \"badge\": \"HTML5\",\n      \"open\": true,\n      \"body\": \"Uses native `<details name=\\\"...\\\">` so opening one item closes siblings with **zero JavaScript**.\"\n    },\n    {\n      \"summary\": \"Composable child blocks\",\n      \"badge\": \"Rich\",\n      \"body\": \"Supports *richinline* text and nested `content` blocks.\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-popover-note",
+      "group": "Modern Web UI",
+      "title": "popover-note",
+      "status": "LIVE",
+      "tagline": "the `popover-note` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "popover-note",
+              "id": "demo-pop",
+              "lead": "Inline glossary term:",
+              "trigger": "A0-3 Freeze Gate",
+              "title": "Freeze Means Frozen",
+              "body": "Zero CDN, zero remote fonts, zero external scripts (`gate.Enforce`).",
+              "hint": "Click outside or press Esc to light-dismiss."
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"popover-note\",\n  \"id\": \"demo-pop\",\n  \"lead\": \"Inline glossary term:\",\n  \"trigger\": \"A0-3 Freeze Gate\",\n  \"title\": \"Freeze Means Frozen\",\n  \"body\": \"Zero CDN, zero remote fonts, zero external scripts (`gate.Enforce`).\",\n  \"hint\": \"Click outside or press Esc to light-dismiss.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-dialog-detail",
+      "group": "Modern Web UI",
+      "title": "dialog-detail",
+      "status": "LIVE",
+      "tagline": "the `dialog-detail` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "dialog-detail",
+              "id": "demo-dlg",
+              "trigger": "Open Native Dialog Inspector",
+              "title": "Native <dialog> Inspector",
+              "subtitle": "Zero-CDN modal with native form close",
+              "body": "Renders in the browser top layer using `<dialog>` and closes cleanly via `<form method=\"dialog\">`."
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"dialog-detail\",\n  \"id\": \"demo-dlg\",\n  \"trigger\": \"Open Native Dialog Inspector\",\n  \"title\": \"Native <dialog> Inspector\",\n  \"subtitle\": \"Zero-CDN modal with native form close\",\n  \"body\": \"Renders in the browser top layer using `<dialog>` and closes cleanly via `<form method=\\\"dialog\\\">`.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-bento-grid",
+      "group": "Modern Web UI",
+      "title": "bento-grid",
+      "status": "LIVE",
+      "tagline": "the `bento-grid` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "bento-grid",
+              "title": "Container-Queried Bento Grid",
+              "cards": [
+                {
+                  "eyebrow": "CONFORMANCE",
+                  "title": "Golden Strangler",
+                  "metric": "91 / 91",
+                  "span": "wide",
+                  "tone": "green",
+                  "body": "All legacy conformance pages remain **byte-identical**."
+                },
+                {
+                  "eyebrow": "ZERO CDN",
+                  "title": "Freeze Gate",
+                  "metric": "0 leaks",
+                  "tone": "purple",
+                  "body": "No external scripts, fonts, or styles."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"bento-grid\",\n  \"title\": \"Container-Queried Bento Grid\",\n  \"cards\": [\n    {\n      \"eyebrow\": \"CONFORMANCE\",\n      \"title\": \"Golden Strangler\",\n      \"metric\": \"91 / 91\",\n      \"span\": \"wide\",\n      \"tone\": \"green\",\n      \"body\": \"All legacy conformance pages remain **byte-identical**.\"\n    },\n    {\n      \"eyebrow\": \"ZERO CDN\",\n      \"title\": \"Freeze Gate\",\n      \"metric\": \"0 leaks\",\n      \"tone\": \"purple\",\n      \"body\": \"No external scripts, fonts, or styles.\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-metric-strip",
+      "group": "Modern Web UI",
+      "title": "metric-strip",
+      "status": "LIVE",
+      "tagline": "the `metric-strip` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "metric-strip",
+              "caption": "Release Readiness",
+              "items": [
+                {
+                  "label": "Primitives",
+                  "value": "74",
+                  "delta": "+10 modern",
+                  "tone": "green",
+                  "pct": 100,
+                  "note": "Data-driven"
+                },
+                {
+                  "label": "Templates",
+                  "value": "8",
+                  "delta": "+7 families",
+                  "tone": "purple",
+                  "pct": 100,
+                  "note": "Layer-2"
+                },
+                {
+                  "label": "External Refs",
+                  "value": "0",
+                  "delta": "Freeze clean",
+                  "tone": "amber",
+                  "pct": 100
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"metric-strip\",\n  \"caption\": \"Release Readiness\",\n  \"items\": [\n    {\n      \"label\": \"Primitives\",\n      \"value\": \"74\",\n      \"delta\": \"+10 modern\",\n      \"tone\": \"green\",\n      \"pct\": 100,\n      \"note\": \"Data-driven\"\n    },\n    {\n      \"label\": \"Templates\",\n      \"value\": \"8\",\n      \"delta\": \"+7 families\",\n      \"tone\": \"purple\",\n      \"pct\": 100,\n      \"note\": \"Layer-2\"\n    },\n    {\n      \"label\": \"External Refs\",\n      \"value\": \"0\",\n      \"delta\": \"Freeze clean\",\n      \"tone\": \"amber\",\n      \"pct\": 100\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-evidence-matrix",
+      "group": "Modern Web UI",
+      "title": "evidence-matrix",
+      "status": "LIVE",
+      "tagline": "the `evidence-matrix` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "evidence-matrix",
+              "caption": "Verification Ledger",
+              "rows": [
+                {
+                  "claim": "All **91** legacy conformance pages stay byte-identical",
+                  "level": "MEASURED",
+                  "command": "bash conformance/run_go.sh",
+                  "verdict": "PASS",
+                  "detail": "SHA-1 `d4be48da` unchanged"
+                },
+                {
+                  "claim": "Zero external references in frozen output",
+                  "level": "MEASURED",
+                  "command": "stddoc freeze <dir>",
+                  "verdict": "PASS"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"evidence-matrix\",\n  \"caption\": \"Verification Ledger\",\n  \"rows\": [\n    {\n      \"claim\": \"All **91** legacy conformance pages stay byte-identical\",\n      \"level\": \"MEASURED\",\n      \"command\": \"bash conformance/run_go.sh\",\n      \"verdict\": \"PASS\",\n      \"detail\": \"SHA-1 `d4be48da` unchanged\"\n    },\n    {\n      \"claim\": \"Zero external references in frozen output\",\n      \"level\": \"MEASURED\",\n      \"command\": \"stddoc freeze <dir>\",\n      \"verdict\": \"PASS\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-changelog",
+      "group": "Modern Web UI",
+      "title": "changelog",
+      "status": "LIVE",
+      "tagline": "the `changelog` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "changelog",
+              "title": "Release History",
+              "releases": [
+                {
+                  "version": "v0.16.0",
+                  "date": "2026-12-03",
+                  "summary": "Modern native Web UI primitives and Layer-2 templates.",
+                  "entries": [
+                    {
+                      "kind": "added",
+                      "text": "10 native HTML/CSS primitives including `accordion`, `popover-note`, and `bento-grid`."
+                    },
+                    {
+                      "kind": "changed",
+                      "text": "Extended `tabs` CSS reveal ladder from 8 to 24 with CSS-derived lint warning."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"changelog\",\n  \"title\": \"Release History\",\n  \"releases\": [\n    {\n      \"version\": \"v0.16.0\",\n      \"date\": \"2026-12-03\",\n      \"summary\": \"Modern native Web UI primitives and Layer-2 templates.\",\n      \"entries\": [\n        {\n          \"kind\": \"added\",\n          \"text\": \"10 native HTML/CSS primitives including `accordion`, `popover-note`, and `bento-grid`.\"\n        },\n        {\n          \"kind\": \"changed\",\n          \"text\": \"Extended `tabs` CSS reveal ladder from 8 to 24 with CSS-derived lint warning.\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-diff-view",
+      "group": "Modern Web UI",
+      "title": "diff-view",
+      "status": "LIVE",
+      "tagline": "the `diff-view` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "diff-view",
+              "title": "Tabs Ladder Extension",
+              "file": "go/stddoc-lib/primitive_css.json",
+              "mode": "unified",
+              "rows": [
+                {
+                  "op": "ctx",
+                  "line": "7",
+                  "text": ".tabs-input:nth-of-type(8):checked~.tabs-panels .tabs-panel:nth-child(8)"
+                },
+                {
+                  "op": "add",
+                  "line": "8",
+                  "text": ".tabs-input:nth-of-type(24):checked~.tabs-panels .tabs-panel:nth-child(24){display:block}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"diff-view\",\n  \"title\": \"Tabs Ladder Extension\",\n  \"file\": \"go/stddoc-lib/primitive_css.json\",\n  \"mode\": \"unified\",\n  \"rows\": [\n    {\n      \"op\": \"ctx\",\n      \"line\": \"7\",\n      \"text\": \".tabs-input:nth-of-type(8):checked~.tabs-panels .tabs-panel:nth-child(8)\"\n    },\n    {\n      \"op\": \"add\",\n      \"line\": \"8\",\n      \"text\": \".tabs-input:nth-of-type(24):checked~.tabs-panels .tabs-panel:nth-child(24){display:block}\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-arch-card",
+      "group": "Modern Web UI",
+      "title": "arch-card",
+      "status": "LIVE",
+      "tagline": "the `arch-card` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "arch-card",
+              "layer": "LAYER 1",
+              "name": "Data-Driven Primitive Engine",
+              "status": "LIVE",
+              "tone": "green",
+              "summary": "Renders every declarative primitive from `go/stddoc-lib/templates.json` with **zero** per-primitive Go code.",
+              "invariants": [
+                "A0-1",
+                "A0-3",
+                "A0-5"
+              ],
+              "owner": "std-doc",
+              "dependencies": [
+                "internal/template",
+                "internal/wire"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"arch-card\",\n  \"layer\": \"LAYER 1\",\n  \"name\": \"Data-Driven Primitive Engine\",\n  \"status\": \"LIVE\",\n  \"tone\": \"green\",\n  \"summary\": \"Renders every declarative primitive from `go/stddoc-lib/templates.json` with **zero** per-primitive Go code.\",\n  \"invariants\": [\n    \"A0-1\",\n    \"A0-3\",\n    \"A0-5\"\n  ],\n  \"owner\": \"std-doc\",\n  \"dependencies\": [\n    \"internal/template\",\n    \"internal/wire\"\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-presence-bar",
+      "group": "Modern Web UI",
+      "title": "presence-bar",
+      "status": "LIVE",
+      "tagline": "the `presence-bar` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "presence-bar",
+              "room": "w001-design-review",
+              "status": "3 peers live",
+              "peers": [
+                {
+                  "name": "Alex Rivera",
+                  "initials": "AR",
+                  "role": "Owner",
+                  "state": "active",
+                  "tone": "amber"
+                },
+                {
+                  "name": "Maya Chen",
+                  "initials": "MC",
+                  "role": "Lead",
+                  "state": "reviewing",
+                  "tone": "purple"
+                },
+                {
+                  "name": "Sam Patel",
+                  "initials": "SP",
+                  "role": "Engineer",
+                  "state": "active",
+                  "tone": "green"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"presence-bar\",\n  \"room\": \"w001-design-review\",\n  \"status\": \"3 peers live\",\n  \"peers\": [\n    {\n      \"name\": \"Alex Rivera\",\n      \"initials\": \"AR\",\n      \"role\": \"Owner\",\n      \"state\": \"active\",\n      \"tone\": \"amber\"\n    },\n    {\n      \"name\": \"Maya Chen\",\n      \"initials\": \"MC\",\n      \"role\": \"Lead\",\n      \"state\": \"reviewing\",\n      \"tone\": \"purple\"\n    },\n    {\n      \"name\": \"Sam Patel\",\n      \"initials\": \"SP\",\n      \"role\": \"Engineer\",\n      \"state\": \"active\",\n      \"tone\": \"green\"\n    }\n  ]\n}"
             }
           ]
         }

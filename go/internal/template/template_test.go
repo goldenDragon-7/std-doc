@@ -130,3 +130,28 @@ func TestLookupAndDefault(t *testing.T) {
 		t.Errorf("lookup default: got %q", got2)
 	}
 }
+
+// TestRichInlineOp verifies the opt-in richinline op routes to Ctx.RichInline
+// and falls back safely to Esc when nil, leaving rich/richcode untouched.
+func TestRichInlineOp(t *testing.T) {
+	data := blockToOMap(t, map[string]any{"body": "<b>raw</b> **bold**"})
+	tmpl := []any{map[string]any{"richinline": "body", "default": "def"}}
+	gotNil, err := Render(tmpl, data, &Ctx{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotNil != "&lt;b&gt;raw&lt;/b&gt; **bold**" {
+		t.Errorf("richinline nil fallback: got %q", gotNil)
+	}
+	called := false
+	gotFn, err := Render(tmpl, data, &Ctx{RichInline: func(s string) string {
+		called = true
+		return "[RI:" + s + "]"
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !called || gotFn != "[RI:<b>raw</b> **bold**]" {
+		t.Errorf("richinline custom hook: called=%v got=%q", called, gotFn)
+	}
+}

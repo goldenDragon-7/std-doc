@@ -35,7 +35,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: stddoc <publish|lint|freeze|serve|inject|ls|status|roll|graduate|primitives|bundle-codraw> ...")
+		return fmt.Errorf("usage: stddoc <publish|lint|freeze|serve|daemon|unmount|inject|ls|status|roll|graduate|primitives|bundle-codraw> ...")
 	}
 	cmd, rest := args[0], args[1:]
 	switch cmd {
@@ -50,6 +50,10 @@ func run(args []string) error {
 		return cmdFreeze(rest)
 	case "serve":
 		return cmdServe(rest)
+	case "daemon":
+		return cmdDaemon(rest)
+	case "unmount":
+		return cmdUnmount(rest)
 	case "inject":
 		return cmdInject(rest)
 	case "ls":

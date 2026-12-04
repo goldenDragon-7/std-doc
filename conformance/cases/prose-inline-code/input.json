@@ -1,0 +1,33 @@
+{
+  "title": "Prose Inline Code",
+  "generated_date": "2026-11-05",
+  "groups": [
+    "Showcase"
+  ],
+  "root": {
+    "summary": "Pins richText-in-prose: backticked spans become inline code chips, markdown links become anchors, and raw HTML stays escaped (gitea #10)."
+  },
+  "nodes": [
+    {
+      "slug": "prose-rich",
+      "group": "Showcase",
+      "title": "Prose — inline code, links, escaping",
+      "status": "LIVE",
+      "tagline": "a backtick in prose MEANS a code chip",
+      "blocks": [
+        {
+          "type": "prose",
+          "text": "The block's `type` field selects the handler, and `templates.json` wires it."
+        },
+        {
+          "type": "prose",
+          "text": "See [the tracker](https://example.com/t) for the full history of `prose`."
+        },
+        {
+          "type": "prose",
+          "text": "Raw <b>angle brackets</b> stay escaped even on the rich path."
+        }
+      ]
+    }
+  ]
+}

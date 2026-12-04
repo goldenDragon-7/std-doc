@@ -40,11 +40,11 @@ func TestStampPrimitive(t *testing.T) {
 				"type": "stamp",
 				"date": "2026-05-14",
 				"roles": [
-					{"name": "Captain Codefactory", "kind": "accent"},
-					{"name": "Mr. Dragon", "kind": "info"},
+					{"name": "Lead Architect", "kind": "accent"},
+					{"name": "Alex Rivera", "kind": "info"},
 					{"name": "Strategist", "kind": "good"}
 				],
-				"caption": "kingdom architecture · synthesis pass"
+				"caption": "platform architecture · synthesis pass"
 			}]
 		}]
 	}`)
@@ -58,14 +58,14 @@ func TestStampPrimitive(t *testing.T) {
 	if !strings.Contains(h, "2026-05-14") {
 		t.Error("stamp: expected the date rendered")
 	}
-	if !strings.Contains(h, "Captain Codefactory") || !strings.Contains(h, "Mr. Dragon") || !strings.Contains(h, "Strategist") {
+	if !strings.Contains(h, "Lead Architect") || !strings.Contains(h, "Alex Rivera") || !strings.Contains(h, "Strategist") {
 		t.Error("stamp: expected all three role names rendered")
 	}
 	// Each role gets its own accent color via palette_var.
 	if !strings.Contains(h, "--c:var(--ent-accent)") || !strings.Contains(h, "--c:var(--ent-info)") || !strings.Contains(h, "--c:var(--ent-good)") {
 		t.Error("stamp: expected each role to resolve its own palette accent")
 	}
-	if !strings.Contains(h, "kingdom architecture") {
+	if !strings.Contains(h, "platform architecture") {
 		t.Error("stamp: expected the caption line rendered")
 	}
 	// Roles join with " + ", matching the corpus's own separator.

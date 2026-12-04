@@ -43,5 +43,260 @@
         ]}
       ]}
     ]
+  },
+
+  "rfc-decision": {
+    "binds": {
+      "required": ["context", "options"],
+      "doc": "RFC proposal and decision page: context lede, optional metric strip, options bento grid, tradeoffs accordion, supporting evidence matrix, and sign-off ask control."
+    },
+    "assemble": [
+      {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "context"}}},
+      {"when": {"truthy": "metrics"}, "do": [
+        {"block": "metric-strip", "set": {"caption": "Proposal Metrics", "items": {"@": "metrics"}}}
+      ]},
+      {"block": "bento-grid", "set": {"title": "Candidate Options", "cards": {"@": "options"}}},
+      {"when": {"truthy": "tradeoffs"}, "do": [
+        {"block": "accordion", "set": {"id": "rfc-tradeoffs", "title": "Tradeoffs & Risks", "items": {"@": "tradeoffs"}}}
+      ]},
+      {"when": {"truthy": "evidence"}, "do": [
+        {"block": "evidence-matrix", "set": {"caption": "Supporting Evidence", "rows": {"@": "evidence"}}}
+      ]},
+      {"when": {"truthy": "decision"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "decision.id"},
+          "prompt": {"@": "decision.prompt"},
+          "control": {"@": "decision.control", "default": "radio"},
+          "choices": {"@": "decision.choices"}
+        }}
+      ]}
+    ]
+  },
+
+  "architecture-review": {
+    "binds": {
+      "required": ["components"],
+      "doc": "Architecture review board: overview prose, health metric strip, architectural component cards, invariants accordion, verification evidence matrix, and architecture changelog."
+    },
+    "assemble": [
+      {"when": {"truthy": "overview"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "overview"}}}
+      ]},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"block": "metric-strip", "set": {"caption": "Architecture Health", "items": {"@": "kpis"}}}
+      ]},
+      {"foreach": "components", "do": [
+        {"block": "arch-card", "set": {
+          "layer": {"@": "layer"},
+          "name": {"@": "name"},
+          "status": {"@": "status"},
+          "summary": {"@": "summary"},
+          "invariants": {"@": "invariants"},
+          "owner": {"@": "owner"},
+          "dependencies": {"@": "dependencies"},
+          "tone": {"@": "tone"}
+        }}
+      ]},
+      {"when": {"truthy": "invariants"}, "do": [
+        {"block": "accordion", "set": {"id": "arch-invariants", "title": "Invariants & Boundaries", "items": {"@": "invariants"}}}
+      ]},
+      {"when": {"truthy": "evidence"}, "do": [
+        {"block": "evidence-matrix", "set": {"caption": "Verification Evidence", "rows": {"@": "evidence"}}}
+      ]},
+      {"when": {"truthy": "history"}, "do": [
+        {"block": "changelog", "set": {"title": "Architecture History", "releases": {"@": "history"}}}
+      ]}
+    ]
+  },
+
+  "runbook": {
+    "binds": {
+      "required": ["steps"],
+      "doc": "Operational runbook: optional severity gate callout, summary prose, operational threshold metrics, step-by-step exclusive accordion, optional config diff, and operator sign-off."
+    },
+    "assemble": [
+      {"when": {"truthy": "severity"}, "do": [
+        {"block": "callout", "set": {
+          "variant": "gate",
+          "lead": {"@": "severity.lead"},
+          "body": {"@": "severity.body"}
+        }}
+      ]},
+      {"when": {"truthy": "summary"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
+      ]},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"block": "metric-strip", "set": {"caption": "Operational Thresholds", "items": {"@": "kpis"}}}
+      ]},
+      {"block": "accordion", "set": {"id": "runbook-steps", "title": "Execution Procedure", "items": {"@": "steps"}}},
+      {"when": {"truthy": "config_diff"}, "do": [
+        {"block": "diff-view", "set": {
+          "title": {"@": "config_diff.title"},
+          "file": {"@": "config_diff.file"},
+          "mode": {"@": "config_diff.mode", "default": "unified"},
+          "rows": {"@": "config_diff.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "signoff"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "signoff.id"},
+          "prompt": {"@": "signoff.prompt"},
+          "control": {"@": "signoff.control", "default": "radio"},
+          "choices": {"@": "signoff.choices"}
+        }}
+      ]}
+    ]
+  },
+
+  "status-report": {
+    "binds": {
+      "required": ["metrics", "highlights"],
+      "doc": "Engineering status report: peer presence strip, executive summary, KPI metric strip, bento highlights grid, recent changelog, and open question."
+    },
+    "assemble": [
+      {"when": {"truthy": "peers"}, "do": [
+        {"block": "presence-bar", "set": {
+          "room": {"@": "room", "default": "status-sync"},
+          "status": {"@": "room_status", "default": "Live report"},
+          "peers": {"@": "peers"}
+        }}
+      ]},
+      {"when": {"truthy": "summary"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
+      ]},
+      {"block": "metric-strip", "set": {"caption": "Key Metrics", "items": {"@": "metrics"}}},
+      {"block": "bento-grid", "set": {"title": "Highlights & Watchlist", "cards": {"@": "highlights"}}},
+      {"when": {"truthy": "changes"}, "do": [
+        {"block": "changelog", "set": {"title": "Shipped This Cycle", "releases": {"@": "changes"}}}
+      ]},
+      {"when": {"truthy": "question"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "question.id"},
+          "prompt": {"@": "question.prompt"},
+          "control": {"@": "question.control", "default": "radio"},
+          "choices": {"@": "question.choices"}
+        }}
+      ]}
+    ]
+  },
+
+  "detective-findings": {
+    "binds": {
+      "required": ["findings"],
+      "doc": "Root-cause investigation dossier: executive summary, measured evidence matrix, root-cause findings accordion, code diff view, and optional native dialog deep-dive."
+    },
+    "assemble": [
+      {"when": {"truthy": "summary"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
+      ]},
+      {"when": {"truthy": "evidence"}, "do": [
+        {"block": "evidence-matrix", "set": {"caption": "Measured Evidence", "rows": {"@": "evidence"}}}
+      ]},
+      {"block": "accordion", "set": {"id": "detective-findings", "title": "Root-Cause Findings", "items": {"@": "findings"}}},
+      {"when": {"truthy": "diff"}, "do": [
+        {"block": "diff-view", "set": {
+          "title": {"@": "diff.title"},
+          "file": {"@": "diff.file"},
+          "mode": {"@": "diff.mode", "default": "unified"},
+          "rows": {"@": "diff.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "deep_dive"}, "do": [
+        {"block": "dialog-detail", "set": {
+          "id": {"@": "deep_dive.id", "default": "detective-dive"},
+          "trigger": {"@": "deep_dive.trigger", "default": "Inspect Full Trace"},
+          "title": {"@": "deep_dive.title"},
+          "subtitle": {"@": "deep_dive.subtitle"},
+          "body": {"@": "deep_dive.body"}
+        }}
+      ]}
+    ]
+  },
+
+  "onboarding-tour": {
+    "binds": {
+      "required": ["stops"],
+      "doc": "Contributor onboarding tour: welcome prose, core architecture card, interactive popover glossary notes, exclusive guided stops accordion, and readiness check."
+    },
+    "assemble": [
+      {"when": {"truthy": "welcome"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "welcome"}}}
+      ]},
+      {"when": {"truthy": "system"}, "do": [
+        {"block": "arch-card", "set": {
+          "layer": {"@": "system.layer"},
+          "name": {"@": "system.name"},
+          "status": {"@": "system.status"},
+          "summary": {"@": "system.summary"},
+          "invariants": {"@": "system.invariants"},
+          "owner": {"@": "system.owner"},
+          "dependencies": {"@": "system.dependencies"},
+          "tone": {"@": "system.tone"}
+        }}
+      ]},
+      {"foreach": "glossary", "do": [
+        {"block": "popover-note", "set": {
+          "id": {"@": "id"},
+          "lead": {"@": "lead"},
+          "trigger": {"@": "trigger"},
+          "title": {"@": "title"},
+          "body": {"@": "body"},
+          "hint": {"@": "hint"}
+        }}
+      ]},
+      {"block": "accordion", "set": {"id": "onboarding-stops", "title": "Guided Tour Stops", "items": {"@": "stops"}}},
+      {"when": {"truthy": "readiness"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "readiness.id"},
+          "prompt": {"@": "readiness.prompt"},
+          "control": {"@": "readiness.control", "default": "radio"},
+          "choices": {"@": "readiness.choices"}
+        }}
+      ]}
+    ]
+  },
+
+  "release-dossier": {
+    "binds": {
+      "required": ["version", "evidence"],
+      "doc": "Release certification dossier: version header, reviewer presence bar, release readiness metrics, gate evidence matrix, changelog, diff summary, and ship/hold decision."
+    },
+    "assemble": [
+      {"block": "pattern-header", "set": {
+        "era": "RELEASE DOSSIER",
+        "title": {"@": "version"},
+        "desc": {"@": "summary"}
+      }},
+      {"when": {"truthy": "reviewers"}, "do": [
+        {"block": "presence-bar", "set": {
+          "room": {"@": "room", "default": "release-gate"},
+          "status": {"@": "room_status", "default": "Certification active"},
+          "peers": {"@": "reviewers"}
+        }}
+      ]},
+      {"when": {"truthy": "metrics"}, "do": [
+        {"block": "metric-strip", "set": {"caption": "Release Metrics", "items": {"@": "metrics"}}}
+      ]},
+      {"block": "evidence-matrix", "set": {"caption": "Gate Certification", "rows": {"@": "evidence"}}},
+      {"when": {"truthy": "changelog"}, "do": [
+        {"block": "changelog", "set": {"title": "Release Changelog", "releases": {"@": "changelog"}}}
+      ]},
+      {"when": {"truthy": "diff"}, "do": [
+        {"block": "diff-view", "set": {
+          "title": {"@": "diff.title"},
+          "file": {"@": "diff.file"},
+          "mode": {"@": "diff.mode", "default": "unified"},
+          "rows": {"@": "diff.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "approval"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "approval.id"},
+          "prompt": {"@": "approval.prompt"},
+          "control": {"@": "approval.control", "default": "radio"},
+          "choices": {"@": "approval.choices"}
+        }}
+      ]}
+    ]
   }
 }

@@ -1,0 +1,14 @@
+{
+  "name": "left-nav",
+  "label": "Left Nav Outline",
+  "category": "outline",
+  "description": "Classic 250px sticky left navigation tree with numbered outline and integrated search.",
+  "shell_class": "shell",
+  "nav_mode": "sidebar",
+  "supports": ["sidebar_nav", "search_box", "breadcrumb"],
+  "css": "@media (forced-colors: active){.nav ul li a.active,.nav a.root.active{outline:2px solid Highlight}}@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}@media print{.nav,.cf-search-box,.crumb{display:none}.shell{display:block}}",
+  "script": "",
+  "node_shell": [],
+  "index_shell": [],
+  "after_main": []
+}

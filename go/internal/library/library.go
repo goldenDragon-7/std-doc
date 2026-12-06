@@ -39,6 +39,7 @@ type Library struct {
 	Styles             map[string]string // styles/*.css — trimmed, keyed by basename w/o .css
 	Themes             map[string]string // themes/*.css — raw, keyed by basename w/o .css
 	FlintSVGs          map[string]string // flint/*.svg — pre-rendered freeze-clean Vega-Lite charts, keyed by basename w/o .svg (underscores); OPTIONAL (engine #3, Slice 0 catalog)
+	Layouts            map[string][]byte // layouts/*.json — OPTIONAL, keyed by basename w/o .json; pluggable page layout templates
 	Root               string            // the directory this library was loaded from — for self-diagnosing errors
 }
 
@@ -62,6 +63,19 @@ func (l *Library) Theme(name string) string {
 	return l.Themes[name]
 }
 
+// LayoutNames returns sorted names of installed JSON layout templates.
+func (l *Library) LayoutNames() []string {
+	if l == nil || len(l.Layouts) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(l.Layouts))
+	for k := range l.Layouts {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // Load reads the full default library from root: templates.json, page_atoms.json,
 // primitive_css.json, body.css, search.js, nav_scroll.js, styles/*.css, and
 // themes/*.css. Pure runtime — a missing required file is a loud error naming
@@ -72,6 +86,7 @@ func Load(root string) (*Library, error) {
 		Styles:    map[string]string{},
 		Themes:    map[string]string{},
 		FlintSVGs: map[string]string{},
+		Layouts:   map[string][]byte{},
 	}
 
 	var err error
@@ -185,6 +200,26 @@ func Load(root string) (*Library, error) {
 		}
 	} else if !os.IsNotExist(ferr) {
 		return nil, fmt.Errorf("library: reading flint dir %s: %w", flintDir, ferr)
+	}
+
+	// layouts/*.json — OPTIONAL dir so older --plugins trees still load.
+	// Skips dotfiles (e.g. macOS AppleDouble "._*.json" cruft).
+	layoutsDir := filepath.Join(root, "layouts")
+	layoutFiles, lerr := os.ReadDir(layoutsDir)
+	if lerr == nil {
+		for _, f := range layoutFiles {
+			if f.IsDir() || strings.HasPrefix(f.Name(), ".") || !strings.HasSuffix(f.Name(), ".json") {
+				continue
+			}
+			b, rerr := os.ReadFile(filepath.Join(layoutsDir, f.Name()))
+			if rerr != nil {
+				return nil, fmt.Errorf("library: reading layout %s: %w", f.Name(), rerr)
+			}
+			key := strings.TrimSuffix(f.Name(), ".json")
+			lib.Layouts[key] = b
+		}
+	} else if !os.IsNotExist(lerr) {
+		return nil, fmt.Errorf("library: reading layouts dir %s: %w", layoutsDir, lerr)
 	}
 
 	return lib, nil

@@ -53,12 +53,12 @@ truth, (2) multi-page + auto-generated nav, (3) auto-rebake on every change,
 > built from `go/`); the multi-document HTTP host lives in pure-Go stdlib-only
 > `go/pkg/stddocserve`; the library is **data** in `go/stddoc-lib/`. There is no
 > Python in this package anymore. The commands below are the whole surface:
-> `publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives`.
-> (`primitives` lists every registered primitive with a one-line description —
-> see `examples/primitive-gallery/` and `examples/layer2-templates/` live.)
+> `publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives · templates`.
+> (`primitives` lists all 98 registered primitives; `templates` lists all 11 pluggable JSON layout shells —
+> see `examples/visual-dictionary/`, `examples/primitive-gallery/`, and `examples/layer2-templates/` live.)
 
 ```bash
-stddoc publish source.json published --style studio-slate  # derive HTML from canonical JSON
+stddoc publish source.json published --style nordic-frost --layout tabbed  # derive HTML from JSON + select layout
 stddoc publish source.json published --overlay ~/prefs.css # + inline reader-preference CSS (survives freeze)
 stddoc lint    source.json                                 # validate schema + rendered checks (tabs, empty cells)
 stddoc daemon  start                                       # start single-host loopback daemon (127.0.0.1:33333)
@@ -68,7 +68,8 @@ stddoc freeze  published                                   # portable server-fre
 stddoc status  published                                   # which comments are open · answered · declined
 stddoc ls                                                  # every mounted doc / live std-doc server on this machine
 stddoc inject  published                                   # (re)inject the widget without starting a server
-stddoc primitives [--count]                                # list all 81 registered primitives (74 templates.json keys)
+stddoc primitives [--count]                                # list all 98 registered primitives (91 templates.json keys)
+stddoc templates [--count] [--json]                        # list all 11 pluggable JSON layout templates (layouts/*.json)
 ```
 
 `publish` only renders the pages — `serve` injects the comment widget. A published
@@ -81,30 +82,24 @@ share one `feedback/` dir, so when you reply set the change's `page` (see
 `protocol/responding.md`) — that's what makes History click-to-navigate across
 pages. Moves 1–2 still govern the *prose inside* nodes; Moves 3–4 are unchanged.
 
-**Style preference (remembering a reader's default).** Five named styles ship:
-`techno-dark` (default), `parchment-light`, `playful`, plus two OKLCH voices
-added in v0.15.0: `editorial-ink` (warm print-inspired light) and `studio-slate`
-(balanced dark slate). `publish --style <name>` picks one. Precedence:
-**`--style` flag › `STDDOC_STYLE` env › `techno-dark`** —
-so a reader can set `STDDOC_STYLE=studio-slate` once for a persistent default. And if
+**Style preference (remembering a reader's default).** Nine named styles ship:
+six WCAG AA OKLCH voices — `nordic-frost` (crisp light), `executive-ivory` (warm
+ivory light), `lumen-indigo` (bright indigo light), `editorial-ink` (warm
+print-inspired light), `obsidian-signal` (deep dark slate), and `studio-slate`
+(balanced dark slate) — plus three classic voices (`techno-dark` default,
+`parchment-light`, `playful`). `publish --style <name>` picks one, and
+`theme-switcher` lets readers switch live across all 9 voices in the browser.
+Precedence: **`--style` flag › `STDDOC_STYLE` env › `techno-dark`** —
+so a reader can set `STDDOC_STYLE=nordic-frost` once for a persistent default. And if
 they ever say *"make `<style>` my default,"* **record it as a one-line note in
-their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: studio-slate`) and honor it
+their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: nordic-frost`) and honor it
 on every publish thereafter. That note is where a per-reader preference lives —
 the skill has no other persistent state.
 
-**Layer-2 page templates & modern zero-CDN primitives (v0.15.0).** Eight canonical
-page templates ship in `go/stddoc-lib/page_templates.json` (`decision-board`,
-`rfc-decision`, `architecture-review`, `runbook`, `status-report`,
-`detective-findings`, `onboarding-tour`, `release-dossier`) — author a node with
-`"template": "<name>"` and pass only its structured fields; see
-**`examples/layer2-templates/`**. Ten zero-CDN native HTML/CSS primitives
-(`accordion`, `popover-note`, `dialog-detail`, `bento-grid`, `metric-strip`,
-`evidence-matrix`, `changelog`, `diff-view`, `arch-card`, `presence-bar`) plus
-opt-in `richinline` formatting require zero external scripts and pass `freeze`
-cleanly. Search indexing is derived automatically from `templates.json` — no
-manual field allowlist to maintain.
+**11 Pluggable JSON Layout Templates, 98 Primitives & 11 Worked Examples.**
+Eleven drop-in JSON page layout shells live in `go/stddoc-lib/layouts/*.json` — 5 modern workspace shells (`tabbed`, `atlas`, `dashboard`, `split`, `guide`) and 6 classic/editorial shells (`reference`, `pager`, `left-nav`, `no-nav`, `top-nav`, `hero`). Drop a new `<name>.json` into `layouts/` with zero Go recompilation, discover via `stddoc templates`, select via `stddoc publish --layout <name>` (or `STDDOC_LAYOUT` or per-node `"layout"`), and compose `header_blocks`, `aside_blocks`, and `views[]`. For backward-compatible structured blueprints, `go/stddoc-lib/page_templates.json` (`16` content-slot recipes) remains fully supported (`"template": "<name>"`). Browse all **98** primitives (89 declarative + 1 chrome + 8 structural), **11** JSON layouts, and **11** real-world example apps (`ex-*.html`, exercising 11/11 layouts and 98/98 primitives in the wild) live in **`examples/visual-dictionary/`** (and `examples/layer2-templates/`). All modern native HTML/CSS primitives require zero external scripts and pass `freeze` cleanly. Search indexing is derived automatically from `templates.json` — no manual field allowlist to maintain.
 
-**Bring your own style.** The five named styles are not a cap. Drop any
+**Bring your own style.** The nine named styles are not a cap. Drop any
 `<name>.css` into `stddoc-lib/styles/` (a `:root{…}` token block — copy
 `parchment-light.css` and change the values) and `publish --style <name>` uses
 it; point `STDDOC_LIB` at your own library copy to keep a client style out of
@@ -442,26 +437,28 @@ To bring an archived doc back, re-`publish` from its versioned `source.json` and
 │   ├── doctree-schema.md         # Move 0 — the source.json doc-tree contract
 │   └── mermaid-gotchas.md        # dark-theme Mermaid traps + fixes + pan-zoom viewer
 ├── go/                          # the engine — one static binary, built from here
-│   ├── cmd/stddoc/              # the CLI: publish · lint · freeze · serve · daemon · unmount · ls · status · roll · graduate · primitives
+│   ├── cmd/stddoc/              # the CLI: publish · lint · freeze · serve · daemon · unmount · ls · status · roll · graduate · primitives · templates
 │   ├── pkg/stddocserve/         # pure-Go stdlib-only multi-doc HTTP host + SSE + OnFeedback hook (embeddable)
 │   ├── internal/                # renderer CORE + serve / gate / palette / template / d2
 │   └── stddoc-lib/              # the library as DATA (no code to ship)
-│       ├── templates.json       # 74 primitive definitions, as data templates
-│       ├── page_templates.json  # 8 canonical Layer-2 page templates
+│       ├── templates.json       # 91 raw keys (98 listed primitives incl. 8 structural + showcase)
+│       ├── layouts/             # 11 pluggable JSON page layout shells (zero Go recompilation)
+│       ├── page_templates.json  # 16 backward-compatible content-slot recipes
 │       ├── primitive_css.json · page_atoms.json
 │       ├── lib/                 # assets served at /lib/*
 │       │   ├── feedback.{js,css}        # comments + controls + presence + threaded history
 │       │   ├── mermaid.{css,js}         # diagram-card + fullscreen pan-zoom (served mode)
 │       │   └── vendor/svg-pan-zoom.min.js  # inlined into frozen diagram docs
-│       ├── styles/              # five named styles (techno-dark, parchment-light, playful, editorial-ink, studio-slate)
+│       ├── styles/              # 9 named styles (6 WCAG AA OKLCH + 3 classic)
 │       └── themes/
 └── examples/
+    ├── visual-dictionary/        # interactive walkthrough, 98-primitive dictionary & 11 worked ex-* apps (11/11 layouts, 98/98 prims)
     ├── hello-living-doc/         # a served, worked single-page example
     ├── structured-controls/      # radio / checkbox / select, answered by picking
     ├── data-derived-example/     # a worked source.json doc-tree (Move 0)
     ├── starter-no-nav/           # copy-from starter: layout:"no-nav"
     ├── starter-hero/             # copy-from starter: layout:"hero"
     ├── primitive-gallery/        # EVERY primitive, live, source.json beside each
-    ├── layer2-templates/         # all 8 canonical Layer-2 page templates, published live
+    ├── layer2-templates/         # all 16 canonical Layer-2 page templates, published live
     └── multiplayer-quickstart/   # single-host daemon, Go embedding, and Multiplayer Edition guide
 ```

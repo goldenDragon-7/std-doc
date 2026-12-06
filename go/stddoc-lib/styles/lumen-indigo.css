@@ -1,0 +1,10 @@
+/* lumen-indigo — crisp white paper, deep navy ink & fintech indigo in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.986 0.004 250);--surface:oklch(1 0 0);--surface2:oklch(0.958 0.009 250);--border:oklch(0.902 0.014 252);
+ --glow:oklch(0.48 0.215 276);--glow-dim:oklch(0.48 0.215 276 / 0.12);--amber:oklch(0.50 0.104 68);--green:oklch(0.46 0.120 150);
+ --red:oklch(0.47 0.172 14);--purple:oklch(0.43 0.185 286);--lavender:oklch(0.50 0.155 286);--gold:oklch(0.49 0.100 86);
+ --text:oklch(0.21 0.044 252);--text-2:oklch(0.35 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.535 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}

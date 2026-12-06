@@ -1,0 +1,37 @@
+{
+  "name": "tabbed",
+  "label": "Tabbed Multi-View Workbook",
+  "category": "workspace",
+  "description": "Sticky top navigation with optional persistent header strip and ARIA-compliant keyboard-navigable tablist switching full-width panels.",
+  "shell_class": "shell tabbed-shell",
+  "nav_mode": "top-nav",
+  "supports": ["top_nav", "search_box", "breadcrumb", "header_blocks", "tab_bar", "tab_panels"],
+  "css": ".topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 24px;margin-bottom:8px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}\n.topnav .brand{font-weight:700;color:var(--text);font-size:15px}\n.topnav .brand:hover{text-decoration:none;color:var(--glow)}\n.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}\n.topnav .tn-link{color:var(--text-faint);font-size:13.5px}\n.topnav .tn-link:hover{color:var(--glow);text-decoration:none}\n.topnav .tn-link.active{color:var(--glow);font-weight:600}\n.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}\n.shell.tabbed-shell{grid-template-columns:1fr;max-width:1320px;margin:0 auto}\n.tabbed-wrap{max-width:none;padding:18px 24px 72px}\n.tabbed-header{margin:12px 0 16px}\n.ltab-bar-wrap{position:sticky;top:50px;z-index:30;margin:14px 0 20px;padding:8px 0;background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}\n.ltab-list{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n.ltab-btn{appearance:none;display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;transition:border-color .15s,color .15s,background .15s}\n.ltab-btn:hover{border-color:var(--glow);color:var(--text)}\n.ltab-btn:focus-visible{outline:2px solid var(--glow);outline-offset:2px}\n.ltab-btn[aria-selected='true']{color:var(--glow);border-color:var(--glow);background:color-mix(in oklab,var(--glow) 14%,var(--surface))}\n.ltab-badge{font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid color-mix(in oklab,var(--glow) 30%,var(--border));color:var(--text-2);background:var(--surface2)}\n.ltab-panel{animation:ltabFade .18s ease-out}\n@keyframes ltabFade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}\n@media (prefers-reduced-motion: reduce){.ltab-panel{animation:none}.ltab-btn{transition:none}}\n@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.ltab-btn{border:1px solid ButtonText;color:ButtonText}.ltab-btn[aria-selected='true']{background:Highlight;color:HighlightText;outline:2px solid Highlight}}\n@media print{.topnav,.crumb,.ltab-bar-wrap{display:none}.ltab-panel[hidden]{display:block !important;margin-top:20px;padding-top:12px;border-top:1px solid #999}.shell.tabbed-shell{max-width:none}}",
+  "script": "(function(){var list=document.querySelector('.ltab-list');if(!list)return;var btns=Array.prototype.slice.call(list.querySelectorAll('[data-ltab]'));var panels=Array.prototype.slice.call(document.querySelectorAll('[data-ltab-panel]'));if(!btns.length||!panels.length)return;function activate(id,pushHash){var found=false;for(var i=0;i<btns.length;i++){if(btns[i].getAttribute('data-ltab')===id){found=true;break;}}if(!found)return false;for(var j=0;j<btns.length;j++){var b=btns[j];var on=b.getAttribute('data-ltab')===id;b.setAttribute('aria-selected',on?'true':'false');b.setAttribute('tabindex',on?'0':'-1');}for(var k=0;k<panels.length;k++){var p=panels[k];if(p.getAttribute('data-ltab-panel')===id){p.removeAttribute('hidden');}else{p.setAttribute('hidden','');}}if(pushHash){try{history.replaceState(null,'','#'+encodeURIComponent(id));}catch(e){location.hash='#'+encodeURIComponent(id);}}return true;}list.addEventListener('click',function(e){var t=e.target;while(t&&t!==list&&!t.hasAttribute('data-ltab')){t=t.parentNode;}if(!t||!t.hasAttribute('data-ltab'))return;activate(t.getAttribute('data-ltab'),true);});list.addEventListener('keydown',function(e){var idx=btns.indexOf(document.activeElement);if(idx<0)return;var next=-1;if(e.key==='ArrowRight'){next=(idx+1)%btns.length;}else if(e.key==='ArrowLeft'){next=(idx-1+btns.length)%btns.length;}else if(e.key==='Home'){next=0;}else if(e.key==='End'){next=btns.length-1;}if(next<0)return;e.preventDefault();btns[next].focus();activate(btns[next].getAttribute('data-ltab'),true);});function syncFromHash(){var h=(location.hash||'').replace(/^#/,'');if(h){try{h=decodeURIComponent(h);}catch(e){}activate(h,false);}}window.addEventListener('hashchange',syncFromHash);syncFromHash();})();",
+  "node_shell": [
+    "<div class='shell tabbed-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap tabbed-wrap'>",
+    {"slot": "breadcrumb"},
+    {"slot": "title_block"},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<section class='tabbed-header' aria-label='Summary header'>", {"slot": "header_blocks"}, "</section>"]},
+    "<div class='ltab-bar-wrap'>",
+    {"slot": "tab_bar"},
+    "</div><div class='ltab-panels'>",
+    {"slot": "tab_panels"},
+    "</div>",
+    {"slot": "footer"},
+    "</main></div>",
+    {"slot": "script_tag"}
+  ],
+  "index_shell": [
+    "<div class='shell tabbed-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap tabbed-wrap'>",
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

@@ -6,6 +6,7 @@ import (
 	"stddoc/internal/library"
 	"stddoc/internal/palette"
 	"stddoc/internal/registry"
+	"stddoc/internal/sanitize"
 	"stddoc/internal/template"
 	"stddoc/internal/wire"
 )
@@ -24,30 +25,25 @@ func head(title string, doc *wire.OrderedMap, current string, isIndex bool, styl
 		shell = "shell pager-shell"
 		nav = ""
 		shellStyle = pagerShellStyle(doc, current, isIndex)
-	} else {
-		// Layout MODES (see layout.go). Each mode's CSS rides ONLY here, so a doc
-		// with no `layout` field is byte-identical to today's left-nav shell
-		// (conformance holds). Unknown/absent → left-nav (this switch is a no-op).
-		switch layoutMode(doc) {
-		case "no-nav":
-			css += "\n" + nonavCSS
-			shell = "shell nonav-shell"
-			nav = ""
-		case "top-nav":
-			css += "\n" + topnavCSS
-			shell = "shell topnav-shell"
-			nav = renderTopNav(doc, current, isIndex)
-		case "hero":
-			css += "\n" + heroCSS
-			shell = "shell hero-shell"
-			nav = ""
-		case "reference":
-			// Keeps the rail (it is a reference doc — the nav is load-bearing) and
-			// adds the third column. The aside itself is emitted after </main> by
-			// renderNode, since it is derived from the NODE, not the doc.
-			css += "\n" + referenceCSS
-			shell = "shell reference-shell"
+	} else if mode := resolveLayout(nil, doc); mode != "" {
+		// Data-driven JSON layout templates (go/stddoc-lib/layouts/*.json).
+		// Absent layout stays byte-identical to left-nav (conformance holds).
+		if def, ok, err := LoadLayout(lib, mode); ok && err == nil {
+			if def.CSS != "" {
+				css += "\n" + def.CSS
+			}
+			if def.ShellClass != "" {
+				shell = def.ShellClass
+			}
+			nav = navForMode(def.NavMode, doc, current, isIndex)
+			if def.NavMode == "pager" {
+				shellStyle = pagerShellStyle(doc, current, isIndex)
+			}
 		}
+	}
+	suiteBar := renderSuiteBar(doc)
+	if suiteBar != "" {
+		css += "\n" + suiteBarCSS
 	}
 	return "<!doctype html><html><head><meta charset='utf-8'>" +
 		"<meta name='viewport' content='width=device-width,initial-scale=1'>" +
@@ -55,6 +51,7 @@ func head(title string, doc *wire.OrderedMap, current string, isIndex bool, styl
 		"<script src='search-index.js' defer></script>" +
 		"<script>" + lib.SearchJS + "</script>" +
 		"<script>" + lib.NavScrollJS + "</script></head><body>" +
+		suiteBar +
 		"<div class='" + shell + "'" + shellStyle + ">" + nav + "<main class='wrap'>"
 }
 
@@ -62,6 +59,18 @@ func head(title string, doc *wire.OrderedMap, current string, isIndex bool, styl
 // AnchorAttr stays nil in doc-tree mode (no anchor_attr in publish's ctx), so a
 // template anchor op renders "".
 func makeCtx(doc *wire.OrderedMap, reg *registry.Registry, pal *palette.Palette) *template.Ctx {
+	return makeCtxWithLib(doc, reg, pal, nil)
+}
+
+func makeCtxWithLib(doc *wire.OrderedMap, reg *registry.Registry, pal *palette.Palette, lib *library.Library) *template.Ctx {
+	var sanFn func(string) (string, error)
+	if lib != nil && len(lib.HTMLWhitelistJSON) > 0 {
+		if pol, err := sanitize.LoadPolicy(lib.HTMLWhitelistJSON); err == nil {
+			sanFn = func(s string) (string, error) {
+				return sanitize.Sanitize(s, pol, sanitize.ModeServe)
+			}
+		}
+	}
 	return &template.Ctx{
 		Palette:        pal,
 		Registry:       reg,
@@ -70,12 +79,26 @@ func makeCtx(doc *wire.OrderedMap, reg *registry.Registry, pal *palette.Palette)
 		RichText:       richText,
 		RichTextCode:   richTextCode,
 		RichInline:     richInlineFormat,
+		SanitizeHTML:   sanFn,
 		Doc:            doc,
 	}
 }
 
 func renderNode(n, doc *wire.OrderedMap, reg *registry.Registry, styleRoot string, lib *library.Library) string {
 	buildTree(doc)
+	nodeLayout := ""
+	if n != nil {
+		nodeLayout = str(n, "layout")
+	}
+	// Conformance fast-path: doc-level pager without node override, or absent
+	// layout -> keep the exact existing byte-identical render path.
+	if !(isPager(doc) && nodeLayout == "") {
+		if resolved := resolveLayout(n, doc); resolved != "" {
+			if def, ok, err := LoadLayout(lib, resolved); ok && err == nil {
+				return renderNodeWithLayout(n, doc, reg, styleRoot, lib, def)
+			}
+		}
+	}
 	num := str(n, "_number")
 	nid, nanchor := anchor(str(n, "slug"))
 	pgr := isPager(doc)
@@ -106,7 +129,7 @@ func renderNode(n, doc *wire.OrderedMap, reg *registry.Registry, styleRoot strin
 	}
 	palMap, _ := get(doc, "palette").(*wire.OrderedMap)
 	pal := palette.New(palMap)
-	ctx := makeCtx(doc, reg, pal)
+	ctx := makeCtxWithLib(doc, reg, pal, lib)
 	if pcss := pal.CSS(); pcss != "" {
 		h.WriteString("<style>" + pcss + "</style>")
 	}
@@ -140,10 +163,202 @@ func renderNode(n, doc *wire.OrderedMap, reg *registry.Registry, styleRoot strin
 	}
 	h.WriteString("<div class='footer'>Derived from source.json &middot; std-doc v2 &middot; JSON canonical, HTML rendered</div>")
 	h.WriteString("</main>")
-	if layoutMode(doc) == "reference" {
-		h.WriteString(renderOnThisPage(n, nblocks))
-	}
 	h.WriteString("</div></body></html>")
+	return h.String()
+}
+
+func optStyleTag(css string) string {
+	if css == "" {
+		return ""
+	}
+	return "<style>" + css + "</style>"
+}
+
+func renderNodeWithLayout(n, doc *wire.OrderedMap, reg *registry.Registry, styleRoot string, lib *library.Library, def *LayoutDef) string {
+	slug := str(n, "slug")
+	num := str(n, "_number")
+	nid, nanchor := anchor(slug)
+
+	nblocks := adaptNode(n)
+	if tb, isTmpl, terr := expandTemplatedNode(n, lib); isTmpl {
+		if terr != nil {
+			nblocks = templateErrorBlock(slug, terr)
+		} else {
+			nblocks = tb
+		}
+	}
+	headerBlocks := toStreamBlocks(list(n, "header_blocks"))
+	asideBlocks := toStreamBlocks(list(n, "aside_blocks"))
+	views := list(n, "views")
+	viewBlockLists := make([][]streamBlock, len(views))
+	for i, vv := range views {
+		if v, ok := omap(vv); ok {
+			viewBlockLists[i] = toStreamBlocks(list(v, "blocks"))
+		}
+	}
+
+	allBlocks := make([]streamBlock, 0, len(headerBlocks)+len(nblocks)+len(asideBlocks))
+	allBlocks = append(allBlocks, headerBlocks...)
+	allBlocks = append(allBlocks, nblocks...)
+	allBlocks = append(allBlocks, asideBlocks...)
+	for _, vb := range viewBlockLists {
+		allBlocks = append(allBlocks, vb...)
+	}
+
+	assignCanvasBoardIDs(allBlocks, slug)
+	assignBandAnchorIDs(allBlocks, slug)
+
+	tocBlocks := make([]streamBlock, 0, len(headerBlocks)+len(nblocks))
+	tocBlocks = append(tocBlocks, headerBlocks...)
+	tocBlocks = append(tocBlocks, nblocks...)
+	for _, vb := range viewBlockLists {
+		tocBlocks = append(tocBlocks, vb...)
+	}
+	atlasTargets, atlasItems := buildAtlasAnchors(tocBlocks, n, slug)
+
+	palMap, _ := get(doc, "palette").(*wire.OrderedMap)
+	pal := palette.New(palMap)
+	ctx := makeCtxWithLib(doc, reg, pal, lib)
+	if len(atlasTargets) > 0 {
+		ctx.Registry = &anchoredRegistry{inner: reg, targets: atlasTargets}
+	}
+
+	headerHTML := renderBlocks(headerBlocks, ctx, reg)
+	asideHTML := renderBlocks(asideBlocks, ctx, reg)
+	bodyHTML := renderBlocks(nblocks, ctx, reg)
+	tabBarHTML, tabPanelsHTML, hasTabs := buildTabs(n, bodyHTML, viewBlockLists, ctx, reg)
+
+	tocAsideHTML := renderOnThisPage(n, tocBlocks)
+	tocNavHTML := renderTOCNav(n, doc, tocBlocks, slug, false)
+	atlasJumpHTML := renderAtlasJump(atlasItems)
+
+	baseCSS := styleRoot + "\n" + lib.BodyCSS
+	if def.CSS != "" {
+		baseCSS += "\n" + def.CSS
+	}
+	suiteBar := renderSuiteBar(doc)
+	if suiteBar != "" {
+		baseCSS += "\n" + suiteBarCSS
+	}
+	pcss := pal.CSS()
+	icss := collectBlockCSS(allBlocks, reg)
+	var ucss string
+	if lib != nil {
+		ucss = collectUtilityCSS(bodyHTML+headerHTML+asideHTML+tabPanelsHTML, loadUtilityCSS(lib.UtilityCSSJSON))
+	}
+
+	rawTitle := str(n, "title")
+	title := rawTitle
+	h1num := "<span class='h1num'>" + esc(num) + "</span>"
+	shellStyle := ""
+	if def.NavMode == "pager" {
+		title = pagerNumPrefixRe.ReplaceAllString(title, "")
+		h1num = ""
+		shellStyle = pagerShellStyle(doc, slug, false)
+	}
+	titleBlock := "<h1 id='" + nid + "' data-cf-anchor='" + esc(nanchor) + "'>" + h1num + esc(title) + "</h1>"
+	if truthy(get(n, "tagline")) {
+		titleBlock += "<p class='tagline'>" + richText(str(n, "tagline")) + "</p>"
+	}
+
+	breadcrumbHTML := renderBreadcrumb(n)
+	pagerTopHTML := renderPagerTop(doc, slug, false)
+	pagerNavHTML := renderPagerNav(doc, slug)
+	footerHTML := "<div class='footer'>Derived from source.json &middot; std-doc v2 &middot; JSON canonical, HTML rendered</div>"
+	scriptTag := ""
+	if def.Script != "" {
+		scriptTag = "<script>" + def.Script + "</script>"
+	}
+
+	shellCtx := &template.Ctx{
+		Slots: map[string]string{
+			"sidebar_nav":   renderNav(doc, slug, false),
+			"top_nav":       renderTopNav(doc, slug, false),
+			"search_box":    renderSearchBox(),
+			"breadcrumb":    breadcrumbHTML,
+			"title_block":   titleBlock,
+			"header_blocks": headerHTML,
+			"body":          bodyHTML,
+			"aside_blocks":  asideHTML,
+			"toc_aside":     tocAsideHTML,
+			"toc_nav":       tocNavHTML,
+			"atlas_jump":    atlasJumpHTML,
+			"tab_bar":       tabBarHTML,
+			"tab_panels":    tabPanelsHTML,
+			"pager_top":     pagerTopHTML,
+			"pager_nav":     pagerNavHTML,
+			"footer":        footerHTML,
+			"script_tag":    scriptTag,
+		},
+	}
+
+	shellData := wire.NewOrderedMap()
+	shellData.Set("doc_title", getOr(doc, "title", "Doc"))
+	shellData.Set("page_title", rawTitle)
+	shellData.Set("page_tagline", str(n, "tagline"))
+	shellData.Set("page_status", str(n, "status"))
+	shellData.Set("page_updated", str(n, "updated"))
+	shellData.Set("page_slug", slug)
+	shellData.Set("page_number", num)
+	shellData.Set("has_header_blocks", len(headerBlocks) > 0)
+	shellData.Set("has_aside_blocks", len(asideBlocks) > 0)
+	shellData.Set("has_toc_aside", tocAsideHTML != "")
+	shellData.Set("has_toc_nav", tocNavHTML != "")
+	shellData.Set("has_atlas_jump", atlasJumpHTML != "")
+	shellData.Set("has_tabs", hasTabs)
+	shellData.Set("is_index", false)
+
+	var h strings.Builder
+	h.WriteString("<!doctype html><html><head><meta charset='utf-8'>" +
+		"<meta name='viewport' content='width=device-width,initial-scale=1'>" +
+		"<title>" + esc(rawTitle) + "</title><style>" + baseCSS + "</style>" +
+		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) +
+		"<script src='search-index.js' defer></script>" +
+		"<script>" + lib.SearchJS + "</script>" +
+		"<script>" + lib.NavScrollJS + "</script></head><body>" + suiteBar)
+
+	if len(def.NodeShell) > 0 {
+		rendered, rerr := template.Render(def.NodeShell, shellData, shellCtx)
+		if rerr != nil {
+			h.WriteString("<div class='std-doc-error'>" + esc(rerr.Error()) + "</div>")
+		} else {
+			h.WriteString(rendered)
+		}
+		if scriptTag != "" && !astHasSlot(def.NodeShell, "script_tag") {
+			h.WriteString(scriptTag)
+		}
+	} else {
+		shellCls := def.ShellClass
+		if shellCls == "" {
+			shellCls = "shell"
+		}
+		navHTML := navForMode(def.NavMode, doc, slug, false)
+		h.WriteString("<div class='" + esc(shellCls) + "'" + shellStyle + ">" + navHTML + "<main class='wrap'>")
+		if def.NavMode == "pager" {
+			h.WriteString(pagerTopHTML)
+		} else {
+			h.WriteString(breadcrumbHTML)
+		}
+		h.WriteString(titleBlock)
+		h.WriteString(headerHTML)
+		h.WriteString(bodyHTML)
+		if def.NavMode == "pager" {
+			h.WriteString(pagerNavHTML)
+		}
+		h.WriteString(footerHTML)
+		h.WriteString("</main>")
+		if len(def.AfterMain) > 0 {
+			afterHTML, aerr := template.Render(def.AfterMain, shellData, shellCtx)
+			if aerr != nil {
+				h.WriteString("<div class='std-doc-error'>" + esc(aerr.Error()) + "</div>")
+			} else {
+				h.WriteString(afterHTML)
+			}
+		}
+		h.WriteString("</div>")
+		h.WriteString(scriptTag)
+	}
+	h.WriteString("</body></html>")
 	return h.String()
 }
 
@@ -190,6 +405,11 @@ func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string,
 	if isPager(doc) {
 		return renderIndexPager(doc, styleRoot, lib)
 	}
+	if resolved := resolveLayout(nil, doc); resolved != "" {
+		if def, ok, err := LoadLayout(lib, resolved); ok && err == nil {
+			return renderIndexWithLayout(doc, reg, styleRoot, lib, def)
+		}
+	}
 	r, _ := get(doc, "root").(*wire.OrderedMap)
 	title := getOr(doc, "title", "Doc")
 	var h strings.Builder
@@ -200,6 +420,26 @@ func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string,
 		if truthy(get(r, "summary")) {
 			h.WriteString("<p class='tagline'>" + richText(str(r, "summary")) + "</p>")
 		}
+		if rootBlocks := toStreamBlocks(list(r, "blocks")); len(rootBlocks) > 0 {
+			assignCanvasBoardIDs(rootBlocks, "index")
+			assignBandAnchorIDs(rootBlocks, "index")
+			palMap, _ := get(doc, "palette").(*wire.OrderedMap)
+			pal := palette.New(palMap)
+			ctx := makeCtxWithLib(doc, reg, pal, lib)
+			if pcss := pal.CSS(); pcss != "" {
+				h.WriteString("<style>" + pcss + "</style>")
+			}
+			if bcss := collectBlockCSS(rootBlocks, reg); bcss != "" {
+				h.WriteString("<style>" + bcss + "</style>")
+			}
+			rootBody := renderBlocks(rootBlocks, ctx, reg)
+			if lib != nil {
+				if ucss := collectUtilityCSS(rootBody, loadUtilityCSS(lib.UtilityCSSJSON)); ucss != "" {
+					h.WriteString("<style>" + ucss + "</style>")
+				}
+			}
+			h.WriteString(rootBody)
+		}
 		// Hero: the index DRAWS the doc's architecture (root.diagrams) right after
 		// the summary — so a data-derived doc opens with a picture, not a list
 		// (Covenant II). Mirrors renderNode's diagram path exactly, via the same
@@ -207,7 +447,7 @@ func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string,
 		if len(list(r, "diagrams")) > 0 {
 			hero := []streamBlock{{Type: "diagrams", Data: r}}
 			palMap, _ := get(doc, "palette").(*wire.OrderedMap)
-			ctx := makeCtx(doc, reg, palette.New(palMap))
+			ctx := makeCtxWithLib(doc, reg, palette.New(palMap), lib)
 			if css := collectBlockCSS(hero, reg); css != "" {
 				h.WriteString("<style>" + css + "</style>")
 			}
@@ -223,12 +463,174 @@ func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string,
 		}
 	}
 	roots := buildTree(doc)
-	h.WriteString("<h2>Contents</h2>")
-	h.WriteString(renderOutline(roots, 0))
+	if r == nil || !truthy(get(r, "hide_outline")) {
+		h.WriteString("<h2>Contents</h2>")
+		h.WriteString(renderOutline(roots, 0))
+	}
 	all := list(doc, "_all")
 	h.WriteString("<div class='footer'>" + itoa(len(all)) + " nodes &middot; generated " +
 		esc(get(doc, "generated_date")) + "</div>")
 	h.WriteString("</main></div></body></html>")
+	return h.String()
+}
+
+func renderIndexWithLayout(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string, lib *library.Library, def *LayoutDef) string {
+	r, _ := get(doc, "root").(*wire.OrderedMap)
+	title := getOr(doc, "title", "Doc")
+	palMap, _ := get(doc, "palette").(*wire.OrderedMap)
+	pal := palette.New(palMap)
+	ctx := makeCtxWithLib(doc, reg, pal, lib)
+
+	var bodyB strings.Builder
+	var heroBlocks []streamBlock
+	if r != nil {
+		if rootBlocks := toStreamBlocks(list(r, "blocks")); len(rootBlocks) > 0 {
+			assignCanvasBoardIDs(rootBlocks, "index")
+			assignBandAnchorIDs(rootBlocks, "index")
+			bodyB.WriteString(renderBlocks(rootBlocks, ctx, reg))
+			heroBlocks = append(heroBlocks, rootBlocks...)
+		}
+		if len(list(r, "diagrams")) > 0 {
+			diagBlocks := []streamBlock{{Type: "diagrams", Data: r}}
+			bodyB.WriteString(renderBlocks(diagBlocks, ctx, reg))
+			heroBlocks = append(heroBlocks, diagBlocks...)
+		}
+		if facets, _ := get(r, "facets").(*wire.OrderedMap); facets != nil && facets.Len() > 0 {
+			bodyB.WriteString("<div class='facets'>")
+			for _, k := range facets.Keys() {
+				v, _ := facets.Get(k)
+				bodyB.WriteString("<div class='facet'><div class='label'>" + esc(k) + "</div><p>" + esc(v) + "</p></div>")
+			}
+			bodyB.WriteString("</div>")
+		}
+	}
+	roots := buildTree(doc)
+	if def.NavMode != "pager" && (r == nil || !truthy(get(r, "hide_outline"))) {
+		bodyB.WriteString("<h2>Contents</h2>")
+		bodyB.WriteString(renderOutline(roots, 0))
+	}
+	bodyHTML := bodyB.String()
+
+	titleBlock := "<h1>" + esc(title) + "</h1>"
+	tagline := ""
+	if r != nil && truthy(get(r, "summary")) {
+		tagline = str(r, "summary")
+		titleBlock += "<p class='tagline'>" + richText(tagline) + "</p>"
+	}
+
+	baseCSS := styleRoot + "\n" + lib.BodyCSS
+	if def.CSS != "" {
+		baseCSS += "\n" + def.CSS
+	}
+	suiteBar := renderSuiteBar(doc)
+	if suiteBar != "" {
+		baseCSS += "\n" + suiteBarCSS
+	}
+	pcss := pal.CSS()
+	icss := collectBlockCSS(heroBlocks, reg)
+	var ucss string
+	if lib != nil {
+		ucss = collectUtilityCSS(bodyHTML, loadUtilityCSS(lib.UtilityCSSJSON))
+	}
+
+	all := list(doc, "_all")
+	footerHTML := "<div class='footer'>" + itoa(len(all)) + " nodes &middot; generated " +
+		esc(get(doc, "generated_date")) + "</div>"
+	if def.NavMode == "pager" {
+		footerHTML = "<div class='footer'>" + itoa(len(all)) + " pages &middot; generated " +
+			esc(get(doc, "generated_date")) + "</div>"
+	}
+
+	pagerTopHTML := renderPagerTop(doc, "", true)
+	pagerNavHTML := renderIndexPagerNav(doc)
+	tocNavHTML := renderTOCNav(nil, doc, nil, "", true)
+	scriptTag := ""
+	if def.Script != "" {
+		scriptTag = "<script>" + def.Script + "</script>"
+	}
+
+	shellStyle := ""
+	if def.NavMode == "pager" {
+		shellStyle = pagerShellStyle(doc, "", true)
+	}
+
+	shellCtx := &template.Ctx{
+		Slots: map[string]string{
+			"sidebar_nav":   renderNav(doc, "", true),
+			"top_nav":       renderTopNav(doc, "", true),
+			"search_box":    renderSearchBox(),
+			"breadcrumb":    "",
+			"title_block":   titleBlock,
+			"header_blocks": "",
+			"body":          bodyHTML,
+			"aside_blocks":  "",
+			"toc_aside":     "",
+			"toc_nav":       tocNavHTML,
+			"atlas_jump":    "",
+			"tab_bar":       "",
+			"tab_panels":    "",
+			"pager_top":     pagerTopHTML,
+			"pager_nav":     pagerNavHTML,
+			"footer":        footerHTML,
+			"script_tag":    scriptTag,
+		},
+	}
+
+	shellData := wire.NewOrderedMap()
+	shellData.Set("doc_title", title)
+	shellData.Set("page_title", title)
+	shellData.Set("page_tagline", tagline)
+	shellData.Set("page_status", "")
+	shellData.Set("page_updated", "")
+	shellData.Set("page_slug", "")
+	shellData.Set("page_number", "")
+	shellData.Set("has_header_blocks", false)
+	shellData.Set("has_aside_blocks", false)
+	shellData.Set("has_toc_aside", false)
+	shellData.Set("has_toc_nav", tocNavHTML != "")
+	shellData.Set("has_atlas_jump", false)
+	shellData.Set("has_tabs", false)
+	shellData.Set("is_index", true)
+
+	var h strings.Builder
+	h.WriteString("<!doctype html><html><head><meta charset='utf-8'>" +
+		"<meta name='viewport' content='width=device-width,initial-scale=1'>" +
+		"<title>" + esc(title) + "</title><style>" + baseCSS + "</style>" +
+		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) +
+		"<script src='search-index.js' defer></script>" +
+		"<script>" + lib.SearchJS + "</script>" +
+		"<script>" + lib.NavScrollJS + "</script></head><body>" + suiteBar)
+
+	if len(def.IndexShell) > 0 {
+		rendered, rerr := template.Render(def.IndexShell, shellData, shellCtx)
+		if rerr != nil {
+			h.WriteString("<div class='std-doc-error'>" + esc(rerr.Error()) + "</div>")
+		} else {
+			h.WriteString(rendered)
+		}
+		if scriptTag != "" && !astHasSlot(def.IndexShell, "script_tag") {
+			h.WriteString(scriptTag)
+		}
+	} else {
+		shellCls := def.ShellClass
+		if shellCls == "" {
+			shellCls = "shell"
+		}
+		navHTML := navForMode(def.NavMode, doc, "", true)
+		h.WriteString("<div class='" + esc(shellCls) + "'" + shellStyle + ">" + navHTML + "<main class='wrap'>")
+		if def.NavMode == "pager" {
+			h.WriteString(pagerTopHTML)
+		}
+		h.WriteString(titleBlock)
+		h.WriteString(bodyHTML)
+		if def.NavMode == "pager" {
+			h.WriteString(pagerNavHTML)
+		}
+		h.WriteString(footerHTML)
+		h.WriteString("</main></div>")
+		h.WriteString(scriptTag)
+	}
+	h.WriteString("</body></html>")
 	return h.String()
 }
 
@@ -255,6 +657,14 @@ func RenderStandalone(doc *wire.OrderedMap, lib *library.Library) (string, strin
 	}
 	palMap, _ := get(doc, "palette").(*wire.OrderedMap)
 	pal := palette.New(palMap)
+	var sanFn func(string) (string, error)
+	if lib != nil && len(lib.HTMLWhitelistJSON) > 0 {
+		if pol, err := sanitize.LoadPolicy(lib.HTMLWhitelistJSON); err == nil {
+			sanFn = func(s string) (string, error) {
+				return sanitize.Sanitize(s, pol, sanitize.ModeServe)
+			}
+		}
+	}
 	ctx := &template.Ctx{
 		Palette:        pal,
 		Registry:       reg,
@@ -264,6 +674,7 @@ func RenderStandalone(doc *wire.OrderedMap, lib *library.Library) (string, strin
 		RichText:       richText,
 		RichTextCode:   richTextCode,
 		RichInline:     richInlineFormat,
+		SanitizeHTML:   sanFn,
 		Doc:            doc,
 	}
 	title := getOr(doc, "title", "doc")
@@ -285,10 +696,15 @@ func RenderStandalone(doc *wire.OrderedMap, lib *library.Library) (string, strin
 		s, _ := reg.Render(str(b, "type"), b, ctx)
 		body = append(body, s)
 	}
+	suiteBar := renderSuiteBar(doc)
+	suiteCSS := ""
+	if suiteBar != "" {
+		suiteCSS = "\n" + suiteBarCSS
+	}
 	page := "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
-		"<title>" + wire.HTMLEscape(title) + "</title>\n<style>\n" + theme + extra + "\n</style>\n" +
-		"</head>\n<body>\n<div class=\"wrap\">\n\n" +
+		"<title>" + wire.HTMLEscape(title) + "</title>\n<style>\n" + theme + extra + suiteCSS + "\n</style>\n" +
+		"</head>\n<body>\n" + suiteBar + "<div class=\"wrap\">\n\n" +
 		strings.Join(body, "\n") +
 		"\n</div>\n</body>\n</html>\n"
 	name := getOr(doc, "slug", "")
@@ -324,7 +740,7 @@ func Publish(doc *wire.OrderedMap, style string, lib *library.Library) (map[stri
 	// In pager mode synthetic group nodes aren't tour stops (no content, no
 	// left-nav to anchor), so they get no page — the tour is exactly the cover +
 	// real content pages. (publish.build)
-	skipGroups := isPager(doc)
+	skipGroups := isPager(doc) || resolveLayout(nil, doc) == "pager"
 	pages := map[string]string{}
 	for _, nv := range list(doc, "_all") {
 		n, _ := omap(nv)

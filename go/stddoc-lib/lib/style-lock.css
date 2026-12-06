@@ -32,6 +32,48 @@
  --text:#2b1830;--text-2:#52385c;--text-dim:#7a5c84;--text-faint:#a98bb3;
  --mono:'SF Mono',ui-monospace,monospace;--sans:'Comic Sans MS','Baloo 2',-apple-system,sans-serif
 }
+[data-style="editorial-ink"] {
+  color-scheme:light;--bg:oklch(0.975 0.012 82);--surface:oklch(0.995 0.006 82);--surface2:oklch(0.942 0.016 80);--border:oklch(0.835 0.020 78);
+ --glow:oklch(0.45 0.14 252);--glow-dim:oklch(0.45 0.14 252 / 0.12);--amber:oklch(0.52 0.14 68);--green:oklch(0.44 0.12 156);
+ --red:oklch(0.48 0.18 24);--purple:oklch(0.45 0.15 292);--lavender:oklch(0.54 0.13 292);--gold:oklch(0.50 0.13 84);
+ --text:oklch(0.20 0.015 65);--text-2:oklch(0.32 0.018 65);--text-dim:oklch(0.45 0.018 65);--text-faint:oklch(0.56 0.014 65);
+ --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--sans:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif
+}
+[data-style="studio-slate"] {
+  color-scheme:dark;--bg:oklch(0.16 0.018 255);--surface:oklch(0.205 0.020 255);--surface2:oklch(0.25 0.022 255);--border:oklch(0.34 0.024 255);
+ --glow:oklch(0.79 0.14 205);--glow-dim:oklch(0.79 0.14 205 / 0.16);--amber:oklch(0.80 0.15 78);--green:oklch(0.75 0.15 158);
+ --red:oklch(0.68 0.19 22);--purple:oklch(0.74 0.15 295);--lavender:oklch(0.82 0.11 295);--gold:oklch(0.83 0.15 88);
+ --text:oklch(0.95 0.008 250);--text-2:oklch(0.85 0.014 250);--text-dim:oklch(0.72 0.018 250);--text-faint:oklch(0.58 0.018 250);
+ --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
+}
+[data-style="nordic-frost"] {
+  color-scheme:light;--bg:oklch(0.972 0.007 250);--surface:oklch(1 0 0);--surface2:oklch(0.948 0.011 248);--border:oklch(0.880 0.015 248);
+ --glow:oklch(0.48 0.145 254);--glow-dim:oklch(0.48 0.145 254 / 0.12);--amber:oklch(0.50 0.108 62);--green:oklch(0.46 0.115 152);
+ --red:oklch(0.47 0.175 24);--purple:oklch(0.46 0.175 286);--lavender:oklch(0.50 0.145 286);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.24 0.042 252);--text-2:oklch(0.36 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.525 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
+}
+[data-style="executive-ivory"] {
+  color-scheme:light;--bg:oklch(0.978 0.005 85);--surface:oklch(0.998 0.001 85);--surface2:oklch(0.948 0.009 82);--border:oklch(0.880 0.012 82);
+ --glow:oklch(0.46 0.088 172);--glow-dim:oklch(0.46 0.088 172 / 0.12);--amber:oklch(0.49 0.102 66);--green:oklch(0.45 0.108 150);
+ --red:oklch(0.44 0.128 12);--purple:oklch(0.45 0.140 298);--lavender:oklch(0.50 0.118 298);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.21 0.008 72);--text-2:oklch(0.36 0.010 72);--text-dim:oklch(0.46 0.010 72);--text-faint:oklch(0.525 0.009 72);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
+}
+[data-style="obsidian-signal"] {
+  color-scheme:dark;--bg:oklch(0.175 0.006 255);--surface:oklch(0.215 0.007 255);--surface2:oklch(0.255 0.008 255);--border:oklch(0.335 0.010 255);
+ --glow:oklch(0.75 0.128 258);--glow-dim:oklch(0.75 0.128 258 / 0.16);--amber:oklch(0.80 0.130 76);--green:oklch(0.77 0.140 148);
+ --red:oklch(0.72 0.165 16);--purple:oklch(0.75 0.138 296);--lavender:oklch(0.81 0.095 296);--gold:oklch(0.85 0.132 92);
+ --text:oklch(0.945 0.004 255);--text-2:oklch(0.84 0.007 255);--text-dim:oklch(0.73 0.010 255);--text-faint:oklch(0.64 0.010 255);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
+}
+[data-style="lumen-indigo"] {
+  color-scheme:light;--bg:oklch(0.986 0.004 250);--surface:oklch(1 0 0);--surface2:oklch(0.958 0.009 250);--border:oklch(0.902 0.014 252);
+ --glow:oklch(0.48 0.215 276);--glow-dim:oklch(0.48 0.215 276 / 0.12);--amber:oklch(0.50 0.104 68);--green:oklch(0.46 0.120 150);
+ --red:oklch(0.47 0.172 14);--purple:oklch(0.43 0.185 286);--lavender:oklch(0.50 0.155 286);--gold:oklch(0.49 0.100 86);
+ --text:oklch(0.21 0.044 252);--text-2:oklch(0.35 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.535 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
+}
 
 /* Compound properties the demo pages baked for dark — re-expressed in the real
  * tokens so they read in every voice. Scoped under html[data-style] to win over
@@ -54,4 +96,10 @@ html[data-style] h1 {
 }
 html[data-style] kbd, html[data-style] code {
   background:var(--surface2); border-color:var(--border); color:var(--text);
+}
+html[data-style] .diagram-card .fz-btn {
+  background:var(--surface); border-color:var(--border); color:var(--text-dim);
+}
+html[data-style] .diagram-card .fz-btn:hover {
+  color:var(--text); border-color:var(--glow); background:var(--glow-dim);
 }

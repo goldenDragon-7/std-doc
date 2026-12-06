@@ -91,12 +91,15 @@ New here? Just say *"introduce yourself"* — it'll open with **Meet std-doc**.
 
 ---
 
-## What's new in v0.15.0
+## What's new
 
-- **Modern zero-CDN Web UI library:** 74 declarative keys in `templates.json` (81 listed by `stddoc primitives`, including 10 new zero-CDN native HTML/CSS primitives: `accordion`, `popover-note`, `dialog-detail`, `bento-grid`, `metric-strip`, `evidence-matrix`, `changelog`, `diff-view`, `arch-card`, and `presence-bar`), plus opt-in inline formatting (`richinline`).
-- **8 canonical Layer-2 page templates:** `decision-board`, `rfc-decision`, `architecture-review`, `runbook`, `status-report`, `detective-findings`, `onboarding-tour`, and `release-dossier` — see `examples/layer2-templates/`.
-- **5 built-in visual styles (including 2 OKLCH voices):** `techno-dark`, `parchment-light`, `playful`, `editorial-ink`, and `studio-slate` (`stddoc publish --style studio-slate`).
+- **98 Primitives (`templates.json` + 8 structural + 1 chrome):** 91 raw keys in `templates.json` (**98** listed by `stddoc primitives`: 89 declarative authorable + 1 `showcase` chrome + 8 structural Go primitives), including 27 zero-CDN modern native HTML/CSS primitives (`radial-gauge`, `stacked-bar`, `bar-chart`, `heat-matrix`, `slide-drawer`, `filter-table`, `audit-checklist`, `doc-banner`, `scorecard`, `trace-log`, `layer-stack`, `scroll-progress`, `formula-card`, `task-launcher`, `figure-frame`, `citation-list`, `theme-switcher`, `accordion`, `popover-note`, `dialog-detail`, `bento-grid`, `metric-strip`, `evidence-matrix`, `changelog`, `diff-view`, `arch-card`, and `presence-bar`), plus opt-in inline formatting (`richinline`).
+- **11 Pluggable JSON Layout Templates (`go/stddoc-lib/layouts/*.json`):** Zero-recompilation outer page shells (`tabbed`, `atlas`, `dashboard`, `split`, `guide`, `reference`, `pager`, `left-nav`, `no-nav`, `top-nav`, `hero`) supporting `stddoc templates`, `stddoc publish --layout <name>`, per-node `"layout"` overrides, and `header_blocks` / `aside_blocks` / `views[]`. (`page_templates.json` with its `16` content-slot recipes remains supported for backward-compatible structured blueprints.)
+- **11 Worked Examples (`examples/visual-dictionary/`):** Open `examples/visual-dictionary/published/walkthrough.html` to switch across all 9 styles live, search the 109-entry catalog (98 primitives + 11 JSON layouts), explore 8 tabbed primitive dictionary chapters (`prim-*.html`), and click through all **11** real-world example applications (`ex-*.html`) exercising **11/11** JSON Layout Templates and **98/98** primitives in the wild.
+- **9 Visual Styles (6 WCAG AA OKLCH + 3 classic):** `nordic-frost`, `executive-ivory`, `obsidian-signal`, `lumen-indigo`, `studio-slate`, and `editorial-ink`, alongside `techno-dark`, `parchment-light`, and `playful` (`stddoc publish --style nordic-frost`), all switchable live via `theme-switcher`.
 - **Derived search & structural lint:** Search indexing is derived directly from `templates.json` (zero manual field lists), CSS tabs scale up to 24 with CSS-derived lint thresholds, and rendered lint catches accidental empty table cells.
+- **Unified 5-Space Self-Reference Suite (`make serve-kit`):** One command launches the single-host daemon and mounts 82 connected pages across five sibling spaces linked by a top Suite Bar — the `1440px` `dashboard` Top Entrance (`/d/self-doc/`), First-Run Tour (`/d/meet-std-doc/`), multi-board pre-seeded Excalidraw Co-Draw Studio (`/d/codraw-demo/`), Living Visual Dictionary & 98/98 Example Library (`/d/visual-dictionary/`), and Multiplayer Quickstart (`/d/multiplayer-quickstart/`).
+- **Embedded Client Runtime Fallback (`go/pkg/stddocserve`):** Pure-Go stdlib `embed.FS` fallback bundles the ~152 KiB interactive client runtime (`feedback.{css,js}`, `style-lock.{css,js}`, `mermaid.{css,js}`, `frozen-panzoom.js`, `vendor/svg-pan-zoom.min.js`) directly inside `pkg/stddocserve`, so any embedding host serves interactive pages zero-404 even without an on-disk `LibDir`.
 - **Single-host multi-doc daemon & embeddable Go host:** One lightweight loopback process per user (`stddoc daemon start|status|stop`) serving multiple mounted documents behind a Hub Dashboard (`/`), path-scoped `/d/<slug>/` routes, out-of-tree read-only state overlays (never mutating mounted doc folders), and live SSE (`/d/<slug>/events`) — powered by the zero-dependency `go/pkg/stddocserve` package.
 - **Multiplayer Edition architecture & hooks:** Built-in `Host.OnFeedback` and `Host.PublishEvent` SSE hooks plus the `presence-bar` primitive connect cleanly to an embedding P2P host gateway for signed Ed25519 invites, 4-role RBAC, live peer presence, and cross-host reload.
 
@@ -135,12 +138,11 @@ Walk through the full worked guide (including HTTP payloads, Go embedding, and s
 
 ## Where to go next
 
-- **`style-interview/`** — the onboarding tutorial. Seven short pages that teach the
+- **`style-interview/`** — the onboarding tutorial. Eleven short pages that teach the
   voice by *being* the thing they describe. Start here; it's the warmest door.
 - **`SKILL.md`** — the full how-to: the four moves, CLI commands, styles, single-host daemon, and Multiplayer workflow.
 - **`self-doc/`** — std-doc documented as a std-doc. It self-hosts; read it served.
-- **`examples/`** — worked, runnable docs: `hello-living-doc`, `structured-controls`,
-  `data-derived-example`, `primitive-gallery`, `layer2-templates` (all 8 canonical page templates), and `multiplayer-quickstart` (single-host daemon + Multiplayer Edition guide).
+- **`examples/`** — worked, runnable docs: **`visual-dictionary`** (interactive walkthrough, 8 tabbed chapters for 98 primitives, 11 JSON layout template examples `ex-*.html` exercising 11/11 layouts and 98/98 primitives in the wild, and live 9-style switcher), `hello-living-doc`, `structured-controls`, `data-derived-example`, `primitive-gallery`, `layer2-templates` (backward-compatible `page_templates.json` content-slot recipes), and `multiplayer-quickstart` (single-host daemon + Multiplayer Edition guide).
 
 ---
 

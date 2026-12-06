@@ -78,6 +78,13 @@ var excludedSearchKeys = map[string]bool{
 	"bg":          true,
 	"border":      true,
 	"icon":        true,
+	"href":        true,
+	"src":         true,
+	"svg":         true,
+	"side":        true,
+	"swatch":      true,
+	"facet":       true,
+	"alt":         true,
 	"@index":      true,
 	"_number":     true,
 }
@@ -290,6 +297,23 @@ func SearchIndexWithLib(doc *wire.OrderedMap, lib *library.Library) []SearchEntr
 			Text:     nodeTextWithSchema(n, lib, schema),
 		})
 	}
+	if r, ok := omap(get(doc, "root")); ok && len(list(r, "blocks")) > 0 {
+		var parts []string
+		parts = appendNonEmpty(parts, getOr(doc, "title", "Doc"), str(r, "summary"))
+		for _, bv := range list(r, "blocks") {
+			if b, ok := omap(bv); ok {
+				extractBlockText(b, schema, &parts, 0)
+			}
+		}
+		out = append(out, SearchEntry{
+			Slug:     "index",
+			URL:      "index.html",
+			Number:   "",
+			Title:    navLabel(getOr(doc, "title", "Doc")),
+			Sections: []SearchSection{},
+			Text:     strings.ToLower(strings.Join(parts, " ")),
+		})
+	}
 	return out
 }
 
@@ -326,6 +350,7 @@ func nodeTextWithSchema(n *wire.OrderedMap, lib *library.Library, schema *Search
 					extractBlockText(sb.Data, schema, &parts, 0)
 				}
 			}
+			indexExtraLayoutBlocks(n, schema, &parts)
 			return strings.ToLower(strings.Join(parts, " "))
 		}
 	}
@@ -362,8 +387,31 @@ func nodeTextWithSchema(n *wire.OrderedMap, lib *library.Library, schema *Search
 		}
 		extractBlockText(b, schema, &parts, 0)
 	}
+	indexExtraLayoutBlocks(n, schema, &parts)
 
 	return strings.ToLower(strings.Join(parts, " "))
+}
+
+func indexExtraLayoutBlocks(n *wire.OrderedMap, schema *SearchSchema, parts *[]string) {
+	for _, key := range []string{"header_blocks", "aside_blocks"} {
+		for _, bv := range list(n, key) {
+			if b, ok := omap(bv); ok {
+				extractBlockText(b, schema, parts, 0)
+			}
+		}
+	}
+	for _, vv := range list(n, "views") {
+		v, ok := omap(vv)
+		if !ok {
+			continue
+		}
+		*parts = appendNonEmpty(*parts, str(v, "label"), str(v, "title"), str(v, "badge"))
+		for _, bv := range list(v, "blocks") {
+			if b, ok := omap(bv); ok {
+				extractBlockText(b, schema, parts, 0)
+			}
+		}
+	}
 }
 
 type searchFrame map[string]any

@@ -136,8 +136,9 @@ type Host struct {
 
 	boardMu sync.Mutex // guards per-board scene read-modify-write
 
-	sseMu   sync.RWMutex
-	sseSubs map[string]map[chan sseEvent]struct{}
+	sseMu      sync.RWMutex
+	sseSubs    map[string]map[chan sseEvent]struct{}
+	sseAllSubs map[chan sseEvent]struct{}
 
 	// OnFeedback is an optional hook invoked synchronously after a browser
 	// POST /d/<slug>/feedback payload is durably written to inbox.jsonl.
@@ -172,6 +173,8 @@ func NewHost(cfg Config) (*Host, error) {
 		prefix = "/" + prefix
 	}
 
+	cfg.LibDir = resolveLibDir(cfg.LibDir)
+
 	h := &Host{
 		cfg:          cfg,
 		stateRoot:    absState,
@@ -179,6 +182,7 @@ func NewHost(cfg Config) (*Host, error) {
 		basePrefix:   prefix,
 		mounts:       make(map[string]*Mount),
 		sseSubs:      make(map[string]map[chan sseEvent]struct{}),
+		sseAllSubs:   make(map[chan sseEvent]struct{}),
 	}
 
 	if err := h.LoadManifest(); err != nil && !os.IsNotExist(err) {

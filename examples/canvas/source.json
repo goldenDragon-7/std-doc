@@ -1,32 +1,544 @@
 {
- "title": "Canvas — a co-drawing surface inside a document",
- "generated_date": "2026-08-14",
- "palette": {
-  "core": {"label": "Structural", "color": "#22d3ee"}
- },
- "nodes": [
-  {
-   "slug": "canvas",
-   "group": "Core",
-   "title": "Draw together, in the document",
-   "tagline": "the living-surface pattern, with a canvas renderer",
-   "status": "LIVE",
-   "sections": [
+  "title": "std-doc Co-Draw Studio",
+  "layout": "top-nav",
+  "suite": {
+    "brand": "std-doc",
+    "brand_href": "../self-doc/index.html",
+    "current": "codraw-demo",
+    "items": [
+      {
+        "id": "self-doc",
+        "label": "Top Entrance",
+        "href": "../self-doc/index.html"
+      },
+      {
+        "id": "meet-std-doc",
+        "label": "First-Run Tour",
+        "href": "../meet-std-doc/index.html"
+      },
+      {
+        "id": "codraw-demo",
+        "label": "Co-Draw Demo",
+        "href": "../codraw-demo/index.html"
+      },
+      {
+        "id": "visual-dictionary",
+        "label": "Visual Dictionary",
+        "href": "../visual-dictionary/walkthrough.html"
+      },
+      {
+        "id": "multiplayer-quickstart",
+        "label": "Multiplayer Docs",
+        "href": "../multiplayer-quickstart/index.html"
+      },
+      {
+        "id": "hub",
+        "label": "Host Hub",
+        "href": "../../"
+      }
+    ]
+  },
+  "generated_date": "2026-12-06",
+  "palette": {
+    "core": {
+      "label": "Studio",
+      "color": "#22d3ee"
+    },
+    "glow": {
+      "label": "Live Board",
+      "color": "#06b6d4"
+    },
+    "green": {
+      "label": "Verified",
+      "color": "#10b981"
+    },
+    "purple": {
+      "label": "Protocol",
+      "color": "#a78bfa"
+    },
+    "amber": {
+      "label": "Snapshot",
+      "color": "#f59e0b"
+    }
+  },
+  "groups": [
+    "Co-Draw Studio"
+  ],
+  "root": {
+    "summary": "Zero-config v2 multi-board Excalidraw studio embedded directly inside std-doc — humans sketch in the browser while agents read and patch the same scene.json, with freeze-honest inline SVG snapshots.",
+    "hide_outline": false,
+    "blocks": [
+      {
+        "type": "doc-banner",
+        "variant": "hero",
+        "eyebrow": "std-doc · Co-Draw Studio",
+        "title": "Draw Together, Inside the Document",
+        "subtitle": "Embedded zero-CDN Excalidraw boards served directly by stddoc — humans sketch in the browser while agents read and update the same scene.json.",
+        "pills": [
+          {
+            "label": "Zero CDN",
+            "tone": "green"
+          },
+          {
+            "label": "Multi-Board Isolation",
+            "tone": "glow"
+          },
+          {
+            "label": "Read-Only Overlay",
+            "tone": "purple"
+          },
+          {
+            "label": "Freeze-Honest SVG",
+            "tone": "amber"
+          }
+        ]
+      },
+      {
+        "type": "theme-switcher",
+        "label": "Visual Voice"
+      },
+      {
+        "type": "canvas",
+        "id": "arch-studio",
+        "label": "Live Architecture Co-Draw Board — drag shapes, add notes, or let an agent edit scene.json",
+        "height": 460,
+        "snapshot": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 220' role='img' aria-label='Co-draw architecture preview'><rect x='24' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='102' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>source.json</text><text x='102' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Canonical Doc Tree</text><line x1='180' y1='86' x2='234' y2='86' stroke='currentColor' stroke-width='2'/><polygon points='232,81 242,86 232,91' fill='currentColor'/><rect x='242' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='320' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>stddoc Host</text><text x='320' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Per-Board Overlay</text><line x1='398' y1='86' x2='452' y2='86' stroke='currentColor' stroke-width='2'/><polygon points='450,81 460,86 450,91' fill='currentColor'/><rect x='460' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='538' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>Browser + Co-Draw</text><text x='538' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Live Excalidraw v2</text><path d='M538 128 L538 176 L320 176 L320 136' fill='none' stroke='currentColor' stroke-width='1.8' stroke-dasharray='5 4'/><polygon points='315,138 320,128 325,138' fill='currentColor'/><text x='429' y='194' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.8'>Shared scene.json (_rev sync)</text></svg>"
+      },
+      {
+        "type": "task-launcher",
+        "title": "Explore Co-Draw Studio & Sibling Kits",
+        "groups": [
+          {
+            "title": "Co-Draw Studio Pages",
+            "tone": "glow",
+            "links": [
+              {
+                "label": "Multi-Board Co-Draw Studio (Two Isolated Canvases)",
+                "href": "studio.html",
+                "badge": "atlas"
+              },
+              {
+                "label": "Bidirectional Human-Agent Drawing Protocol",
+                "href": "agent-protocol.html",
+                "badge": "split"
+              },
+              {
+                "label": "Live While Served, Honest When Frozen",
+                "href": "freeze-snapshot.html",
+                "badge": "guide"
+              }
+            ]
+          },
+          {
+            "title": "Sibling Kits in the Suite",
+            "tone": "purple",
+            "links": [
+              {
+                "label": "Top Entrance — Living Overview",
+                "href": "../self-doc/index.html",
+                "badge": "self-doc"
+              },
+              {
+                "label": "First-Run Tour — 11-Stop Guided Intro",
+                "href": "../meet-std-doc/index.html",
+                "badge": "meet-std-doc"
+              },
+              {
+                "label": "Visual Dictionary — 98 Primitives & 11 Layouts",
+                "href": "../visual-dictionary/walkthrough.html",
+                "badge": "visual-dictionary"
+              },
+              {
+                "label": "Multiplayer Docs — Daemon & P2P Collaboration",
+                "href": "../multiplayer-quickstart/index.html",
+                "badge": "multiplayer-quickstart"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "nodes": [
     {
-     "name": "One surface, a pen each",
-     "icon": "✏️",
-     "summary": "A `canvas` block embeds a shared Excalidraw board served by the companion codraw runtime. You drag shapes in the browser; the agent authors shapes as code; both poll one scene.json. Point `src` at a running codraw surface (stddoc's setup starts one) and the board mounts inline — prose above and below, unbroken. When there is no src, the primitive degrades loud rather than blanking."
+      "slug": "studio",
+      "group": "Co-Draw Studio",
+      "layout": "atlas",
+      "title": "1 · Multi-Board Co-Draw Studio",
+      "tagline": "two isolated Excalidraw boards inside one document with zero config",
+      "status": "LIVE",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        }
+      ],
+      "aside_blocks": [
+        {
+          "type": "kv",
+          "rows": [
+            {
+              "k": "Board Mount",
+              "v": "`/d/<slug>/board/<id>/`"
+            },
+            {
+              "k": "Read Scene",
+              "v": "`GET .../board/<id>/scene`"
+            },
+            {
+              "k": "Write Scene",
+              "v": "`PUT .../board/<id>/scene`"
+            },
+            {
+              "k": "Board Notes",
+              "v": "`POST .../board/<id>/feedback`"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "purple",
+          "lead": "Read-Only Overlay Isolation",
+          "body": "Each board writes to its own `canvas-<id>-scene.json` file. When a published directory is mounted read-only, the host stores board state safely in the out-of-tree overlay (`~/.config/stddoc/state/<slug>/`) so edits on `arch-studio` and `wireframe-lab` never collide."
+        },
+        {
+          "type": "legend",
+          "items": [
+            {
+              "kind": "core",
+              "label": "Studio Canvas"
+            },
+            {
+              "kind": "green",
+              "label": "Zero-CDN Verified"
+            },
+            {
+              "kind": "purple",
+              "label": "Per-Board Overlay"
+            },
+            {
+              "kind": "amber",
+              "label": "Freeze Snapshot"
+            }
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "type": "band",
+          "id": "board-arch-studio",
+          "label": "BOARD 1 · ARCH-STUDIO",
+          "title": "Architecture Flow Board (arch-studio)",
+          "content": [
+            {
+              "type": "prose",
+              "text": "Every `canvas` block declares its own `id` (`arch-studio` here). The runtime routes this iframe to `/d/codraw-demo/board/arch-studio/` and loads its pre-authored starter diagram from `canvas-arch-studio-scene.json`."
+            },
+            {
+              "type": "canvas",
+              "id": "arch-studio",
+              "label": "Board 1: arch-studio — system flow canvas (persists independently)",
+              "height": 440,
+              "snapshot": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 220' role='img' aria-label='Architecture studio board snapshot'><rect x='24' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='102' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>source.json</text><text x='102' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Canonical Doc Tree</text><line x1='180' y1='86' x2='234' y2='86' stroke='currentColor' stroke-width='2'/><polygon points='232,81 242,86 232,91' fill='currentColor'/><rect x='242' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='320' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>stddoc Host</text><text x='320' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Per-Board Overlay</text><line x1='398' y1='86' x2='452' y2='86' stroke='currentColor' stroke-width='2'/><polygon points='450,81 460,86 450,91' fill='currentColor'/><rect x='460' y='44' width='156' height='84' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='538' y='80' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>Browser + Co-Draw</text><text x='538' y='100' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Live Excalidraw v2</text><path d='M538 128 L538 176 L320 176 L320 136' fill='none' stroke='currentColor' stroke-width='1.8' stroke-dasharray='5 4'/><polygon points='315,138 320,128 325,138' fill='currentColor'/><text x='429' y='194' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.8'>Shared scene.json (_rev sync)</text></svg>"
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "board-wireframe-lab",
+          "label": "BOARD 2 · WIREFRAME-LAB",
+          "title": "UI Wireframe Sketch Board (wireframe-lab)",
+          "tone": "purple",
+          "content": [
+            {
+              "type": "prose",
+              "text": "This second board uses `id: \"wireframe-lab\"` on the same page. Drawing shapes or saving notes here touches only `canvas-wireframe-lab-scene.json`, leaving `arch-studio` completely untouched."
+            },
+            {
+              "type": "canvas",
+              "id": "wireframe-lab",
+              "label": "Board 2: wireframe-lab — UI layout sketch canvas (isolated state)",
+              "height": 420,
+              "snapshot": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 220' role='img' aria-label='Wireframe lab board snapshot'><rect x='30' y='18' width='580' height='184' rx='12' fill='none' stroke='currentColor' stroke-width='2'/><rect x='46' y='32' width='548' height='36' rx='6' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='320' y='55' text-anchor='middle' fill='currentColor' font-size='12' font-weight='700'>Top Bar · Suite Navigation + Live Theme Switcher</text><rect x='46' y='80' width='366' height='106' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='229' y='128' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>Primary Pane</text><text x='229' y='148' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Diagrams, Prose &amp; Interactive Boards</text><rect x='426' y='80' width='168' height='106' rx='8' fill='none' stroke='currentColor' stroke-width='1.8' stroke-dasharray='5 3'/><text x='510' y='128' text-anchor='middle' fill='currentColor' font-size='13' font-weight='700'>Inspector Rail</text><text x='510' y='148' text-anchor='middle' fill='currentColor' font-size='11' opacity='0.75'>Sticky Endpoints &amp; Notes</text></svg>"
+            }
+          ]
+        }
+      ]
     },
     {
-     "name": "Live now, honest when frozen",
-     "icon": "❄️",
-     "summary": "A canvas is LIVE — it reaches out to its server to exist — so it cannot ship in a frozen doc. At freeze the surface becomes a static placeholder that names what it was and how to get it back. Zero external references; Covenant IV holds. See protocol/canvas.md."
+      "slug": "agent-protocol",
+      "group": "Co-Draw Studio",
+      "layout": "split",
+      "title": "2 · Bidirectional Human-Agent Drawing Protocol",
+      "tagline": "how browser Excalidraw and agent tools share one revisioned scene.json",
+      "status": "LIVE",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        },
+        {
+          "type": "pipeline",
+          "stages": [
+            {
+              "label": "1. Seed Starter Scene",
+              "state": "done",
+              "note": "canvas-<id>-scene.json"
+            },
+            {
+              "label": "2. Human Sketches",
+              "state": "done",
+              "note": "Excalidraw iframe"
+            },
+            {
+              "label": "3. GET /scene",
+              "state": "active",
+              "note": "read JSON elements"
+            },
+            {
+              "label": "4. Agent Patches JSON",
+              "state": "active",
+              "note": "PUT /scene with _rev"
+            },
+            {
+              "label": "5. SSE Live Sync",
+              "state": "done",
+              "note": "reload on update"
+            }
+          ]
+        }
+      ],
+      "aside_blocks": [
+        {
+          "type": "kv",
+          "rows": [
+            {
+              "k": "Fetch Scene",
+              "v": "`GET /d/codraw-demo/board/<id>/scene`"
+            },
+            {
+              "k": "Patch Scene",
+              "v": "`PUT /d/codraw-demo/board/<id>/scene`"
+            },
+            {
+              "k": "Board Feedback",
+              "v": "`POST /d/codraw-demo/board/<id>/feedback`"
+            },
+            {
+              "k": "State Overlay",
+              "v": "`~/.config/stddoc/state/codraw-demo/`"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "amber",
+          "lead": "Revision Conflict Safety (_rev)",
+          "body": "Every `scene.json` carries a monotonic `_rev` integer and `_author` field (`human` or `agent`). Read the current `_rev` via `GET /scene` before issuing `PUT /scene` so concurrent browser sketches are never clobbered."
+        }
+      ],
+      "blocks": [
+        {
+          "type": "diagram",
+          "dtype": "sequence",
+          "engine": "d2",
+          "label": "Browser Excalidraw <-> /d/codraw-demo/board/<id>/scene <-> Agent Tool (In-Process D2 SVG)",
+          "d2": "shape: sequence_diagram\nbrowser: \"Browser Excalidraw\\n(/d/codraw-demo/board/<id>/)\"\nhost: \"stddoc Host\\n(/d/codraw-demo/board/<id>/scene)\"\nagent: \"Agent Tool\\n(Read + Patch JSON)\"\nbrowser -> host: \"PUT /scene (_author: human, _rev: 1)\"\nhost -> agent: \"SSE /events + feedback inbox\"\nagent -> host: \"GET /scene -> elements[] (_rev: 1)\"\nagent -> host: \"PUT /scene (new nodes, _rev: 2, _author: agent)\"\nhost -> browser: \"SSE reload / poll sync (_rev: 2)\"",
+          "theme": 0
+        },
+        {
+          "type": "code",
+          "mode": "command",
+          "caption": "Read live board elements and inspect the current _rev over localhost",
+          "spans": [
+            {
+              "cls": "comment",
+              "text": "# 1. Read the current board scene JSON\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "curl "
+            },
+            {
+              "cls": "plain",
+              "text": "-s http://127.0.0.1:33333/d/codraw-demo/board/arch-studio/scene | jq '{_rev, _author, count: (.elements | length)}'\n\n"
+            },
+            {
+              "cls": "comment",
+              "text": "# 2. Update the board after adding/modifying Excalidraw v2 elements\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "curl "
+            },
+            {
+              "cls": "plain",
+              "text": "-s -X PUT http://127.0.0.1:33333/d/codraw-demo/board/arch-studio/scene \\\n"
+            },
+            {
+              "cls": "plain",
+              "text": "  -H "
+            },
+            {
+              "cls": "string",
+              "text": "'Content-Type: application/json'"
+            },
+            {
+              "cls": "plain",
+              "text": " -d @updated-scene.json"
+            }
+          ]
+        },
+        {
+          "type": "howto",
+          "label": "workflow →",
+          "title": "Round-Trip a Collaborative Drawing Edit",
+          "intro": "Follow this sequence when a human sketches in the browser and asks an agent to annotate or extend the diagram:",
+          "steps": [
+            "Serve the kit (stddoc serve examples/canvas/published --slug codraw-demo) so each board mounts under /d/codraw-demo/board/<id>/.",
+            "Pull the current JSON via GET /d/codraw-demo/board/<id>/scene and preserve all existing non-deleted elements (isDeleted: false).",
+            "Append clean Excalidraw v2 elements (rectangle, arrow, text) with distinct id and seed values, bump _rev, set _author to agent, and PUT back to /scene.",
+            "When ready to freeze an offline snapshot, capture the final SVG into snapshot on the canvas block in source.json and re-publish."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "freeze-snapshot",
+      "group": "Co-Draw Studio",
+      "layout": "guide",
+      "title": "3 · Live While Served, Honest When Frozen",
+      "tagline": "Covenant IV zero-CDN verification for co-drawing boards",
+      "status": "LIVE",
+      "updated": "2026-12-06",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "band",
+          "id": "live-vs-frozen",
+          "label": "MODES",
+          "title": "Live Served Mode vs Frozen Offline Snapshot",
+          "content": [
+            {
+              "type": "prose",
+              "text": "A live Excalidraw board needs a local `stddoc` host to persist `scene.json`. When you export a frozen snapshot with `stddoc freeze`, the gate strips every `<iframe>` and un-hides the inline `<div class='canvas-snapshot'>` SVG so offline readers still see the real drawing with zero external requests."
+            },
+            {
+              "type": "compare",
+              "left": {
+                "title": "Live Served (stddoc serve)",
+                "accent": "glow",
+                "pill": "LIVE",
+                "items": [
+                  "Sandboxed Excalidraw iframe routed per board id",
+                  "Zero-CDN bundled JS/CSS served from local /lib/",
+                  "Edits persist to canvas-<id>-scene.json in overlay",
+                  "Agents read and patch elements via GET/PUT /scene"
+                ]
+              },
+              "right": {
+                "title": "Frozen Offline (stddoc freeze)",
+                "accent": "green",
+                "pill": "FROZEN",
+                "items": [
+                  "Live iframe removed cleanly at freeze time",
+                  "Author-supplied inline SVG snapshot automatically unhidden",
+                  "Zero external URLs, zero CDN fonts, works over file://",
+                  "Security gate fails loudly if any external reference leaks"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "covenant-iv-checklist",
+          "label": "ZERO-CDN AUDIT",
+          "title": "Covenant IV Freeze Readiness Checklist",
+          "tone": "green",
+          "content": [
+            {
+              "type": "audit-checklist",
+              "id": "codraw-freeze-audit",
+              "title": "Co-Draw Zero-CDN & Isolation Checks",
+              "interactive": true,
+              "groups": [
+                {
+                  "title": "Offline Freeze & Multi-Board Invariants",
+                  "tone": "green",
+                  "open": true,
+                  "items": [
+                    {
+                      "id": "CD-01",
+                      "title": "All `canvas` blocks declare explicit `id` (`arch-studio`, `wireframe-lab`) with zero `localhost` URLs",
+                      "status": "pass",
+                      "meta": "Routed via `codraw:<id>` placeholder at publish time",
+                      "evidence": "Verified by `stddoc lint examples/canvas/source.json`"
+                    },
+                    {
+                      "id": "CD-02",
+                      "title": "Every `canvas` block carries a crisp inline SVG `snapshot` for offline freeze",
+                      "status": "pass",
+                      "meta": "Unhidden automatically by `internal/freeze` when `<iframe>` is stripped",
+                      "evidence": "Verified by `stddoc freeze` reporting 0 external-ref leaks"
+                    },
+                    {
+                      "id": "CD-03",
+                      "title": "Pre-authored Excalidraw v2 starter scenes shipped on disk for both boards",
+                      "status": "pass",
+                      "meta": "`canvas-arch-studio-scene.json` (>=8 elements) and `canvas-wireframe-lab-scene.json` (>=6 elements)",
+                      "evidence": "Neither board opens blank on first serve"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "run-freeze-gate",
+          "label": "VERIFY",
+          "title": "Run the Freeze Gate Locally",
+          "tone": "amber",
+          "content": [
+            {
+              "type": "code",
+              "mode": "command",
+              "caption": "Publish and freeze an isolated copy to verify zero external references",
+              "spans": [
+                {
+                  "cls": "keyword",
+                  "text": "stddoc "
+                },
+                {
+                  "cls": "plain",
+                  "text": "publish examples/canvas/source.json examples/canvas/published --style nordic-frost\n"
+                },
+                {
+                  "cls": "keyword",
+                  "text": "stddoc "
+                },
+                {
+                  "cls": "plain",
+                  "text": "freeze examples/canvas/published"
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "kind": "core",
+              "lead": "Freeze Means Frozen",
+              "body": "Both `studio.html` and `index.html` bake down to pure self-contained HTML with inline SVG snapshots, zero remote scripts, and zero CDN font fetches."
+            }
+          ]
+        }
+      ]
     }
-   ],
-   "blocks": [
-    {"type": "canvas", "src": "http://localhost:8747/", "label": "shared board — point src at a running codraw surface", "height": 480},
-    {"type": "canvas", "label": "no src — the primitive degrades loud instead of blanking"}
-   ]
-  }
- ]
+  ]
 }

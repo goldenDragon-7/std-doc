@@ -1,0 +1,10 @@
+/* nordic-frost — cool slate-mist canvas, navy ink & cobalt accent in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.972 0.007 250);--surface:oklch(1 0 0);--surface2:oklch(0.948 0.011 248);--border:oklch(0.880 0.015 248);
+ --glow:oklch(0.48 0.145 254);--glow-dim:oklch(0.48 0.145 254 / 0.12);--amber:oklch(0.50 0.108 62);--green:oklch(0.46 0.115 152);
+ --red:oklch(0.47 0.175 24);--purple:oklch(0.46 0.175 286);--lavender:oklch(0.50 0.145 286);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.24 0.042 252);--text-2:oklch(0.36 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.525 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}

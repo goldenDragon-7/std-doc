@@ -1729,6 +1729,7 @@
     "</div>"
   ],
   "split": [
+    "<div class='split-wrap'>",
     "<div class='split",
     {
       "if": {
@@ -1748,6 +1749,7 @@
     {
       "compose": "right.content"
     },
+    "</div>",
     "</div>",
     "</div>"
   ],
@@ -1769,11 +1771,17 @@
             "</div>"
           ]
         },
-        "<table class='sb-table'><thead><tr><th class='sb-corner'></th>",
+        "<div class='sb-scroll' role='region' tabindex='0' aria-label='",
+        {
+          "esc": "label",
+          "default": "Status board"
+        },
+        "'>",
+        "<table class='sb-table'><thead><tr><th class='sb-corner' scope='col'></th>",
         {
           "each": "@root.columns",
           "body": [
-            "<th>",
+            "<th scope='col'>",
             {
               "esc": "@item"
             },
@@ -1784,7 +1792,7 @@
         {
           "each": "rows",
           "body": [
-            "<tr><th class='sb-row-label'>",
+            "<tr><th class='sb-row-label' scope='row'>",
             {
               "esc": "label"
             },
@@ -1807,7 +1815,7 @@
                 "'>",
                 {
                   "esc": "status",
-                  "default": ""
+                  "default": "—"
                 },
                 "</span></td>"
               ]
@@ -1815,7 +1823,7 @@
             "</tr>"
           ]
         },
-        "</tbody></table>",
+        "</tbody></table></div>",
         "</div>"
       ]
     },
@@ -2337,6 +2345,7 @@
     "</ul>"
   ],
   "schema-grid": [
+    "<div class='schema-grid-wrap'>",
     "<div class='schema-grid'>",
     {
       "each": "boxes",
@@ -2390,6 +2399,7 @@
         "</ul></div>"
       ]
     },
+    "</div>",
     "</div>"
   ],
   "phase-strip": [
@@ -2770,7 +2780,7 @@
     "</div>"
   ],
   "kv": [
-    "<div>",
+    "<div class='kv-wrap'>",
     {
       "each": "rows",
       "body": [
@@ -2861,6 +2871,7 @@
     "</div>"
   ],
   "row": [
+    "<div class='row-wrap'>",
     "<div class='row",
     {
       "if": {
@@ -2911,6 +2922,7 @@
         "</div>"
       ]
     },
+    "</div>",
     "</div>"
   ],
   "grid": [
@@ -3062,6 +3074,7 @@
     "</p>"
   ],
   "stats": [
+    "<div class='stats-wrap'>",
     "<div class='stats",
     {
       "if": {
@@ -3126,6 +3139,7 @@
         "</div>"
       ]
     },
+    "</div>",
     "</div>"
   ],
   "accordion": [
@@ -3145,12 +3159,25 @@
     {
       "each": "items",
       "body": [
-        "<details class='acc-item' name='acc-",
+        "<details class='acc-item'",
         {
-          "esc": "@root.id",
-          "default": "group"
+          "if": {
+            "not": {
+              "eq": [
+                "@root.exclusive",
+                false
+              ]
+            }
+          },
+          "then": [
+            " name='acc-",
+            {
+              "esc": "@root.id",
+              "default": "group"
+            },
+            "'"
+          ]
         },
-        "'",
         {
           "if": {
             "truthy": "open"
@@ -3275,7 +3302,7 @@
       "esc": "id",
       "default": "detail"
     },
-    "' command='show-modal' onclick=\"document.getElementById('dlg-",
+    "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('dlg-",
     {
       "esc": "id",
       "default": "detail"
@@ -3291,8 +3318,18 @@
       "esc": "id",
       "default": "detail"
     },
-    "' class='dlg-modal'>",
-    "<div class='dlg-head'><div><h3 class='dlg-title'>",
+    "' class='dlg-modal' closedby='any' aria-labelledby='dlg-t-",
+    {
+      "esc": "id",
+      "default": "detail"
+    },
+    "'>",
+    "<div class='dlg-head'><div><h3 id='dlg-t-",
+    {
+      "esc": "id",
+      "default": "detail"
+    },
+    "' class='dlg-title'>",
     {
       "esc": "title"
     },
@@ -3500,18 +3537,19 @@
           "esc": "value"
         },
         "</div>",
+        "<div class='mstrip-delta'>",
         {
           "if": {
             "truthy": "delta"
           },
           "then": [
-            "<div class='mstrip-delta'>",
             {
               "esc": "delta"
-            },
-            "</div>"
+            }
           ]
         },
+        "</div>",
+        "<div class='mstrip-foot'>",
         {
           "if": {
             "truthy": "pct"
@@ -3531,18 +3569,24 @@
           "then": [
             "<div class='mstrip-note'>",
             {
-              "esc": "note"
+              "richinline": "note"
             },
             "</div>"
           ]
         },
+        "</div>",
         "</div>"
       ]
     },
     "</div></div>"
   ],
   "evidence-matrix": [
-    "<div class='evmat-wrap'>",
+    "<div class='evmat-wrap' role='region' tabindex='0' aria-label='",
+    {
+      "esc": "caption",
+      "default": "Evidence matrix"
+    },
+    "'>",
     {
       "if": {
         "truthy": "caption"
@@ -3555,14 +3599,15 @@
         "</div>"
       ]
     },
-    "<table class='evmat'><thead><tr><th>Claim</th><th>Evidence</th><th>Command / Source</th><th>Verdict</th></tr></thead><tbody>",
+    "<table class='evmat'><thead><tr><th scope='col'>Claim</th><th scope='col'>Evidence</th><th scope='col'>Command / Source</th><th scope='col'>Verdict</th></tr></thead><tbody>",
     {
       "each": "rows",
       "body": [
         "<tr>",
         "<td class='evmat-claim'><div>",
         {
-          "richinline": "claim"
+          "richinline": "claim",
+          "default": "—"
         },
         "</div>",
         {
@@ -4056,5 +4101,2840 @@
       ]
     },
     "</div></div>"
+  ],
+  "radial-gauge": [
+    "<section class='rg-wrap'>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "title"
+          },
+          {
+            "truthy": "subtitle"
+          }
+        ]
+      },
+      "then": [
+        "<header class='rg-head'>",
+        {
+          "if": {
+            "truthy": "title"
+          },
+          "then": [
+            "<div class='rg-title'>",
+            {
+              "esc": "title"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "subtitle"
+          },
+          "then": [
+            "<p class='rg-sub'>",
+            {
+              "richinline": "subtitle"
+            },
+            "</p>"
+          ]
+        },
+        "</header>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "items"
+      },
+      "then": [
+        "<div class='rg-strip'>",
+        {
+          "each": "items",
+          "body": [
+            "<div class='rg-scard",
+            {
+              "if": {
+                "truthy": "tone"
+              },
+              "then": [
+                {
+                  "lookup": "tone",
+                  "table": {
+                    "glow": " rg-t-glow",
+                    "cyan": " rg-t-glow",
+                    "blue": " rg-t-glow",
+                    "accent": " rg-t-glow",
+                    "green": " rg-t-green",
+                    "ok": " rg-t-green",
+                    "good": " rg-t-green",
+                    "pass": " rg-t-green",
+                    "amber": " rg-t-amber",
+                    "warn": " rg-t-amber",
+                    "warning": " rg-t-amber",
+                    "red": " rg-t-red",
+                    "bad": " rg-t-red",
+                    "danger": " rg-t-red",
+                    "fail": " rg-t-red",
+                    "purple": " rg-t-purple",
+                    "gold": " rg-t-gold",
+                    "lavender": " rg-t-lavender",
+                    "dim": " rg-t-dim",
+                    "neutral": " rg-t-dim"
+                  },
+                  "default": ""
+                }
+              ]
+            },
+            "'>",
+            "<div class='rg-ring-wrap rg-sm'><progress class='rg-ring rg-ring-sm' value='",
+            {
+              "esc": "value",
+              "default": "0"
+            },
+            "' max='",
+            {
+              "esc": "max",
+              "default": "100"
+            },
+            "' aria-label='",
+            {
+              "esc": "label",
+              "default": "Metric"
+            },
+            "' aria-valuetext='",
+            {
+              "if": {
+                "truthy": "display"
+              },
+              "then": [
+                {
+                  "esc": "display"
+                }
+              ],
+              "else": [
+                {
+                  "esc": "value",
+                  "default": "0"
+                }
+              ]
+            },
+            "' style='--val:",
+            {
+              "esc": "value",
+              "default": "0"
+            },
+            ";--max:",
+            {
+              "esc": "max",
+              "default": "100"
+            },
+            "'></progress><div class='rg-center' aria-hidden='true'><span class='rg-val rg-val-sm'>",
+            {
+              "if": {
+                "truthy": "display"
+              },
+              "then": [
+                {
+                  "esc": "display"
+                }
+              ],
+              "else": [
+                {
+                  "esc": "value",
+                  "default": "0"
+                }
+              ]
+            },
+            "</span></div></div>",
+            "<div class='rg-slabel'>",
+            {
+              "esc": "label"
+            },
+            "</div>",
+            {
+              "if": {
+                "truthy": "sub"
+              },
+              "then": [
+                "<div class='rg-ssub'>",
+                {
+                  "richinline": "sub"
+                },
+                "</div>"
+              ]
+            },
+            "</div>"
+          ]
+        },
+        "</div>"
+      ],
+      "else": [
+        "<div class='rg-layout",
+        {
+          "if": {
+            "truthy": "breakdown"
+          },
+          "then": [
+            " rg-has-bdown"
+          ]
+        },
+        "'>",
+        "<div class='rg-hero",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " rg-t-glow",
+                "cyan": " rg-t-glow",
+                "blue": " rg-t-glow",
+                "accent": " rg-t-glow",
+                "green": " rg-t-green",
+                "ok": " rg-t-green",
+                "good": " rg-t-green",
+                "pass": " rg-t-green",
+                "amber": " rg-t-amber",
+                "warn": " rg-t-amber",
+                "warning": " rg-t-amber",
+                "red": " rg-t-red",
+                "bad": " rg-t-red",
+                "danger": " rg-t-red",
+                "fail": " rg-t-red",
+                "purple": " rg-t-purple",
+                "gold": " rg-t-gold",
+                "lavender": " rg-t-lavender",
+                "dim": " rg-t-dim",
+                "neutral": " rg-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'><div class='rg-ring-wrap'><progress class='rg-ring' value='",
+        {
+          "esc": "value",
+          "default": "0"
+        },
+        "' max='",
+        {
+          "esc": "max",
+          "default": "100"
+        },
+        "' aria-label='",
+        {
+          "esc": "title",
+          "default": "Score"
+        },
+        "' aria-valuetext='",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "value",
+              "default": "0"
+            }
+          ]
+        },
+        "' style='--val:",
+        {
+          "esc": "value",
+          "default": "0"
+        },
+        ";--max:",
+        {
+          "esc": "max",
+          "default": "100"
+        },
+        "'></progress><div class='rg-center' aria-hidden='true'><span class='rg-val'>",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "value",
+              "default": "0"
+            }
+          ]
+        },
+        "</span>",
+        {
+          "if": {
+            "truthy": "center_label"
+          },
+          "then": [
+            "<span class='rg-clbl'>",
+            {
+              "esc": "center_label"
+            },
+            "</span>"
+          ]
+        },
+        "</div></div></div>",
+        {
+          "if": {
+            "truthy": "breakdown"
+          },
+          "then": [
+            "<div class='rg-bdown'>",
+            {
+              "each": "breakdown",
+              "body": [
+                "<div class='rg-bcard",
+                {
+                  "if": {
+                    "truthy": "tone"
+                  },
+                  "then": [
+                    {
+                      "lookup": "tone",
+                      "table": {
+                        "glow": " rg-t-glow",
+                        "cyan": " rg-t-glow",
+                        "blue": " rg-t-glow",
+                        "accent": " rg-t-glow",
+                        "green": " rg-t-green",
+                        "ok": " rg-t-green",
+                        "good": " rg-t-green",
+                        "pass": " rg-t-green",
+                        "amber": " rg-t-amber",
+                        "warn": " rg-t-amber",
+                        "warning": " rg-t-amber",
+                        "red": " rg-t-red",
+                        "bad": " rg-t-red",
+                        "danger": " rg-t-red",
+                        "fail": " rg-t-red",
+                        "purple": " rg-t-purple",
+                        "gold": " rg-t-gold",
+                        "lavender": " rg-t-lavender",
+                        "dim": " rg-t-dim",
+                        "neutral": " rg-t-dim"
+                      },
+                      "default": ""
+                    }
+                  ]
+                },
+                "'><div class='rg-btitle'>",
+                {
+                  "esc": "title"
+                },
+                "</div>",
+                {
+                  "if": {
+                    "truthy": "note"
+                  },
+                  "then": [
+                    "<div class='rg-bnote'>",
+                    {
+                      "richinline": "note"
+                    },
+                    "</div>"
+                  ]
+                },
+                "</div>"
+              ]
+            },
+            "</div>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    "</section>"
+  ],
+  "stacked-bar": [
+    "<figure class='sbar'>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "title"
+          },
+          {
+            "truthy": "subtitle"
+          }
+        ]
+      },
+      "then": [
+        "<figcaption class='sbar-head'>",
+        {
+          "if": {
+            "truthy": "title"
+          },
+          "then": [
+            "<div class='sbar-title'>",
+            {
+              "esc": "title"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "subtitle"
+          },
+          "then": [
+            "<p class='sbar-sub'>",
+            {
+              "richinline": "subtitle"
+            },
+            "</p>"
+          ]
+        },
+        "</figcaption>"
+      ]
+    },
+    "<div class='sbar-track' role='img' aria-label='",
+    {
+      "esc": "title",
+      "default": "Proportional breakdown"
+    },
+    "'>",
+    {
+      "each": "segments",
+      "body": [
+        "<div class='sbar-seg",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " sbar-t-glow",
+                "cyan": " sbar-t-glow",
+                "blue": " sbar-t-glow",
+                "accent": " sbar-t-glow",
+                "green": " sbar-t-green",
+                "ok": " sbar-t-green",
+                "good": " sbar-t-green",
+                "pass": " sbar-t-green",
+                "amber": " sbar-t-amber",
+                "warn": " sbar-t-amber",
+                "warning": " sbar-t-amber",
+                "red": " sbar-t-red",
+                "bad": " sbar-t-red",
+                "danger": " sbar-t-red",
+                "fail": " sbar-t-red",
+                "purple": " sbar-t-purple",
+                "gold": " sbar-t-gold",
+                "lavender": " sbar-t-lavender",
+                "dim": " sbar-t-dim",
+                "neutral": " sbar-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "' style='--pct:",
+        {
+          "esc": "pct",
+          "default": "0"
+        },
+        "' title='",
+        {
+          "esc": "label"
+        },
+        ": ",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "pct",
+              "default": "0"
+            },
+            "%"
+          ]
+        },
+        "'><span class='sbar-seg-txt' aria-hidden='true'>",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "pct",
+              "default": "0"
+            },
+            "%"
+          ]
+        },
+        "</span></div>"
+      ]
+    },
+    "</div>",
+    "<ul class='sbar-legend'>",
+    {
+      "each": "segments",
+      "body": [
+        "<li class='sbar-litem",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " sbar-t-glow",
+                "cyan": " sbar-t-glow",
+                "blue": " sbar-t-glow",
+                "accent": " sbar-t-glow",
+                "green": " sbar-t-green",
+                "ok": " sbar-t-green",
+                "good": " sbar-t-green",
+                "pass": " sbar-t-green",
+                "amber": " sbar-t-amber",
+                "warn": " sbar-t-amber",
+                "warning": " sbar-t-amber",
+                "red": " sbar-t-red",
+                "bad": " sbar-t-red",
+                "danger": " sbar-t-red",
+                "fail": " sbar-t-red",
+                "purple": " sbar-t-purple",
+                "gold": " sbar-t-gold",
+                "lavender": " sbar-t-lavender",
+                "dim": " sbar-t-dim",
+                "neutral": " sbar-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'><span class='sbar-swatch' aria-hidden='true'></span><span class='sbar-lname'>",
+        {
+          "esc": "label"
+        },
+        "</span><span class='sbar-lval'>",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "pct",
+              "default": "0"
+            },
+            "%"
+          ]
+        },
+        "</span>",
+        {
+          "if": {
+            "truthy": "note"
+          },
+          "then": [
+            "<span class='sbar-lnote'>",
+            {
+              "richinline": "note"
+            },
+            "</span>"
+          ]
+        },
+        "</li>"
+      ]
+    },
+    "</ul></figure>"
+  ],
+  "bar-chart": [
+    "<figure class='bchart bchart-m-",
+    {
+      "lookup": "mode",
+      "table": {
+        "meter": "meter",
+        "progress": "progress"
+      },
+      "default": "progress"
+    },
+    "'>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "title"
+          },
+          {
+            "truthy": "subtitle"
+          }
+        ]
+      },
+      "then": [
+        "<figcaption class='bchart-head'>",
+        {
+          "if": {
+            "truthy": "title"
+          },
+          "then": [
+            "<div class='bchart-title'>",
+            {
+              "esc": "title"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "subtitle"
+          },
+          "then": [
+            "<p class='bchart-sub'>",
+            {
+              "richinline": "subtitle"
+            },
+            "</p>"
+          ]
+        },
+        "</figcaption>"
+      ]
+    },
+    "<div class='bchart-rows'>",
+    {
+      "each": "bars",
+      "body": [
+        "<div class='bchart-row",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " bchart-t-glow",
+                "cyan": " bchart-t-glow",
+                "blue": " bchart-t-glow",
+                "accent": " bchart-t-glow",
+                "green": " bchart-t-green",
+                "ok": " bchart-t-green",
+                "good": " bchart-t-green",
+                "pass": " bchart-t-green",
+                "amber": " bchart-t-amber",
+                "warn": " bchart-t-amber",
+                "warning": " bchart-t-amber",
+                "red": " bchart-t-red",
+                "bad": " bchart-t-red",
+                "danger": " bchart-t-red",
+                "fail": " bchart-t-red",
+                "purple": " bchart-t-purple",
+                "gold": " bchart-t-gold",
+                "lavender": " bchart-t-lavender",
+                "dim": " bchart-t-dim",
+                "neutral": " bchart-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'>",
+        "<div class='bchart-lwrap'><span class='bchart-lbl'>",
+        {
+          "esc": "label"
+        },
+        "</span>",
+        {
+          "if": {
+            "truthy": "meta"
+          },
+          "then": [
+            "<span class='bchart-meta'>",
+            {
+              "richinline": "meta"
+            },
+            "</span>"
+          ]
+        },
+        "</div>",
+        {
+          "if": {
+            "eq": [
+              "@root.mode",
+              "meter"
+            ]
+          },
+          "then": [
+            "<meter class='bchart-bar bchart-meter' value='",
+            {
+              "esc": "value",
+              "default": "0"
+            },
+            "' max='",
+            {
+              "esc": "max",
+              "default": "100"
+            },
+            "' aria-label='",
+            {
+              "esc": "label"
+            },
+            "'></meter>"
+          ],
+          "else": [
+            "<progress class='bchart-bar bchart-prog' value='",
+            {
+              "esc": "value",
+              "default": "0"
+            },
+            "' max='",
+            {
+              "esc": "max",
+              "default": "100"
+            },
+            "' aria-label='",
+            {
+              "esc": "label"
+            },
+            "'></progress>"
+          ]
+        },
+        "<span class='bchart-val'>",
+        {
+          "if": {
+            "truthy": "display"
+          },
+          "then": [
+            {
+              "esc": "display"
+            }
+          ],
+          "else": [
+            {
+              "esc": "value",
+              "default": "0"
+            }
+          ]
+        },
+        "</span></div>"
+      ]
+    },
+    "</div>",
+    {
+      "if": {
+        "truthy": "table"
+      },
+      "then": [
+        "<details class='bchart-tbl-det'><summary class='bchart-tbl-sum'>View raw data table</summary>",
+        "<div class='bchart-tbl-scroll' role='region' tabindex='0' aria-label='",
+        {
+          "esc": "title",
+          "default": "Chart data table"
+        },
+        "'><table class='bchart-tbl'><thead><tr>",
+        {
+          "each": "table.columns",
+          "body": [
+            "<th scope='col'>",
+            {
+              "esc": "@item"
+            },
+            "</th>"
+          ]
+        },
+        "</tr></thead><tbody>",
+        {
+          "each": "table.rows",
+          "body": [
+            "<tr>",
+            {
+              "if": {
+                "isdict": "@item"
+              },
+              "then": [
+                {
+                  "each": "cells",
+                  "body": [
+                    "<td>",
+                    {
+                      "esc": "@item",
+                      "default": "—"
+                    },
+                    "</td>"
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "each": "@item",
+                  "body": [
+                    "<td>",
+                    {
+                      "esc": "@item",
+                      "default": "—"
+                    },
+                    "</td>"
+                  ]
+                }
+              ]
+            },
+            "</tr>"
+          ]
+        },
+        "</tbody></table></div></details>"
+      ]
+    },
+    "</figure>"
+  ],
+  "heat-matrix": [
+    "<div class='hmat-wrap'>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "caption"
+          },
+          {
+            "truthy": "legend"
+          }
+        ]
+      },
+      "then": [
+        "<div class='hmat-top'>",
+        {
+          "if": {
+            "truthy": "caption"
+          },
+          "then": [
+            "<div class='hmat-cap'>",
+            {
+              "esc": "caption"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "legend"
+          },
+          "then": [
+            "<div class='hmat-legend'>",
+            {
+              "each": "legend",
+              "body": [
+                "<span class='hmat-leg",
+                {
+                  "if": {
+                    "truthy": "tone"
+                  },
+                  "then": [
+                    {
+                      "lookup": "tone",
+                      "table": {
+                        "glow": " hmat-t-glow",
+                        "cyan": " hmat-t-glow",
+                        "blue": " hmat-t-glow",
+                        "accent": " hmat-t-glow",
+                        "green": " hmat-t-green",
+                        "ok": " hmat-t-green",
+                        "good": " hmat-t-green",
+                        "pass": " hmat-t-green",
+                        "amber": " hmat-t-amber",
+                        "warn": " hmat-t-amber",
+                        "warning": " hmat-t-amber",
+                        "red": " hmat-t-red",
+                        "bad": " hmat-t-red",
+                        "danger": " hmat-t-red",
+                        "fail": " hmat-t-red",
+                        "purple": " hmat-t-purple",
+                        "gold": " hmat-t-gold",
+                        "lavender": " hmat-t-lavender",
+                        "dim": " hmat-t-dim",
+                        "neutral": " hmat-t-dim"
+                      },
+                      "default": ""
+                    }
+                  ]
+                },
+                "'><span class='hmat-swatch' aria-hidden='true'></span>",
+                {
+                  "esc": "label"
+                },
+                "</span>"
+              ]
+            },
+            "</div>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    "<div class='hmat-scroll' role='region' tabindex='0' aria-label='",
+    {
+      "esc": "caption",
+      "default": "Heat matrix"
+    },
+    "'>",
+    "<table class='hmat'><thead><tr><th class='hmat-corner' scope='col'></th>",
+    {
+      "each": "columns",
+      "body": [
+        "<th scope='col'>",
+        {
+          "esc": "@item"
+        },
+        "</th>"
+      ]
+    },
+    "</tr></thead><tbody>",
+    {
+      "each": "rows",
+      "body": [
+        "<tr><th scope='row' class='hmat-rlbl'>",
+        {
+          "esc": "label"
+        },
+        "</th>",
+        {
+          "each": "cells",
+          "body": [
+            "<td class='hmat-cell",
+            {
+              "if": {
+                "truthy": "tone"
+              },
+              "then": [
+                {
+                  "lookup": "tone",
+                  "table": {
+                    "glow": " hmat-t-glow",
+                    "cyan": " hmat-t-glow",
+                    "blue": " hmat-t-glow",
+                    "accent": " hmat-t-glow",
+                    "green": " hmat-t-green",
+                    "ok": " hmat-t-green",
+                    "good": " hmat-t-green",
+                    "pass": " hmat-t-green",
+                    "amber": " hmat-t-amber",
+                    "warn": " hmat-t-amber",
+                    "warning": " hmat-t-amber",
+                    "red": " hmat-t-red",
+                    "bad": " hmat-t-red",
+                    "danger": " hmat-t-red",
+                    "fail": " hmat-t-red",
+                    "purple": " hmat-t-purple",
+                    "gold": " hmat-t-gold",
+                    "lavender": " hmat-t-lavender",
+                    "dim": " hmat-t-dim",
+                    "neutral": " hmat-t-dim"
+                  },
+                  "default": ""
+                }
+              ]
+            },
+            "'>",
+            {
+              "if": {
+                "truthy": "glyph"
+              },
+              "then": [
+                "<span class='hmat-glyph' aria-hidden='true'>",
+                {
+                  "esc": "glyph"
+                },
+                "</span>"
+              ]
+            },
+            "<span class='hmat-txt'>",
+            {
+              "esc": "text",
+              "default": "—"
+            },
+            "</span>",
+            {
+              "if": {
+                "truthy": "num"
+              },
+              "then": [
+                "<span class='hmat-num'>",
+                {
+                  "esc": "num"
+                },
+                "</span>"
+              ]
+            },
+            "</td>"
+          ]
+        },
+        "</tr>"
+      ]
+    },
+    "</tbody></table></div></div>"
+  ],
+  "slide-drawer": [
+    "<div class='sdrawer-wrap'>",
+    "<button type='button' class='sdrawer-btn' commandfor='drw-",
+    {
+      "esc": "id",
+      "default": "drawer"
+    },
+    "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('drw-",
+    {
+      "esc": "id",
+      "default": "drawer"
+    },
+    "').showModal()\"><span class='sdrawer-btn-ico' aria-hidden='true'>&#9776;</span>",
+    {
+      "esc": "trigger",
+      "default": "Open Drawer"
+    },
+    "</button>",
+    "<dialog id='drw-",
+    {
+      "esc": "id",
+      "default": "drawer"
+    },
+    "' class='sdrawer sdrawer-",
+    {
+      "lookup": "side",
+      "table": {
+        "right": "right",
+        "left": "left",
+        "bottom": "bottom"
+      },
+      "default": "right"
+    },
+    "' closedby='any' aria-labelledby='drw-t-",
+    {
+      "esc": "id",
+      "default": "drawer"
+    },
+    "'>",
+    "<div class='sdrawer-head'><div><h3 id='drw-t-",
+    {
+      "esc": "id",
+      "default": "drawer"
+    },
+    "' class='sdrawer-title'>",
+    {
+      "esc": "title"
+    },
+    "</h3>",
+    {
+      "if": {
+        "truthy": "subtitle"
+      },
+      "then": [
+        "<p class='sdrawer-sub'>",
+        {
+          "richinline": "subtitle"
+        },
+        "</p>"
+      ]
+    },
+    "</div><form method='dialog'><button type='submit' class='sdrawer-close' aria-label='Close drawer'>&times;</button></form></div>",
+    "<div class='sdrawer-body'>",
+    {
+      "if": {
+        "truthy": "body"
+      },
+      "then": [
+        "<p class='sdrawer-text'>",
+        {
+          "richinline": "body"
+        },
+        "</p>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "content"
+      },
+      "then": [
+        {
+          "compose": "content"
+        }
+      ]
+    },
+    "</div></dialog></div>"
+  ],
+  "filter-table": [
+    "<div class='ftbl-wrap' id='ftbl-",
+    {
+      "esc": "id",
+      "default": "table"
+    },
+    "'>",
+    "<div class='ftbl-bar'>",
+    "<label class='ftbl-sr' for='ftbl-q-",
+    {
+      "esc": "id",
+      "default": "table"
+    },
+    "'>Filter table</label>",
+    "<input type='search' id='ftbl-q-",
+    {
+      "esc": "id",
+      "default": "table"
+    },
+    "' class='ftbl-search' placeholder='",
+    {
+      "esc": "placeholder",
+      "default": "Filter rows…"
+    },
+    "'>",
+    {
+      "if": {
+        "truthy": "facets"
+      },
+      "then": [
+        "<div class='ftbl-facets' role='group' aria-label='Filter by category'>",
+        "<button type='button' class='ftbl-chip' data-facet='' aria-pressed='true'>All</button>",
+        {
+          "each": "facets",
+          "body": [
+            "<button type='button' class='ftbl-chip' data-facet='",
+            {
+              "esc": "@item"
+            },
+            "' aria-pressed='false'>",
+            {
+              "esc": "@item"
+            },
+            "</button>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    "<output class='ftbl-count' role='status' aria-live='polite'></output>",
+    "</div>",
+    "<div class='ftbl-scroll' role='region' tabindex='0' aria-label='",
+    {
+      "esc": "caption",
+      "default": "Filterable data table"
+    },
+    "'>",
+    "<table class='ftbl'>",
+    {
+      "if": {
+        "truthy": "caption"
+      },
+      "then": [
+        "<caption class='ftbl-cap'>",
+        {
+          "esc": "caption"
+        },
+        "</caption>"
+      ]
+    },
+    "<thead><tr>",
+    {
+      "each": "columns",
+      "body": [
+        {
+          "if": {
+            "isdict": "@item"
+          },
+          "then": [
+            "<th scope='col' data-type='",
+            {
+              "esc": "type",
+              "default": "text"
+            },
+            "'>",
+            {
+              "if": {
+                "not": {
+                  "eq": [
+                    "sortable",
+                    false
+                  ]
+                }
+              },
+              "then": [
+                "<button type='button' class='ftbl-sort' aria-description='Sortable'>",
+                {
+                  "esc": "label"
+                },
+                "<span class='ftbl-sort-ico' aria-hidden='true'></span></button>"
+              ],
+              "else": [
+                {
+                  "esc": "label"
+                }
+              ]
+            },
+            "</th>"
+          ],
+          "else": [
+            "<th scope='col' data-type='text'>",
+            {
+              "esc": "@item"
+            },
+            "</th>"
+          ]
+        }
+      ]
+    },
+    "</tr></thead><tbody>",
+    {
+      "each": "rows",
+      "body": [
+        "<tr",
+        {
+          "if": {
+            "truthy": "facet"
+          },
+          "then": [
+            " data-facet='",
+            {
+              "esc": "facet"
+            },
+            "'"
+          ]
+        },
+        ">",
+        {
+          "each": "cells",
+          "body": [
+            {
+              "if": {
+                "isdict": "@item"
+              },
+              "then": [
+                "<td class='ftbl-cell",
+                {
+                  "if": {
+                    "truthy": "tone"
+                  },
+                  "then": [
+                    {
+                      "lookup": "tone",
+                      "table": {
+                        "glow": " ftbl-t-glow",
+                        "cyan": " ftbl-t-glow",
+                        "blue": " ftbl-t-glow",
+                        "accent": " ftbl-t-glow",
+                        "green": " ftbl-t-green",
+                        "ok": " ftbl-t-green",
+                        "good": " ftbl-t-green",
+                        "pass": " ftbl-t-green",
+                        "amber": " ftbl-t-amber",
+                        "warn": " ftbl-t-amber",
+                        "warning": " ftbl-t-amber",
+                        "red": " ftbl-t-red",
+                        "bad": " ftbl-t-red",
+                        "danger": " ftbl-t-red",
+                        "fail": " ftbl-t-red",
+                        "purple": " ftbl-t-purple",
+                        "gold": " ftbl-t-gold",
+                        "lavender": " ftbl-t-lavender",
+                        "dim": " ftbl-t-dim",
+                        "neutral": " ftbl-t-dim"
+                      },
+                      "default": ""
+                    }
+                  ]
+                },
+                "'",
+                {
+                  "if": {
+                    "truthy": "value"
+                  },
+                  "then": [
+                    " data-value='",
+                    {
+                      "esc": "value"
+                    },
+                    "'"
+                  ]
+                },
+                ">",
+                {
+                  "richinline": "text",
+                  "default": "—"
+                },
+                "</td>"
+              ],
+              "else": [
+                "<td class='ftbl-cell'>",
+                {
+                  "richinline": "@item",
+                  "default": "—"
+                },
+                "</td>"
+              ]
+            }
+          ]
+        },
+        "</tr>"
+      ]
+    },
+    "</tbody></table></div>",
+    "<script>",
+    "(function(){var s=document.currentScript;if(!s)return;var r=s.parentElement;var inp=r.querySelector('.ftbl-search'),out=r.querySelector('.ftbl-count');var chips=r.querySelectorAll('.ftbl-chip'),tbl=r.querySelector('.ftbl');if(!tbl||!tbl.tBodies.length)return;var tbody=tbl.tBodies[0];var allRows=Array.prototype.slice.call(tbody.rows);var activeFacet='';var coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});function applyFilter(){var q=inp?inp.value.trim().toLowerCase():'';var shown=0;allRows.forEach(function(tr){var mf=!activeFacet||(tr.getAttribute('data-facet')||'')===activeFacet;var mq=!q||tr.textContent.toLowerCase().indexOf(q)!==-1;var ok=mf&&mq;tr.hidden=!ok;if(ok)shown=shown+1;});if(out)out.textContent=shown+' of '+allRows.length+' rows';}if(inp)inp.addEventListener('input',applyFilter);chips.forEach(function(c){c.addEventListener('click',function(){activeFacet=c.getAttribute('data-facet')||'';chips.forEach(function(x){x.setAttribute('aria-pressed',x===c?'true':'false');});applyFilter();});});var sbtns=tbl.tHead?tbl.tHead.querySelectorAll('.ftbl-sort'):[];sbtns.forEach(function(btn){btn.addEventListener('click',function(){var th=btn.closest('th');if(!th)return;var dir=th.getAttribute('aria-sort')==='ascending'?'descending':'ascending';Array.prototype.forEach.call(tbl.tHead.rows[0].cells,function(h){h.removeAttribute('aria-sort');});th.setAttribute('aria-sort',dir);var idx=th.cellIndex,dtype=th.getAttribute('data-type')||'text',fac=dir==='ascending'?1:-1;function val(tr){var td=tr.cells[idx];if(!td)return '';var dv=td.getAttribute('data-value');return dv!==null?dv:td.textContent.trim();}var sorted=Array.prototype.slice.call(tbody.rows).sort(function(a,b){var va=val(a),vb=val(b);if(dtype==='number'){var na=parseFloat(va),nb=parseFloat(vb);return fac*((isNaN(na)?0:na)-(isNaN(nb)?0:nb));}return fac*coll.compare(va,vb);});sorted.forEach(function(tr){if(tbody.moveBefore){tbody.moveBefore(tr,null);}else{tbody.appendChild(tr);}});allRows=sorted;if(out)out.textContent='Sorted by '+btn.textContent.trim()+', '+dir+' ('+allRows.length+' rows)';});});applyFilter();})();",
+    "</script>",
+    "</div>"
+  ],
+  "audit-checklist": [
+    "<section class='acl-wrap'",
+    {
+      "if": {
+        "truthy": "id"
+      },
+      "then": [
+        " id='acl-",
+        {
+          "esc": "id"
+        },
+        "'"
+      ]
+    },
+    ">",
+    {
+      "if": {
+        "truthy": "title"
+      },
+      "then": [
+        "<div class='acl-heading'>",
+        {
+          "esc": "title"
+        },
+        "</div>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "interactive"
+      },
+      "then": [
+        "<div class='acl-bar'>",
+        "<div class='acl-filters' role='group' aria-label='Filter audit status'>",
+        "<button type='button' class='acl-fbtn' data-filter='all' aria-pressed='true'>All</button>",
+        "<button type='button' class='acl-fbtn' data-filter='pass' aria-pressed='false'>&#10003; Pass</button>",
+        "<button type='button' class='acl-fbtn' data-filter='partial' aria-pressed='false'>&#9680; Partial</button>",
+        "<button type='button' class='acl-fbtn' data-filter='fail' aria-pressed='false'>&#10007; Fail</button>",
+        "<button type='button' class='acl-fbtn' data-filter='pending' aria-pressed='false'>&#9719; Pending</button>",
+        "</div>",
+        "<div class='acl-prog-wrap'><progress class='acl-prog' value='0' max='100' aria-label='Audit pass progress'></progress><output class='acl-stat' role='status'></output></div>",
+        "</div>"
+      ]
+    },
+    {
+      "each": "groups",
+      "body": [
+        "<details class='acl-grp",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " acl-t-glow",
+                "cyan": " acl-t-glow",
+                "blue": " acl-t-glow",
+                "accent": " acl-t-glow",
+                "green": " acl-t-green",
+                "ok": " acl-t-green",
+                "good": " acl-t-green",
+                "pass": " acl-t-green",
+                "amber": " acl-t-amber",
+                "warn": " acl-t-amber",
+                "warning": " acl-t-amber",
+                "red": " acl-t-red",
+                "bad": " acl-t-red",
+                "danger": " acl-t-red",
+                "fail": " acl-t-red",
+                "purple": " acl-t-purple",
+                "gold": " acl-t-gold",
+                "lavender": " acl-t-lavender",
+                "dim": " acl-t-dim",
+                "neutral": " acl-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'",
+        {
+          "if": {
+            "not": {
+              "eq": [
+                "open",
+                false
+              ]
+            }
+          },
+          "then": [
+            " open"
+          ]
+        },
+        ">",
+        "<summary class='acl-sum'><span class='acl-gtitle'>",
+        {
+          "esc": "title"
+        },
+        "</span>",
+        {
+          "if": {
+            "truthy": "summary_note"
+          },
+          "then": [
+            "<span class='acl-gnote'>",
+            {
+              "esc": "summary_note"
+            },
+            "</span>"
+          ]
+        },
+        "</summary>",
+        "<ul class='acl-list'>",
+        {
+          "each": "items",
+          "body": [
+            "<li class='acl-item acl-st-",
+            {
+              "lookup": "status",
+              "upper": true,
+              "table": {
+                "PASS": "pass",
+                "DONE": "pass",
+                "OK": "pass",
+                "PARTIAL": "partial",
+                "WARN": "partial",
+                "FAIL": "fail",
+                "BLOCK": "fail",
+                "PENDING": "pending",
+                "TODO": "pending",
+                "SKIP": "skip",
+                "SKIPPED": "skip",
+                "NA": "skip"
+              },
+              "default": "pending"
+            },
+            "' data-status='",
+            {
+              "lookup": "status",
+              "upper": true,
+              "table": {
+                "PASS": "pass",
+                "DONE": "pass",
+                "OK": "pass",
+                "PARTIAL": "partial",
+                "WARN": "partial",
+                "FAIL": "fail",
+                "BLOCK": "fail",
+                "PENDING": "pending",
+                "TODO": "pending",
+                "SKIP": "skip",
+                "SKIPPED": "skip",
+                "NA": "skip"
+              },
+              "default": "pending"
+            },
+            "'>",
+            "<span class='acl-glyph' aria-hidden='true'>",
+            {
+              "lookup": "status",
+              "upper": true,
+              "table": {
+                "PASS": "✓",
+                "DONE": "✓",
+                "OK": "✓",
+                "PARTIAL": "◐",
+                "WARN": "◐",
+                "FAIL": "✗",
+                "BLOCK": "✗",
+                "PENDING": "◷",
+                "TODO": "◷",
+                "SKIP": "⊘",
+                "SKIPPED": "⊘",
+                "NA": "⊘"
+              },
+              "default": "◷"
+            },
+            "</span>",
+            "<div class='acl-main'><div class='acl-row'>",
+            {
+              "if": {
+                "truthy": "id"
+              },
+              "then": [
+                "<code class='acl-id'>",
+                {
+                  "esc": "id"
+                },
+                "</code>"
+              ]
+            },
+            "<span class='acl-ititle'>",
+            {
+              "richinline": "title"
+            },
+            "</span>",
+            "<span class='acl-badge'>",
+            {
+              "esc": "status",
+              "default": "pending"
+            },
+            "</span>",
+            "</div>",
+            {
+              "if": {
+                "truthy": "meta"
+              },
+              "then": [
+                "<div class='acl-meta'>",
+                {
+                  "richinline": "meta"
+                },
+                "</div>"
+              ]
+            },
+            {
+              "if": {
+                "truthy": "evidence"
+              },
+              "then": [
+                "<details class='acl-ev'><summary class='acl-ev-sum'>Evidence</summary>",
+                "<div class='acl-ev-body'>",
+                {
+                  "richinline": "evidence"
+                },
+                "</div></details>"
+              ]
+            },
+            "</div></li>"
+          ]
+        },
+        "</ul></details>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "interactive"
+      },
+      "then": [
+        "<script>",
+        "(function(){var s=document.currentScript;if(!s)return;var r=s.parentElement;var items=Array.prototype.slice.call(r.querySelectorAll('.acl-item'));var prog=r.querySelector('.acl-prog'),stat=r.querySelector('.acl-stat');var btns=r.querySelectorAll('.acl-fbtn');var total=0,done=0;items.forEach(function(li){var st=li.getAttribute('data-status')||'pending';if(st!=='skip'&&st!=='skipped'&&st!=='na'){total=total+1;if(st==='pass'||st==='done'||st==='ok')done=done+1;}});var pct=total?Math.round((done*100)/total):0;if(prog){prog.max=total||1;prog.value=done;prog.setAttribute('aria-valuetext',done+' of '+total+' passed ('+pct+'%)');}if(stat)stat.textContent=done+'/'+total+' passed ('+pct+'%)';btns.forEach(function(b){b.addEventListener('click',function(){var f=b.getAttribute('data-filter')||'all';btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});items.forEach(function(li){var st=li.getAttribute('data-status')||'pending';li.hidden=!(f==='all'||st===f);});});});})();",
+        "</script>"
+      ]
+    },
+    "</section>"
+  ],
+  "doc-banner": [
+    "<div class='dban-wrap'>",
+    "<header class='dban dban-",
+    {
+      "lookup": "variant",
+      "table": {
+        "hero": "hero",
+        "memo": "memo"
+      },
+      "default": "hero"
+    },
+    "'>",
+    {
+      "if": {
+        "truthy": "eyebrow"
+      },
+      "then": [
+        "<div class='dban-eyebrow'>",
+        {
+          "esc": "eyebrow"
+        },
+        "</div>"
+      ]
+    },
+    "<h2 class='dban-title'>",
+    {
+      "esc": "title"
+    },
+    "</h2>",
+    {
+      "if": {
+        "truthy": "subtitle"
+      },
+      "then": [
+        "<p class='dban-sub'>",
+        {
+          "richinline": "subtitle"
+        },
+        "</p>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "pills"
+      },
+      "then": [
+        "<div class='dban-pills'>",
+        {
+          "each": "pills",
+          "body": [
+            "<span class='dban-pill",
+            {
+              "if": {
+                "truthy": "tone"
+              },
+              "then": [
+                {
+                  "lookup": "tone",
+                  "table": {
+                    "glow": " dban-t-glow",
+                    "cyan": " dban-t-glow",
+                    "blue": " dban-t-glow",
+                    "accent": " dban-t-glow",
+                    "green": " dban-t-green",
+                    "ok": " dban-t-green",
+                    "good": " dban-t-green",
+                    "pass": " dban-t-green",
+                    "amber": " dban-t-amber",
+                    "warn": " dban-t-amber",
+                    "warning": " dban-t-amber",
+                    "red": " dban-t-red",
+                    "bad": " dban-t-red",
+                    "danger": " dban-t-red",
+                    "fail": " dban-t-red",
+                    "purple": " dban-t-purple",
+                    "gold": " dban-t-gold",
+                    "lavender": " dban-t-lavender",
+                    "dim": " dban-t-dim",
+                    "neutral": " dban-t-dim"
+                  },
+                  "default": ""
+                }
+              ]
+            },
+            "'>",
+            {
+              "esc": "label"
+            },
+            "</span>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "meta"
+      },
+      "then": [
+        "<dl class='dban-meta'>",
+        {
+          "each_pairs": "meta",
+          "body": [
+            "<div class='dban-pair'><dt>",
+            {
+              "esc": "@key"
+            },
+            "</dt><dd>",
+            {
+              "richinline": "@val"
+            },
+            "</dd></div>"
+          ]
+        },
+        "</dl>"
+      ]
+    },
+    "</header></div>"
+  ],
+  "scorecard": [
+    "<div class='scard-wrap'><div class='scard-scroll' role='region' tabindex='0' aria-label='",
+    {
+      "esc": "caption",
+      "default": "Rubric scorecard"
+    },
+    "'>",
+    "<table class='scard'>",
+    {
+      "if": {
+        "truthy": "caption"
+      },
+      "then": [
+        "<caption class='scard-cap'>",
+        {
+          "esc": "caption"
+        },
+        "</caption>"
+      ]
+    },
+    "<thead><tr><th scope='col'>Criterion</th>",
+    {
+      "if": {
+        "any": {
+          "in": "@root.rows",
+          "field": "weight"
+        }
+      },
+      "then": [
+        "<th scope='col' class='scard-wcol'>Weight</th>"
+      ]
+    },
+    {
+      "each": "bands",
+      "body": [
+        "<th scope='col'>",
+        {
+          "esc": "@item"
+        },
+        "</th>"
+      ]
+    },
+    "<th scope='col' class='scard-gcol'>Grade</th></tr></thead><tbody>",
+    {
+      "each": "rows",
+      "body": [
+        "<tr><th scope='row' class='scard-crit'>",
+        {
+          "richinline": "criterion"
+        },
+        "</th>",
+        {
+          "if": {
+            "any": {
+              "in": "@root.rows",
+              "field": "weight"
+            }
+          },
+          "then": [
+            "<td class='scard-weight'>",
+            {
+              "esc": "weight",
+              "default": "—"
+            },
+            "</td>"
+          ]
+        },
+        {
+          "each": "descriptions",
+          "body": [
+            "<td class='scard-desc'>",
+            {
+              "richinline": "@item",
+              "default": "—"
+            },
+            "</td>"
+          ]
+        },
+        "<td class='scard-grade-cell'><span class='scard-grade",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " scard-t-glow",
+                "cyan": " scard-t-glow",
+                "blue": " scard-t-glow",
+                "accent": " scard-t-glow",
+                "green": " scard-t-green",
+                "ok": " scard-t-green",
+                "good": " scard-t-green",
+                "pass": " scard-t-green",
+                "amber": " scard-t-amber",
+                "warn": " scard-t-amber",
+                "warning": " scard-t-amber",
+                "red": " scard-t-red",
+                "bad": " scard-t-red",
+                "danger": " scard-t-red",
+                "fail": " scard-t-red",
+                "purple": " scard-t-purple",
+                "gold": " scard-t-gold",
+                "lavender": " scard-t-lavender",
+                "dim": " scard-t-dim",
+                "neutral": " scard-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'>",
+        {
+          "esc": "grade",
+          "default": "—"
+        },
+        "</span></td></tr>"
+      ]
+    },
+    "</tbody>",
+    {
+      "if": {
+        "truthy": "summary"
+      },
+      "then": [
+        "<tfoot><tr class='scard-foot'><th scope='row'>",
+        {
+          "esc": "summary.label",
+          "default": "Overall"
+        },
+        "</th>",
+        {
+          "if": {
+            "any": {
+              "in": "@root.rows",
+              "field": "weight"
+            }
+          },
+          "then": [
+            "<td class='scard-weight'>Total</td>"
+          ]
+        },
+        "<td colspan='",
+        {
+          "count": "bands",
+          "min": 1
+        },
+        "' class='scard-foot-note'>",
+        {
+          "richinline": "summary.note",
+          "default": "—"
+        },
+        "</td><td class='scard-grade-cell'><span class='scard-grade",
+        {
+          "if": {
+            "truthy": "summary.tone"
+          },
+          "then": [
+            {
+              "lookup": "summary.tone",
+              "table": {
+                "glow": " scard-t-glow",
+                "cyan": " scard-t-glow",
+                "blue": " scard-t-glow",
+                "accent": " scard-t-glow",
+                "green": " scard-t-green",
+                "ok": " scard-t-green",
+                "good": " scard-t-green",
+                "pass": " scard-t-green",
+                "amber": " scard-t-amber",
+                "warn": " scard-t-amber",
+                "warning": " scard-t-amber",
+                "red": " scard-t-red",
+                "bad": " scard-t-red",
+                "danger": " scard-t-red",
+                "fail": " scard-t-red",
+                "purple": " scard-t-purple",
+                "gold": " scard-t-gold",
+                "lavender": " scard-t-lavender",
+                "dim": " scard-t-dim",
+                "neutral": " scard-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'>",
+        {
+          "esc": "summary.grade",
+          "default": "—"
+        },
+        "</span></td></tr></tfoot>"
+      ]
+    },
+    "</table></div></div>"
+  ],
+  "trace-log": [
+    "<section class='tlog-wrap'>",
+    {
+      "if": {
+        "truthy": "title"
+      },
+      "then": [
+        "<div class='tlog-heading'>",
+        {
+          "esc": "title"
+        },
+        "</div>"
+      ]
+    },
+    "<ol class='tlog'>",
+    {
+      "each": "events",
+      "body": [
+        "<li class='tlog-ev tlog-k-",
+        {
+          "lookup": "kind",
+          "table": {
+            "human": "human",
+            "auto": "auto",
+            "gate": "gate",
+            "handoff": "handoff",
+            "error": "error",
+            "milestone": "milestone"
+          },
+          "default": "milestone"
+        },
+        "'>",
+        "<div class='tlog-rail' aria-hidden='true'><span class='tlog-node'>",
+        {
+          "lookup": "kind",
+          "table": {
+            "human": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='5' r='2.5'/><path d='M3.2 13.5c.8-2.6 2.6-3.8 4.8-3.8s4 1.2 4.8 3.8'/></svg>",
+            "auto": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='10' height='8' rx='2'/><path d='M8 2v2M6 8h.01M10 8h.01'/></svg>",
+            "gate": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M8 2l5 2.2v3.6c0 3.2-2.1 5.4-5 6.4-2.9-1-5-3.2-5-6.4V4.2L8 2z'/><path d='M6 8l1.4 1.4L10.4 6.5'/></svg>",
+            "handoff": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h9m-2.5-2.5L12 6 9.5 8.5M13 10H4m2.5 2.5L4 10l2.5-2.5'/></svg>",
+            "error": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='5.8'/><path d='M8 5v3.5M8 11h.01'/></svg>",
+            "milestone": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M8 2.2l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6L8 2.2z'/></svg>"
+          },
+          "default": "<svg viewBox='0 0 16 16' width='14' height='14' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M8 2.2l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6L8 2.2z'/></svg>"
+        },
+        "</span></div>",
+        "<div class='tlog-card'><div class='tlog-top'><time class='tlog-time'>",
+        {
+          "esc": "time"
+        },
+        "</time><span class='tlog-kind'>",
+        {
+          "esc": "kind",
+          "default": "milestone"
+        },
+        "</span>",
+        {
+          "if": {
+            "truthy": "meta"
+          },
+          "then": [
+            "<span class='tlog-meta'>",
+            {
+              "esc": "meta"
+            },
+            "</span>"
+          ]
+        },
+        "</div><div class='tlog-title'>",
+        {
+          "richinline": "title"
+        },
+        "</div>",
+        {
+          "if": {
+            "truthy": "quote"
+          },
+          "then": [
+            "<blockquote class='tlog-quote'>",
+            {
+              "richinline": "quote"
+            },
+            "</blockquote>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "body"
+          },
+          "then": [
+            "<div class='tlog-body'>",
+            {
+              "richinline": "body"
+            },
+            "</div>"
+          ]
+        },
+        "</div></li>"
+      ]
+    },
+    "</ol></section>"
+  ],
+  "layer-stack": [
+    "<section class='lstack-wrap'>",
+    {
+      "if": {
+        "truthy": "title"
+      },
+      "then": [
+        "<div class='lstack-heading'>",
+        {
+          "esc": "title"
+        },
+        "</div>"
+      ]
+    },
+    "<div class='lstack'>",
+    {
+      "each": "tiers",
+      "body": [
+        "<div class='lstack-tier",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " lstack-t-glow",
+                "cyan": " lstack-t-glow",
+                "blue": " lstack-t-glow",
+                "accent": " lstack-t-glow",
+                "green": " lstack-t-green",
+                "ok": " lstack-t-green",
+                "good": " lstack-t-green",
+                "pass": " lstack-t-green",
+                "amber": " lstack-t-amber",
+                "warn": " lstack-t-amber",
+                "warning": " lstack-t-amber",
+                "red": " lstack-t-red",
+                "bad": " lstack-t-red",
+                "danger": " lstack-t-red",
+                "fail": " lstack-t-red",
+                "purple": " lstack-t-purple",
+                "gold": " lstack-t-gold",
+                "lavender": " lstack-t-lavender",
+                "dim": " lstack-t-dim",
+                "neutral": " lstack-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'>",
+        "<div class='lstack-tlabel'>",
+        {
+          "esc": "label"
+        },
+        "</div>",
+        "<div class='lstack-nodes'>",
+        {
+          "each": "nodes",
+          "body": [
+            "<article class='lstack-node",
+            {
+              "if": {
+                "truthy": "tone"
+              },
+              "then": [
+                {
+                  "lookup": "tone",
+                  "table": {
+                    "glow": " lstack-t-glow",
+                    "cyan": " lstack-t-glow",
+                    "blue": " lstack-t-glow",
+                    "accent": " lstack-t-glow",
+                    "green": " lstack-t-green",
+                    "ok": " lstack-t-green",
+                    "good": " lstack-t-green",
+                    "pass": " lstack-t-green",
+                    "amber": " lstack-t-amber",
+                    "warn": " lstack-t-amber",
+                    "warning": " lstack-t-amber",
+                    "red": " lstack-t-red",
+                    "bad": " lstack-t-red",
+                    "danger": " lstack-t-red",
+                    "fail": " lstack-t-red",
+                    "purple": " lstack-t-purple",
+                    "gold": " lstack-t-gold",
+                    "lavender": " lstack-t-lavender",
+                    "dim": " lstack-t-dim",
+                    "neutral": " lstack-t-dim"
+                  },
+                  "default": ""
+                }
+              ]
+            },
+            "'>",
+            "<div class='lstack-nhead'><span class='lstack-nname'>",
+            {
+              "esc": "name"
+            },
+            "</span>",
+            {
+              "if": {
+                "truthy": "status"
+              },
+              "then": [
+                "<span class='lstack-nstat'>",
+                {
+                  "esc": "status"
+                },
+                "</span>"
+              ]
+            },
+            "</div>",
+            "<div class='lstack-nbody'>",
+            {
+              "if": {
+                "truthy": "body"
+              },
+              "then": [
+                {
+                  "richinline": "body"
+                }
+              ]
+            },
+            "</div>",
+            "<div class='lstack-ntags'>",
+            {
+              "if": {
+                "truthy": "tags"
+              },
+              "then": [
+                {
+                  "each": "tags",
+                  "body": [
+                    "<span class='lstack-tag'>",
+                    {
+                      "esc": "@item"
+                    },
+                    "</span>"
+                  ]
+                }
+              ]
+            },
+            "</div></article>"
+          ]
+        },
+        "</div></div>",
+        {
+          "if": {
+            "not": {
+              "truthy": "@last"
+            }
+          },
+          "then": [
+            "<div class='lstack-conn' aria-hidden='true'><span class='lstack-carr'>&#8595;</span>",
+            {
+              "if": {
+                "truthy": "connector"
+              },
+              "then": [
+                "<span class='lstack-ctxt'>",
+                {
+                  "esc": "connector"
+                },
+                "</span>"
+              ]
+            },
+            "</div>"
+          ]
+        }
+      ]
+    },
+    "</div></section>"
+  ],
+  "scroll-progress": [
+    "<nav class='sprog' aria-label='",
+    {
+      "esc": "label",
+      "default": "On-page navigation"
+    },
+    "'>",
+    "<div class='sprog-bar' aria-hidden='true'></div>",
+    "<div class='sprog-inner'>",
+    {
+      "if": {
+        "truthy": "label"
+      },
+      "then": [
+        "<span class='sprog-lbl'>",
+        {
+          "esc": "label"
+        },
+        "</span>"
+      ]
+    },
+    "<div class='sprog-links'>",
+    {
+      "each": "links",
+      "body": [
+        "<a class='sprog-link' href='",
+        {
+          "esc": "href"
+        },
+        "'>",
+        {
+          "esc": "label"
+        },
+        "</a>"
+      ]
+    },
+    "</div></div></nav>"
+  ],
+  "formula-card": [
+    "<figure class='fcard'>",
+    {
+      "if": {
+        "truthy": "label"
+      },
+      "then": [
+        "<figcaption class='fcard-label'>",
+        {
+          "esc": "label"
+        },
+        "</figcaption>"
+      ]
+    },
+    "<div class='fcard-eq'>",
+    {
+      "if": {
+        "truthy": "result"
+      },
+      "then": [
+        "<span class='fcard-res'>",
+        {
+          "esc": "result"
+        },
+        "</span><span class='fcard-op' aria-hidden='true'>=</span>"
+      ]
+    },
+    "<div class='fcard-frac'><div class='fcard-num'>",
+    {
+      "esc": "numerator"
+    },
+    "</div><div class='fcard-rule' aria-hidden='true'></div><div class='fcard-den'>",
+    {
+      "esc": "denominator"
+    },
+    "</div></div></div>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "plain_numerator"
+          },
+          {
+            "truthy": "plain_denominator"
+          }
+        ]
+      },
+      "then": [
+        "<div class='fcard-plain'><div class='fcard-pnum'>",
+        {
+          "esc": "plain_numerator"
+        },
+        "</div><div class='fcard-prule' aria-hidden='true'></div><div class='fcard-pden'>",
+        {
+          "esc": "plain_denominator"
+        },
+        "</div></div>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "terms"
+      },
+      "then": [
+        "<dl class='fcard-terms'>",
+        {
+          "each": "terms",
+          "body": [
+            "<div class='fcard-term",
+            {
+              "if": {
+                "truthy": "tone"
+              },
+              "then": [
+                {
+                  "lookup": "tone",
+                  "table": {
+                    "glow": " fcard-t-glow",
+                    "cyan": " fcard-t-glow",
+                    "blue": " fcard-t-glow",
+                    "accent": " fcard-t-glow",
+                    "green": " fcard-t-green",
+                    "ok": " fcard-t-green",
+                    "good": " fcard-t-green",
+                    "pass": " fcard-t-green",
+                    "amber": " fcard-t-amber",
+                    "warn": " fcard-t-amber",
+                    "warning": " fcard-t-amber",
+                    "red": " fcard-t-red",
+                    "bad": " fcard-t-red",
+                    "danger": " fcard-t-red",
+                    "fail": " fcard-t-red",
+                    "purple": " fcard-t-purple",
+                    "gold": " fcard-t-gold",
+                    "lavender": " fcard-t-lavender",
+                    "dim": " fcard-t-dim",
+                    "neutral": " fcard-t-dim"
+                  },
+                  "default": ""
+                }
+              ]
+            },
+            "'><dt class='fcard-sym'>",
+            {
+              "esc": "symbol"
+            },
+            "</dt><dd class='fcard-mean'>",
+            {
+              "richinline": "meaning"
+            },
+            "</dd></div>"
+          ]
+        },
+        "</dl>"
+      ]
+    },
+    "</figure>"
+  ],
+  "task-launcher": [
+    "<section class='tlaunch-wrap'>",
+    {
+      "if": {
+        "truthy": "title"
+      },
+      "then": [
+        "<div class='tlaunch-heading'>",
+        {
+          "esc": "title"
+        },
+        "</div>"
+      ]
+    },
+    "<div class='tlaunch-grid'>",
+    {
+      "each": "groups",
+      "body": [
+        "<div class='tlaunch-grp",
+        {
+          "if": {
+            "truthy": "tone"
+          },
+          "then": [
+            {
+              "lookup": "tone",
+              "table": {
+                "glow": " tlaunch-t-glow",
+                "cyan": " tlaunch-t-glow",
+                "blue": " tlaunch-t-glow",
+                "accent": " tlaunch-t-glow",
+                "green": " tlaunch-t-green",
+                "ok": " tlaunch-t-green",
+                "good": " tlaunch-t-green",
+                "pass": " tlaunch-t-green",
+                "amber": " tlaunch-t-amber",
+                "warn": " tlaunch-t-amber",
+                "warning": " tlaunch-t-amber",
+                "red": " tlaunch-t-red",
+                "bad": " tlaunch-t-red",
+                "danger": " tlaunch-t-red",
+                "fail": " tlaunch-t-red",
+                "purple": " tlaunch-t-purple",
+                "gold": " tlaunch-t-gold",
+                "lavender": " tlaunch-t-lavender",
+                "dim": " tlaunch-t-dim",
+                "neutral": " tlaunch-t-dim"
+              },
+              "default": ""
+            }
+          ]
+        },
+        "'><h3 class='tlaunch-gtitle'>",
+        {
+          "esc": "title"
+        },
+        "</h3>",
+        "<ul class='tlaunch-list'>",
+        {
+          "each": "links",
+          "body": [
+            "<li><a class='tlaunch-link' href='",
+            {
+              "esc": "href"
+            },
+            "'><span class='tlaunch-lbl'>",
+            {
+              "esc": "label"
+            },
+            "</span>",
+            {
+              "if": {
+                "truthy": "badge"
+              },
+              "then": [
+                "<span class='tlaunch-badge'>",
+                {
+                  "esc": "badge"
+                },
+                "</span>"
+              ]
+            },
+            "<svg class='tlaunch-arr' viewBox='0 0 16 16' width='14' height='14' aria-hidden='true'><path d='M3.5 8h9m-3.5-3.5L12.5 8 9 11.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+            "</a></li>"
+          ]
+        },
+        "</ul></div>"
+      ]
+    },
+    "</div></section>"
+  ],
+  "figure-frame": [
+    "<figure class='fframe'>",
+    {
+      "if": {
+        "or": [
+          {
+            "truthy": "badge"
+          },
+          {
+            "truthy": "zoomable"
+          }
+        ]
+      },
+      "then": [
+        "<div class='fframe-top'>",
+        {
+          "if": {
+            "truthy": "badge"
+          },
+          "then": [
+            "<span class='fframe-badge'>",
+            {
+              "esc": "badge"
+            },
+            "</span>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "zoomable"
+          },
+          "then": [
+            "<button type='button' class='fframe-zbtn' commandfor='ffz-",
+            {
+              "esc": "id",
+              "default": "fig"
+            },
+            "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('ffz-",
+            {
+              "esc": "id",
+              "default": "fig"
+            },
+            "').showModal()\">&#x26F6; Zoom</button>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    "<div class='fframe-stage'",
+    {
+      "if": {
+        "truthy": "alt"
+      },
+      "then": [
+        " role='img' aria-label='",
+        {
+          "esc": "alt"
+        },
+        "'"
+      ]
+    },
+    ">",
+    {
+      "if": {
+        "truthy": "svg"
+      },
+      "then": [
+        "<div class='fframe-svg'>",
+        {
+          "safe_html": "svg"
+        },
+        "</div>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "ascii"
+      },
+      "then": [
+        "<pre class='fframe-ascii'>",
+        {
+          "esc": "ascii"
+        },
+        "</pre>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "src"
+      },
+      "then": [
+        "<img class='fframe-img' src='",
+        {
+          "esc": "src"
+        },
+        "' alt='",
+        {
+          "if": {
+            "truthy": "alt"
+          },
+          "then": [
+            {
+              "esc": "alt"
+            }
+          ],
+          "else": [
+            {
+              "esc": "caption",
+              "default": "Figure"
+            }
+          ]
+        },
+        "'>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "content"
+      },
+      "then": [
+        "<div class='fframe-slot'>",
+        {
+          "compose": "content"
+        },
+        "</div>"
+      ]
+    },
+    "</div>",
+    {
+      "if": {
+        "truthy": "caption"
+      },
+      "then": [
+        "<figcaption class='fframe-cap'>",
+        {
+          "richinline": "caption"
+        },
+        "</figcaption>"
+      ]
+    },
+    {
+      "if": {
+        "truthy": "zoomable"
+      },
+      "then": [
+        "<dialog id='ffz-",
+        {
+          "esc": "id",
+          "default": "fig"
+        },
+        "' class='fframe-dlg' closedby='any' aria-labelledby='ffz-t-",
+        {
+          "esc": "id",
+          "default": "fig"
+        },
+        "'><div class='fframe-dhead'><span id='ffz-t-",
+        {
+          "esc": "id",
+          "default": "fig"
+        },
+        "' class='fframe-dtitle'>",
+        {
+          "esc": "badge",
+          "default": "Figure Zoom"
+        },
+        "</span><form method='dialog'><button type='submit' class='fframe-dclose' aria-label='Close zoom'>Close</button></form></div>",
+        "<div class='fframe-dbody'>",
+        {
+          "if": {
+            "truthy": "svg"
+          },
+          "then": [
+            "<div class='fframe-svg'>",
+            {
+              "safe_html": "svg"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "ascii"
+          },
+          "then": [
+            "<pre class='fframe-ascii'>",
+            {
+              "esc": "ascii"
+            },
+            "</pre>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "src"
+          },
+          "then": [
+            "<img class='fframe-img' src='",
+            {
+              "esc": "src"
+            },
+            "' alt='",
+            {
+              "if": {
+                "truthy": "alt"
+              },
+              "then": [
+                {
+                  "esc": "alt"
+                }
+              ],
+              "else": [
+                {
+                  "esc": "caption",
+                  "default": "Figure"
+                }
+              ]
+            },
+            "'>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "content"
+          },
+          "then": [
+            "<div class='fframe-slot'>",
+            {
+              "compose": "content"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "caption"
+          },
+          "then": [
+            "<p class='fframe-dcap'>",
+            {
+              "richinline": "caption"
+            },
+            "</p>"
+          ]
+        },
+        "</div></dialog>"
+      ]
+    },
+    "</figure>"
+  ],
+  "citation-list": [
+    "<section class='clist-wrap'>",
+    {
+      "if": {
+        "truthy": "title"
+      },
+      "then": [
+        "<div class='clist-heading'>",
+        {
+          "esc": "title"
+        },
+        "</div>"
+      ]
+    },
+    "<ol class='clist'>",
+    {
+      "each": "items",
+      "body": [
+        "<li class='clist-item'>",
+        {
+          "if": {
+            "truthy": "n"
+          },
+          "then": [
+            "<span class='clist-num'>",
+            {
+              "esc": "n"
+            },
+            "</span>"
+          ]
+        },
+        "<div class='clist-body'><div class='clist-top'>",
+        {
+          "if": {
+            "truthy": "href"
+          },
+          "then": [
+            "<a class='clist-title' href='",
+            {
+              "esc": "href"
+            },
+            "'>",
+            {
+              "esc": "title"
+            },
+            "</a>"
+          ],
+          "else": [
+            "<span class='clist-title'>",
+            {
+              "esc": "title"
+            },
+            "</span>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "level"
+          },
+          "then": [
+            "<span class='clist-lvl clist-lvl-",
+            {
+              "lookup": "level",
+              "upper": true,
+              "table": {
+                "MEASURED": "measured",
+                "CALCULATED": "calculated",
+                "CITED": "cited",
+                "INFERRED": "inferred",
+                "ESTIMATED": "estimated",
+                "SPECULATIVE": "speculative",
+                "PRIMARY": "measured",
+                "SECONDARY": "cited"
+              },
+              "default": "cited"
+            },
+            "'>",
+            {
+              "esc": "level"
+            },
+            "</span>"
+          ]
+        },
+        "</div>",
+        {
+          "if": {
+            "truthy": "source"
+          },
+          "then": [
+            "<div class='clist-src'>",
+            {
+              "richinline": "source"
+            },
+            "</div>"
+          ]
+        },
+        {
+          "if": {
+            "truthy": "note"
+          },
+          "then": [
+            "<div class='clist-note'>",
+            {
+              "richinline": "note"
+            },
+            "</div>"
+          ]
+        },
+        "</div></li>"
+      ]
+    },
+    "</ol>",
+    {
+      "if": {
+        "truthy": "signoffs"
+      },
+      "then": [
+        "<div class='clist-signoffs'>",
+        {
+          "each": "signoffs",
+          "body": [
+            "<div class='clist-sign'><div class='clist-sline'></div><div class='clist-srole'>",
+            {
+              "esc": "role"
+            },
+            "</div>",
+            {
+              "if": {
+                "truthy": "label"
+              },
+              "then": [
+                "<div class='clist-slabel'>",
+                {
+                  "esc": "label"
+                },
+                "</div>"
+              ]
+            },
+            "</div>"
+          ]
+        },
+        "</div>"
+      ]
+    },
+    "</section>"
+  ],
+  "theme-switcher": [
+    "<div class='tsw-wrap' role='region' aria-label='",
+    {
+      "esc": "label",
+      "default": "Theme switcher"
+    },
+    "'>",
+    "<span class='tsw-lbl'>",
+    {
+      "esc": "label",
+      "default": "Voice"
+    },
+    "</span>",
+    "<div class='tsw-pills' role='group' aria-label='Visual themes'>",
+    {
+      "if": {
+        "truthy": "voices"
+      },
+      "then": [
+        {
+          "each": "voices",
+          "body": [
+            "<button type='button' class='tsw-btn' data-style-id='",
+            {
+              "esc": "id"
+            },
+            "' aria-pressed='false'>",
+            {
+              "if": {
+                "truthy": "swatch"
+              },
+              "then": [
+                "<span class='tsw-dot' style='--sw:",
+                {
+                  "esc": "swatch"
+                },
+                "' aria-hidden='true'></span>"
+              ]
+            },
+            {
+              "esc": "label"
+            },
+            "</button>"
+          ]
+        }
+      ],
+      "else": [
+        "<button type='button' class='tsw-btn' data-style-id='nordic-frost' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.48 0.145 254)' aria-hidden='true'></span>Nordic Frost</button><button type='button' class='tsw-btn' data-style-id='executive-ivory' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.46 0.088 172)' aria-hidden='true'></span>Executive Ivory</button><button type='button' class='tsw-btn' data-style-id='lumen-indigo' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.48 0.215 276)' aria-hidden='true'></span>Lumen Indigo</button><button type='button' class='tsw-btn' data-style-id='editorial-ink' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.45 0.14 252)' aria-hidden='true'></span>Editorial Ink</button><button type='button' class='tsw-btn' data-style-id='obsidian-signal' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.75 0.128 258)' aria-hidden='true'></span>Obsidian Signal</button><button type='button' class='tsw-btn' data-style-id='studio-slate' aria-pressed='false'><span class='tsw-dot' style='--sw:oklch(0.79 0.14 205)' aria-hidden='true'></span>Studio Slate</button><button type='button' class='tsw-btn' data-style-id='techno-dark' aria-pressed='false'><span class='tsw-dot' style='--sw:#22d3ee' aria-hidden='true'></span>Techno Dark</button><button type='button' class='tsw-btn' data-style-id='parchment-light' aria-pressed='false'><span class='tsw-dot' style='--sw:#1d6fb8' aria-hidden='true'></span>Parchment Light</button><button type='button' class='tsw-btn' data-style-id='playful' aria-pressed='false'><span class='tsw-dot' style='--sw:#e0218a' aria-hidden='true'></span>Playful</button>"
+      ]
+    },
+    "</div><script>",
+    "(function(){var s=document.currentScript;if(!s)return;var r=s.parentElement;var btns=r.querySelectorAll('.tsw-btn');function sync(id){btns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-style-id')===id?'true':'false');});}function apply(id){if(!id)return;document.documentElement.setAttribute('data-style',id);try{localStorage.setItem('stddoc-style',id);}catch(e){}sync(id);}btns.forEach(function(b){b.addEventListener('click',function(){apply(b.getAttribute('data-style-id'));});});var cur=document.documentElement.getAttribute('data-style')||document.documentElement.getAttribute('data-style-default')||'';try{var st=localStorage.getItem('stddoc-style');if(st)cur=st;}catch(e){}sync(cur);})();",
+    "</script></div>"
   ]
 }

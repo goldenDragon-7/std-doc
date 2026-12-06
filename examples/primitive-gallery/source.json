@@ -14,7 +14,9 @@
     "Live Surfaces",
     "Motion",
     "Layout & Composition",
-    "Modern Web UI"
+    "Modern Web UI",
+    "Data Visualization & Matrices",
+    "Modern Interactive & Editorial"
   ],
   "palette": {
     "glow": {
@@ -3516,6 +3518,1121 @@
             {
               "cls": "plain",
               "text": "{\n  \"type\": \"presence-bar\",\n  \"room\": \"w001-design-review\",\n  \"status\": \"3 peers live\",\n  \"peers\": [\n    {\n      \"name\": \"Alex Rivera\",\n      \"initials\": \"AR\",\n      \"role\": \"Owner\",\n      \"state\": \"active\",\n      \"tone\": \"amber\"\n    },\n    {\n      \"name\": \"Maya Chen\",\n      \"initials\": \"MC\",\n      \"role\": \"Lead\",\n      \"state\": \"reviewing\",\n      \"tone\": \"purple\"\n    },\n    {\n      \"name\": \"Sam Patel\",\n      \"initials\": \"SP\",\n      \"role\": \"Engineer\",\n      \"state\": \"active\",\n      \"tone\": \"green\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-radial-gauge",
+      "group": "Data Visualization & Matrices",
+      "title": "radial-gauge",
+      "status": "LIVE",
+      "tagline": "the `radial-gauge` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "radial-gauge",
+              "title": "Service Readiness Score",
+              "subtitle": "Weighted composite across **4** automated verification checks.",
+              "value": 92,
+              "max": 100,
+              "display": "92%",
+              "center_label": "READY",
+              "tone": "green",
+              "breakdown": [
+                {
+                  "title": "Unit & Integration Suite",
+                  "note": "100% passing under `-race`.",
+                  "tone": "green"
+                },
+                {
+                  "title": "Offline Security Gate",
+                  "note": "Zero external scripts or fonts.",
+                  "tone": "glow"
+                },
+                {
+                  "title": "Documentation Coverage",
+                  "note": "All public commands indexed.",
+                  "tone": "purple"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"radial-gauge\",\n  \"title\": \"Service Readiness Score\",\n  \"subtitle\": \"Weighted composite across **4** automated verification checks.\",\n  \"value\": 92,\n  \"max\": 100,\n  \"display\": \"92%\",\n  \"center_label\": \"READY\",\n  \"tone\": \"green\",\n  \"breakdown\": [\n    {\n      \"title\": \"Unit & Integration Suite\",\n      \"note\": \"100% passing under `-race`.\",\n      \"tone\": \"green\"\n    },\n    {\n      \"title\": \"Offline Security Gate\",\n      \"note\": \"Zero external scripts or fonts.\",\n      \"tone\": \"glow\"\n    },\n    {\n      \"title\": \"Documentation Coverage\",\n      \"note\": \"All public commands indexed.\",\n      \"tone\": \"purple\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-stacked-bar",
+      "group": "Data Visualization & Matrices",
+      "title": "stacked-bar",
+      "status": "LIVE",
+      "tagline": "the `stacked-bar` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "stacked-bar",
+              "title": "Traffic Distribution by Transport",
+              "subtitle": "Proportional request share measured over the last **24 hours**.",
+              "segments": [
+                {
+                  "label": "Direct Socket",
+                  "pct": 58,
+                  "display": "58%",
+                  "tone": "green",
+                  "note": "Low-latency local IPC"
+                },
+                {
+                  "label": "Encrypted Tunnel",
+                  "pct": 30,
+                  "display": "30%",
+                  "tone": "glow",
+                  "note": "Cross-region mesh"
+                },
+                {
+                  "label": "Queued Retry",
+                  "pct": 12,
+                  "display": "12%",
+                  "tone": "amber",
+                  "note": "Automatic backoff"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"stacked-bar\",\n  \"title\": \"Traffic Distribution by Transport\",\n  \"subtitle\": \"Proportional request share measured over the last **24 hours**.\",\n  \"segments\": [\n    {\n      \"label\": \"Direct Socket\",\n      \"pct\": 58,\n      \"display\": \"58%\",\n      \"tone\": \"green\",\n      \"note\": \"Low-latency local IPC\"\n    },\n    {\n      \"label\": \"Encrypted Tunnel\",\n      \"pct\": 30,\n      \"display\": \"30%\",\n      \"tone\": \"glow\",\n      \"note\": \"Cross-region mesh\"\n    },\n    {\n      \"label\": \"Queued Retry\",\n      \"pct\": 12,\n      \"display\": \"12%\",\n      \"tone\": \"amber\",\n      \"note\": \"Automatic backoff\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-bar-chart",
+      "group": "Data Visualization & Matrices",
+      "title": "bar-chart",
+      "status": "LIVE",
+      "tagline": "the `bar-chart` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "bar-chart",
+              "title": "Build Pipeline Stage Duration",
+              "subtitle": "Measured wall-clock timing in `ms` (native `<meter>` bars with expandable raw table).",
+              "mode": "meter",
+              "bars": [
+                {
+                  "label": "Schema Parse",
+                  "value": 14,
+                  "max": 100,
+                  "display": "14 ms",
+                  "meta": "Ordered JSON decode",
+                  "tone": "green"
+                },
+                {
+                  "label": "Template Render",
+                  "value": 42,
+                  "max": 100,
+                  "display": "42 ms",
+                  "meta": "AST expansion",
+                  "tone": "glow"
+                },
+                {
+                  "label": "Security Gate",
+                  "value": 18,
+                  "max": 100,
+                  "display": "18 ms",
+                  "meta": "Zero-CDN audit",
+                  "tone": "purple"
+                }
+              ],
+              "table": {
+                "columns": [
+                  "Stage",
+                  "Duration",
+                  "Share"
+                ],
+                "rows": [
+                  [
+                    "Schema Parse",
+                    "14 ms",
+                    "19%"
+                  ],
+                  [
+                    "Template Render",
+                    "42 ms",
+                    "57%"
+                  ],
+                  [
+                    "Security Gate",
+                    "18 ms",
+                    "24%"
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"bar-chart\",\n  \"title\": \"Build Pipeline Stage Duration\",\n  \"subtitle\": \"Measured wall-clock timing in `ms` (native `<meter>` bars with expandable raw table).\",\n  \"mode\": \"meter\",\n  \"bars\": [\n    {\n      \"label\": \"Schema Parse\",\n      \"value\": 14,\n      \"max\": 100,\n      \"display\": \"14 ms\",\n      \"meta\": \"Ordered JSON decode\",\n      \"tone\": \"green\"\n    },\n    {\n      \"label\": \"Template Render\",\n      \"value\": 42,\n      \"max\": 100,\n      \"display\": \"42 ms\",\n      \"meta\": \"AST expansion\",\n      \"tone\": \"glow\"\n    },\n    {\n      \"label\": \"Security Gate\",\n      \"value\": 18,\n      \"max\": 100,\n      \"display\": \"18 ms\",\n      \"meta\": \"Zero-CDN audit\",\n      \"tone\": \"purple\"\n    }\n  ],\n  \"table\": {\n    \"columns\": [\n      \"Stage\",\n      \"Duration\",\n      \"Share\"\n    ],\n    \"rows\": [\n      [\n        \"Schema Parse\",\n        \"14 ms\",\n        \"19%\"\n      ],\n      [\n        \"Template Render\",\n        \"42 ms\",\n        \"57%\"\n      ],\n      [\n        \"Security Gate\",\n        \"18 ms\",\n        \"24%\"\n      ]\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-heat-matrix",
+      "group": "Data Visualization & Matrices",
+      "title": "heat-matrix",
+      "status": "LIVE",
+      "tagline": "the `heat-matrix` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "heat-matrix",
+              "caption": "Platform Support Matrix",
+              "columns": [
+                "Chromium",
+                "Firefox",
+                "Safari"
+              ],
+              "legend": [
+                {
+                  "tone": "green",
+                  "label": "Native"
+                },
+                {
+                  "tone": "amber",
+                  "label": "Graceful Fallback"
+                }
+              ],
+              "rows": [
+                {
+                  "label": "Popover API",
+                  "cells": [
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "116+"
+                    },
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "125+"
+                    },
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "17+"
+                    }
+                  ]
+                },
+                {
+                  "label": "Anchor Positioning",
+                  "cells": [
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "125+"
+                    },
+                    {
+                      "text": "Centered",
+                      "tone": "amber",
+                      "glyph": "◐",
+                      "num": "Fallback"
+                    },
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "26+"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"heat-matrix\",\n  \"caption\": \"Platform Support Matrix\",\n  \"columns\": [\n    \"Chromium\",\n    \"Firefox\",\n    \"Safari\"\n  ],\n  \"legend\": [\n    {\n      \"tone\": \"green\",\n      \"label\": \"Native\"\n    },\n    {\n      \"tone\": \"amber\",\n      \"label\": \"Graceful Fallback\"\n    }\n  ],\n  \"rows\": [\n    {\n      \"label\": \"Popover API\",\n      \"cells\": [\n        {\n          \"text\": \"Native\",\n          \"tone\": \"green\",\n          \"glyph\": \"✓\",\n          \"num\": \"116+\"\n        },\n        {\n          \"text\": \"Native\",\n          \"tone\": \"green\",\n          \"glyph\": \"✓\",\n          \"num\": \"125+\"\n        },\n        {\n          \"text\": \"Native\",\n          \"tone\": \"green\",\n          \"glyph\": \"✓\",\n          \"num\": \"17+\"\n        }\n      ]\n    },\n    {\n      \"label\": \"Anchor Positioning\",\n      \"cells\": [\n        {\n          \"text\": \"Native\",\n          \"tone\": \"green\",\n          \"glyph\": \"✓\",\n          \"num\": \"125+\"\n        },\n        {\n          \"text\": \"Centered\",\n          \"tone\": \"amber\",\n          \"glyph\": \"◐\",\n          \"num\": \"Fallback\"\n        },\n        {\n          \"text\": \"Native\",\n          \"tone\": \"green\",\n          \"glyph\": \"✓\",\n          \"num\": \"26+\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-scorecard",
+      "group": "Data Visualization & Matrices",
+      "title": "scorecard",
+      "status": "LIVE",
+      "tagline": "the `scorecard` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "scorecard",
+              "caption": "Architecture Evaluation Rubric",
+              "bands": [
+                "Baseline",
+                "Target"
+              ],
+              "rows": [
+                {
+                  "criterion": "**Determinism**",
+                  "weight": "50%",
+                  "descriptions": [
+                    "Reproducible local builds",
+                    "Byte-identical golden outputs"
+                  ],
+                  "grade": "A",
+                  "tone": "green"
+                },
+                {
+                  "criterion": "**Accessibility**",
+                  "weight": "50%",
+                  "descriptions": [
+                    "Keyboard focusable regions",
+                    "Forced-colors and reduced motion"
+                  ],
+                  "grade": "A-",
+                  "tone": "glow"
+                }
+              ],
+              "summary": {
+                "label": "Composite Score",
+                "grade": "A",
+                "tone": "green",
+                "note": "Exceeds all release quality gates."
+              }
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"scorecard\",\n  \"caption\": \"Architecture Evaluation Rubric\",\n  \"bands\": [\n    \"Baseline\",\n    \"Target\"\n  ],\n  \"rows\": [\n    {\n      \"criterion\": \"**Determinism**\",\n      \"weight\": \"50%\",\n      \"descriptions\": [\n        \"Reproducible local builds\",\n        \"Byte-identical golden outputs\"\n      ],\n      \"grade\": \"A\",\n      \"tone\": \"green\"\n    },\n    {\n      \"criterion\": \"**Accessibility**\",\n      \"weight\": \"50%\",\n      \"descriptions\": [\n        \"Keyboard focusable regions\",\n        \"Forced-colors and reduced motion\"\n      ],\n      \"grade\": \"A-\",\n      \"tone\": \"glow\"\n    }\n  ],\n  \"summary\": {\n    \"label\": \"Composite Score\",\n    \"grade\": \"A\",\n    \"tone\": \"green\",\n    \"note\": \"Exceeds all release quality gates.\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-formula-card",
+      "group": "Data Visualization & Matrices",
+      "title": "formula-card",
+      "status": "LIVE",
+      "tagline": "the `formula-card` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "formula-card",
+              "label": "Service Level Attainment",
+              "result": "SLA",
+              "numerator": "Total Minutes - Unplanned Downtime",
+              "denominator": "Total Scheduled Minutes",
+              "plain_numerator": "Minutes Available to Customers",
+              "plain_denominator": "Every Minute in the Reporting Window",
+              "terms": [
+                {
+                  "symbol": "Total Minutes",
+                  "meaning": "Rolling 30-day interval (`43200` minutes).",
+                  "tone": "glow"
+                },
+                {
+                  "symbol": "Unplanned Downtime",
+                  "meaning": "Measured by **synthetic probes** across 3 regions.",
+                  "tone": "amber"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"formula-card\",\n  \"label\": \"Service Level Attainment\",\n  \"result\": \"SLA\",\n  \"numerator\": \"Total Minutes - Unplanned Downtime\",\n  \"denominator\": \"Total Scheduled Minutes\",\n  \"plain_numerator\": \"Minutes Available to Customers\",\n  \"plain_denominator\": \"Every Minute in the Reporting Window\",\n  \"terms\": [\n    {\n      \"symbol\": \"Total Minutes\",\n      \"meaning\": \"Rolling 30-day interval (`43200` minutes).\",\n      \"tone\": \"glow\"\n    },\n    {\n      \"symbol\": \"Unplanned Downtime\",\n      \"meaning\": \"Measured by **synthetic probes** across 3 regions.\",\n      \"tone\": \"amber\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-figure-frame",
+      "group": "Data Visualization & Matrices",
+      "title": "figure-frame",
+      "status": "LIVE",
+      "tagline": "the `figure-frame` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "figure-frame",
+              "id": "demo-fig",
+              "badge": "PIPELINE DIAGRAM",
+              "caption": "Declarative publishing flow from canonical **JSON** to self-contained HTML.",
+              "alt": "Flow diagram showing JSON source passing through Renderer to HTML output",
+              "zoomable": true,
+              "svg": "<svg viewBox='0 0 360 76' xmlns='http://www.w3.org/2000/svg'><rect x='8' y='16' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='54' y='43' text-anchor='middle' fill='currentColor' font-size='13'>source.json</text><path d='M104 38h28' stroke='currentColor' stroke-width='2'/><rect x='136' y='16' width='88' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='180' y='43' text-anchor='middle' fill='currentColor' font-size='13'>Renderer</text><path d='M228 38h28' stroke='currentColor' stroke-width='2'/><rect x='260' y='16' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='306' y='43' text-anchor='middle' fill='currentColor' font-size='13'>Static HTML</text></svg>"
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"figure-frame\",\n  \"id\": \"demo-fig\",\n  \"badge\": \"PIPELINE DIAGRAM\",\n  \"caption\": \"Declarative publishing flow from canonical **JSON** to self-contained HTML.\",\n  \"alt\": \"Flow diagram showing JSON source passing through Renderer to HTML output\",\n  \"zoomable\": true,\n  \"svg\": \"<svg viewBox='0 0 360 76' xmlns='http://www.w3.org/2000/svg'><rect x='8' y='16' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='54' y='43' text-anchor='middle' fill='currentColor' font-size='13'>source.json</text><path d='M104 38h28' stroke='currentColor' stroke-width='2'/><rect x='136' y='16' width='88' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='180' y='43' text-anchor='middle' fill='currentColor' font-size='13'>Renderer</text><path d='M228 38h28' stroke='currentColor' stroke-width='2'/><rect x='260' y='16' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='2'/><text x='306' y='43' text-anchor='middle' fill='currentColor' font-size='13'>Static HTML</text></svg>\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-slide-drawer",
+      "group": "Modern Interactive & Editorial",
+      "title": "slide-drawer",
+      "status": "LIVE",
+      "tagline": "the `slide-drawer` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "slide-drawer",
+              "id": "demo-drawer",
+              "trigger": "Open Specification Drawer",
+              "side": "right",
+              "title": "Edge Inspection Drawer",
+              "subtitle": "Native `<dialog closedby='any'>` sliding in from the viewport edge.",
+              "body": "Dismiss by clicking the backdrop, pressing **Esc**, or using the close button.",
+              "content": [
+                {
+                  "type": "callout",
+                  "kind": "glow",
+                  "lead": "Composable",
+                  "body": "Drawers can compose any standard std-doc primitives inside their content array."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"slide-drawer\",\n  \"id\": \"demo-drawer\",\n  \"trigger\": \"Open Specification Drawer\",\n  \"side\": \"right\",\n  \"title\": \"Edge Inspection Drawer\",\n  \"subtitle\": \"Native `<dialog closedby='any'>` sliding in from the viewport edge.\",\n  \"body\": \"Dismiss by clicking the backdrop, pressing **Esc**, or using the close button.\",\n  \"content\": [\n    {\n      \"type\": \"callout\",\n      \"kind\": \"glow\",\n      \"lead\": \"Composable\",\n      \"body\": \"Drawers can compose any standard std-doc primitives inside their content array.\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-filter-table",
+      "group": "Modern Interactive & Editorial",
+      "title": "filter-table",
+      "status": "LIVE",
+      "tagline": "the `filter-table` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "filter-table",
+              "id": "demo-ftbl",
+              "caption": "Component Inventory",
+              "placeholder": "Filter components…",
+              "facets": [
+                "Core",
+                "UI"
+              ],
+              "columns": [
+                {
+                  "label": "Component",
+                  "type": "text",
+                  "sortable": true
+                },
+                {
+                  "label": "Latency (ms)",
+                  "type": "number",
+                  "sortable": true
+                },
+                {
+                  "label": "Notes",
+                  "sortable": false
+                }
+              ],
+              "rows": [
+                {
+                  "facet": "Core",
+                  "cells": [
+                    {
+                      "text": "Template Engine",
+                      "tone": "green"
+                    },
+                    {
+                      "text": "4 ms",
+                      "value": "4"
+                    },
+                    {
+                      "text": "Pure Go interpreter"
+                    }
+                  ]
+                },
+                {
+                  "facet": "Core",
+                  "cells": [
+                    {
+                      "text": "Freeze Gate",
+                      "tone": "glow"
+                    },
+                    {
+                      "text": "9 ms",
+                      "value": "9"
+                    },
+                    {
+                      "text": "Zero-CDN validator"
+                    }
+                  ]
+                },
+                {
+                  "facet": "UI",
+                  "cells": [
+                    {
+                      "text": "Filter Table",
+                      "tone": "purple"
+                    },
+                    {
+                      "text": "2 ms",
+                      "value": "2"
+                    },
+                    {
+                      "text": "Client-side sort and search"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"filter-table\",\n  \"id\": \"demo-ftbl\",\n  \"caption\": \"Component Inventory\",\n  \"placeholder\": \"Filter components…\",\n  \"facets\": [\n    \"Core\",\n    \"UI\"\n  ],\n  \"columns\": [\n    {\n      \"label\": \"Component\",\n      \"type\": \"text\",\n      \"sortable\": true\n    },\n    {\n      \"label\": \"Latency (ms)\",\n      \"type\": \"number\",\n      \"sortable\": true\n    },\n    {\n      \"label\": \"Notes\",\n      \"sortable\": false\n    }\n  ],\n  \"rows\": [\n    {\n      \"facet\": \"Core\",\n      \"cells\": [\n        {\n          \"text\": \"Template Engine\",\n          \"tone\": \"green\"\n        },\n        {\n          \"text\": \"4 ms\",\n          \"value\": \"4\"\n        },\n        {\n          \"text\": \"Pure Go interpreter\"\n        }\n      ]\n    },\n    {\n      \"facet\": \"Core\",\n      \"cells\": [\n        {\n          \"text\": \"Freeze Gate\",\n          \"tone\": \"glow\"\n        },\n        {\n          \"text\": \"9 ms\",\n          \"value\": \"9\"\n        },\n        {\n          \"text\": \"Zero-CDN validator\"\n        }\n      ]\n    },\n    {\n      \"facet\": \"UI\",\n      \"cells\": [\n        {\n          \"text\": \"Filter Table\",\n          \"tone\": \"purple\"\n        },\n        {\n          \"text\": \"2 ms\",\n          \"value\": \"2\"\n        },\n        {\n          \"text\": \"Client-side sort and search\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-audit-checklist",
+      "group": "Modern Interactive & Editorial",
+      "title": "audit-checklist",
+      "status": "LIVE",
+      "tagline": "the `audit-checklist` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "audit-checklist",
+              "id": "demo-acl",
+              "title": "Release Readiness Checklist",
+              "interactive": true,
+              "groups": [
+                {
+                  "title": "Quality & Security Gates",
+                  "tone": "green",
+                  "open": true,
+                  "summary_note": "2 pass · 1 partial",
+                  "items": [
+                    {
+                      "id": "CHK-01",
+                      "status": "pass",
+                      "title": "All conformance cases remain byte-identical",
+                      "meta": "Verified on clean checkout",
+                      "evidence": "Ran `bash conformance/run_go.sh` — 17/17 cases matched."
+                    },
+                    {
+                      "id": "CHK-02",
+                      "status": "pass",
+                      "title": "Zero external CDN references detected",
+                      "meta": "Static scan",
+                      "evidence": "Freeze security gate reported 0 leaks."
+                    },
+                    {
+                      "id": "CHK-03",
+                      "status": "partial",
+                      "title": "Browser matrix visual walkthrough",
+                      "meta": "Pending Safari spot check",
+                      "evidence": "Chrome and Firefox verified; Safari queued."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"audit-checklist\",\n  \"id\": \"demo-acl\",\n  \"title\": \"Release Readiness Checklist\",\n  \"interactive\": true,\n  \"groups\": [\n    {\n      \"title\": \"Quality & Security Gates\",\n      \"tone\": \"green\",\n      \"open\": true,\n      \"summary_note\": \"2 pass · 1 partial\",\n      \"items\": [\n        {\n          \"id\": \"CHK-01\",\n          \"status\": \"pass\",\n          \"title\": \"All conformance cases remain byte-identical\",\n          \"meta\": \"Verified on clean checkout\",\n          \"evidence\": \"Ran `bash conformance/run_go.sh` — 17/17 cases matched.\"\n        },\n        {\n          \"id\": \"CHK-02\",\n          \"status\": \"pass\",\n          \"title\": \"Zero external CDN references detected\",\n          \"meta\": \"Static scan\",\n          \"evidence\": \"Freeze security gate reported 0 leaks.\"\n        },\n        {\n          \"id\": \"CHK-03\",\n          \"status\": \"partial\",\n          \"title\": \"Browser matrix visual walkthrough\",\n          \"meta\": \"Pending Safari spot check\",\n          \"evidence\": \"Chrome and Firefox verified; Safari queued.\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-doc-banner",
+      "group": "Modern Interactive & Editorial",
+      "title": "doc-banner",
+      "status": "LIVE",
+      "tagline": "the `doc-banner` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "doc-banner",
+              "variant": "hero",
+              "eyebrow": "ARCHITECTURE BRIEF",
+              "title": "Offline-First Living Documents",
+              "subtitle": "Single-source **JSON** compiled into responsive, accessible, zero-CDN HTML pages.",
+              "pills": [
+                {
+                  "label": "WCAG AA",
+                  "tone": "green"
+                },
+                {
+                  "label": "OKLCH",
+                  "tone": "glow"
+                },
+                {
+                  "label": "ZERO CDN",
+                  "tone": "purple"
+                }
+              ],
+              "meta": {
+                "Author": "Platform Engineering",
+                "Version": "v0.16.0",
+                "Status": "Approved"
+              }
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"doc-banner\",\n  \"variant\": \"hero\",\n  \"eyebrow\": \"ARCHITECTURE BRIEF\",\n  \"title\": \"Offline-First Living Documents\",\n  \"subtitle\": \"Single-source **JSON** compiled into responsive, accessible, zero-CDN HTML pages.\",\n  \"pills\": [\n    {\n      \"label\": \"WCAG AA\",\n      \"tone\": \"green\"\n    },\n    {\n      \"label\": \"OKLCH\",\n      \"tone\": \"glow\"\n    },\n    {\n      \"label\": \"ZERO CDN\",\n      \"tone\": \"purple\"\n    }\n  ],\n  \"meta\": {\n    \"Author\": \"Platform Engineering\",\n    \"Version\": \"v0.16.0\",\n    \"Status\": \"Approved\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-trace-log",
+      "group": "Modern Interactive & Editorial",
+      "title": "trace-log",
+      "status": "LIVE",
+      "tagline": "the `trace-log` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "trace-log",
+              "title": "Release Verification Trace",
+              "events": [
+                {
+                  "time": "09:10",
+                  "kind": "human",
+                  "title": "Signed off specification scope",
+                  "meta": "reviewer"
+                },
+                {
+                  "time": "09:14",
+                  "kind": "auto",
+                  "title": "Executed unit and race test suite",
+                  "body": "All packages compiled and passed cleanly."
+                },
+                {
+                  "time": "09:18",
+                  "kind": "gate",
+                  "title": "Security freeze check passed",
+                  "quote": "Zero remote scripts, fonts, or stylesheets detected."
+                },
+                {
+                  "time": "09:22",
+                  "kind": "milestone",
+                  "title": "Published versioned gallery bundle"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"trace-log\",\n  \"title\": \"Release Verification Trace\",\n  \"events\": [\n    {\n      \"time\": \"09:10\",\n      \"kind\": \"human\",\n      \"title\": \"Signed off specification scope\",\n      \"meta\": \"reviewer\"\n    },\n    {\n      \"time\": \"09:14\",\n      \"kind\": \"auto\",\n      \"title\": \"Executed unit and race test suite\",\n      \"body\": \"All packages compiled and passed cleanly.\"\n    },\n    {\n      \"time\": \"09:18\",\n      \"kind\": \"gate\",\n      \"title\": \"Security freeze check passed\",\n      \"quote\": \"Zero remote scripts, fonts, or stylesheets detected.\"\n    },\n    {\n      \"time\": \"09:22\",\n      \"kind\": \"milestone\",\n      \"title\": \"Published versioned gallery bundle\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-layer-stack",
+      "group": "Modern Interactive & Editorial",
+      "title": "layer-stack",
+      "status": "LIVE",
+      "tagline": "the `layer-stack` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "layer-stack",
+              "title": "Three-Layer Architecture",
+              "tiers": [
+                {
+                  "label": "Layer 2 — Page Templates",
+                  "tone": "glow",
+                  "connector": "expands into primitive blocks",
+                  "nodes": [
+                    {
+                      "name": "Decision Record",
+                      "status": "LIVE",
+                      "tone": "green",
+                      "body": "Structured RFC and rationale layout.",
+                      "tags": [
+                        "json",
+                        "derived"
+                      ]
+                    },
+                    {
+                      "name": "Release Dossier",
+                      "status": "LIVE",
+                      "tone": "green",
+                      "body": "Changelog, evidence, and sign-off.",
+                      "tags": [
+                        "audit",
+                        "frozen"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "Layer 1 — Declarative Primitives",
+                  "tone": "purple",
+                  "nodes": [
+                    {
+                      "name": "Template Interpreter",
+                      "status": "LIVE",
+                      "tone": "purple",
+                      "body": "Renders `templates.json` with zero per-primitive Go code.",
+                      "tags": [
+                        "ast",
+                        "safe"
+                      ]
+                    },
+                    {
+                      "name": "OKLCH Themes",
+                      "status": "LIVE",
+                      "tone": "glow",
+                      "body": "Tokenized light and dark visual voices.",
+                      "tags": [
+                        "oklch",
+                        "a11y"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"layer-stack\",\n  \"title\": \"Three-Layer Architecture\",\n  \"tiers\": [\n    {\n      \"label\": \"Layer 2 — Page Templates\",\n      \"tone\": \"glow\",\n      \"connector\": \"expands into primitive blocks\",\n      \"nodes\": [\n        {\n          \"name\": \"Decision Record\",\n          \"status\": \"LIVE\",\n          \"tone\": \"green\",\n          \"body\": \"Structured RFC and rationale layout.\",\n          \"tags\": [\n            \"json\",\n            \"derived\"\n          ]\n        },\n        {\n          \"name\": \"Release Dossier\",\n          \"status\": \"LIVE\",\n          \"tone\": \"green\",\n          \"body\": \"Changelog, evidence, and sign-off.\",\n          \"tags\": [\n            \"audit\",\n            \"frozen\"\n          ]\n        }\n      ]\n    },\n    {\n      \"label\": \"Layer 1 — Declarative Primitives\",\n      \"tone\": \"purple\",\n      \"nodes\": [\n        {\n          \"name\": \"Template Interpreter\",\n          \"status\": \"LIVE\",\n          \"tone\": \"purple\",\n          \"body\": \"Renders `templates.json` with zero per-primitive Go code.\",\n          \"tags\": [\n            \"ast\",\n            \"safe\"\n          ]\n        },\n        {\n          \"name\": \"OKLCH Themes\",\n          \"status\": \"LIVE\",\n          \"tone\": \"glow\",\n          \"body\": \"Tokenized light and dark visual voices.\",\n          \"tags\": [\n            \"oklch\",\n            \"a11y\"\n          ]\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-scroll-progress",
+      "group": "Modern Interactive & Editorial",
+      "title": "scroll-progress",
+      "status": "LIVE",
+      "tagline": "the `scroll-progress` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "scroll-progress",
+              "label": "Jump To",
+              "links": [
+                {
+                  "href": "#top",
+                  "label": "Overview"
+                },
+                {
+                  "href": "#metrics",
+                  "label": "Metrics"
+                },
+                {
+                  "href": "#references",
+                  "label": "References"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"scroll-progress\",\n  \"label\": \"Jump To\",\n  \"links\": [\n    {\n      \"href\": \"#top\",\n      \"label\": \"Overview\"\n    },\n    {\n      \"href\": \"#metrics\",\n      \"label\": \"Metrics\"\n    },\n    {\n      \"href\": \"#references\",\n      \"label\": \"References\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-task-launcher",
+      "group": "Modern Interactive & Editorial",
+      "title": "task-launcher",
+      "status": "LIVE",
+      "tagline": "the `task-launcher` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "task-launcher",
+              "title": "How Do I…?",
+              "groups": [
+                {
+                  "title": "Authoring",
+                  "tone": "glow",
+                  "links": [
+                    {
+                      "label": "Create a new document tree",
+                      "href": "#create",
+                      "badge": "CLI"
+                    },
+                    {
+                      "label": "Lint source JSON before publishing",
+                      "href": "#lint",
+                      "badge": "Check"
+                    }
+                  ]
+                },
+                {
+                  "title": "Publishing",
+                  "tone": "green",
+                  "links": [
+                    {
+                      "label": "Switch visual voice with --style",
+                      "href": "#style",
+                      "badge": "OKLCH"
+                    },
+                    {
+                      "label": "Freeze a self-contained bundle",
+                      "href": "#freeze",
+                      "badge": "Offline"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"task-launcher\",\n  \"title\": \"How Do I…?\",\n  \"groups\": [\n    {\n      \"title\": \"Authoring\",\n      \"tone\": \"glow\",\n      \"links\": [\n        {\n          \"label\": \"Create a new document tree\",\n          \"href\": \"#create\",\n          \"badge\": \"CLI\"\n        },\n        {\n          \"label\": \"Lint source JSON before publishing\",\n          \"href\": \"#lint\",\n          \"badge\": \"Check\"\n        }\n      ]\n    },\n    {\n      \"title\": \"Publishing\",\n      \"tone\": \"green\",\n      \"links\": [\n        {\n          \"label\": \"Switch visual voice with --style\",\n          \"href\": \"#style\",\n          \"badge\": \"OKLCH\"\n        },\n        {\n          \"label\": \"Freeze a self-contained bundle\",\n          \"href\": \"#freeze\",\n          \"badge\": \"Offline\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-citation-list",
+      "group": "Modern Interactive & Editorial",
+      "title": "citation-list",
+      "status": "LIVE",
+      "tagline": "the `citation-list` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "citation-list",
+              "title": "References & Executive Sign-Off",
+              "items": [
+                {
+                  "n": "[1]",
+                  "title": "WCAG 2.2 Contrast and Non-Color Indicators",
+                  "source": "W3C Accessibility Guidelines",
+                  "level": "CITED",
+                  "href": "https://example.com/wcag",
+                  "note": "Verified AA contrast across all light and dark themes."
+                },
+                {
+                  "title": "Golden Conformance Verification Run",
+                  "source": "`conformance/run_go.sh`",
+                  "level": "MEASURED",
+                  "note": "All 91 legacy conformance pages remained **byte-identical**."
+                }
+              ],
+              "signoffs": [
+                {
+                  "role": "Technical Lead",
+                  "label": "Architecture Approval"
+                },
+                {
+                  "role": "Release Manager",
+                  "label": "Production Sign-Off"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"citation-list\",\n  \"title\": \"References & Executive Sign-Off\",\n  \"items\": [\n    {\n      \"n\": \"[1]\",\n      \"title\": \"WCAG 2.2 Contrast and Non-Color Indicators\",\n      \"source\": \"W3C Accessibility Guidelines\",\n      \"level\": \"CITED\",\n      \"href\": \"https://example.com/wcag\",\n      \"note\": \"Verified AA contrast across all light and dark themes.\"\n    },\n    {\n      \"title\": \"Golden Conformance Verification Run\",\n      \"source\": \"`conformance/run_go.sh`\",\n      \"level\": \"MEASURED\",\n      \"note\": \"All 91 legacy conformance pages remained **byte-identical**.\"\n    }\n  ],\n  \"signoffs\": [\n    {\n      \"role\": \"Technical Lead\",\n      \"label\": \"Architecture Approval\"\n    },\n    {\n      \"role\": \"Release Manager\",\n      \"label\": \"Production Sign-Off\"\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "p-theme-switcher",
+      "group": "Modern Interactive & Editorial",
+      "title": "theme-switcher",
+      "status": "LIVE",
+      "tagline": "the `theme-switcher` primitive — live render, then its source",
+      "blocks": [
+        {
+          "type": "showcase",
+          "label": "LIVE RENDER",
+          "content": [
+            {
+              "type": "theme-switcher",
+              "label": "Visual Voice",
+              "voices": [
+                {
+                  "id": "nordic-frost",
+                  "label": "Nordic Frost",
+                  "swatch": "oklch(0.48 0.145 254)"
+                },
+                {
+                  "id": "executive-ivory",
+                  "label": "Executive Ivory",
+                  "swatch": "oklch(0.46 0.088 172)"
+                },
+                {
+                  "id": "lumen-indigo",
+                  "label": "Lumen Indigo",
+                  "swatch": "oklch(0.48 0.215 276)"
+                },
+                {
+                  "id": "obsidian-signal",
+                  "label": "Obsidian Signal",
+                  "swatch": "oklch(0.75 0.128 258)"
+                },
+                {
+                  "id": "studio-slate",
+                  "label": "Studio Slate",
+                  "swatch": "oklch(0.79 0.14 205)"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "prose",
+          "text": "Source (copy into your own source.json):"
+        },
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": null,
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n  \"type\": \"theme-switcher\",\n  \"label\": \"Visual Voice\",\n  \"voices\": [\n    {\n      \"id\": \"nordic-frost\",\n      \"label\": \"Nordic Frost\",\n      \"swatch\": \"oklch(0.48 0.145 254)\"\n    },\n    {\n      \"id\": \"executive-ivory\",\n      \"label\": \"Executive Ivory\",\n      \"swatch\": \"oklch(0.46 0.088 172)\"\n    },\n    {\n      \"id\": \"lumen-indigo\",\n      \"label\": \"Lumen Indigo\",\n      \"swatch\": \"oklch(0.48 0.215 276)\"\n    },\n    {\n      \"id\": \"obsidian-signal\",\n      \"label\": \"Obsidian Signal\",\n      \"swatch\": \"oklch(0.75 0.128 258)\"\n    },\n    {\n      \"id\": \"studio-slate\",\n      \"label\": \"Studio Slate\",\n      \"swatch\": \"oklch(0.79 0.14 205)\"\n    }\n  ]\n}"
             }
           ]
         }

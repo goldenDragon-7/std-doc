@@ -10,6 +10,7 @@
 #   make verify    conformance gate + a smoke publish against a real artifact
 #   make dist      pruned public source bundle (git archive HEAD, minus internals)
 #   make sign      codesign + notarize the darwin binaries (needs signing creds)
+#   make serve-kit launch single-host daemon with all 5 connected doc kits & open
 #   make clean     remove build outputs
 
 GO        ?= go
@@ -26,7 +27,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION)
 # (no glibc/musl linkage); cross-compiled entirely from one host, no Windows box.
 PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 
-.PHONY: build release verify sign clean version dist check-floor
+.PHONY: build release verify sign clean version dist check-floor serve-kit
 
 # Internal-only paths pruned from the public source bundle (make dist).
 #
@@ -114,7 +115,7 @@ _smoke:
 	@set -e; \
 	host_os=$$($(GO) env GOOS); host_arch=$$($(GO) env GOARCH); \
 	tarball=$(DIST)/stddoc-$$host_os-$$host_arch.tar.gz; \
-	if [ ! -f $$tarball ]; then echo "  (building release artifacts for smoke test…)"; $(MAKE) --no-print-directory release >/dev/null; fi; \
+	if [ ! -f $$tarball ] || [ $(MODULE_DIR)/stddoc -nt $$tarball ]; then echo "  (building release artifacts for smoke test…)"; $(MAKE) --no-print-directory release >/dev/null; fi; \
 	tmp=$$(mktemp -d); tar -xzf $$tarball -C $$tmp; \
 	bin=$$tmp/stddoc-$$host_os-$$host_arch/stddoc; \
 	out=$$(mktemp -d); \
@@ -125,6 +126,9 @@ _smoke:
 
 sign:
 	bash scripts/sign-macos.sh
+
+serve-kit:
+	bash scripts/serve-kit.sh --open
 
 clean:
 	rm -rf $(DIST)

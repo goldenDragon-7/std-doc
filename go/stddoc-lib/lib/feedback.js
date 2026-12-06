@@ -38,7 +38,16 @@
   window.__claudeFeedbackInit = true;
 
   // ---------------- Constants ----------------
-  const LS_KEY = "cf-state-v1";
+  // Scope localStorage per document so multiple mounts on the same host
+  // (e.g. :33333/d/<slug>/) or reused ports never bleed pending comments
+  // across documents.
+  const _docScope = (
+    window.__cfDocId ||
+    (document.documentElement && document.documentElement.getAttribute("data-cf-doc-id")) ||
+    ((window.location && window.location.pathname) || "/") +
+      (document.title ? "::" + document.title : "")
+  );
+  const LS_KEY = "cf-state-v1:" + _docScope;
   // Endpoints default to the standalone engine server, but a host page may
   // override them (e.g. when the doc is served under a larger app like the
   // Knowledge Library) by setting window.__cfHistoryUrl / window.__cfFeedbackUrl

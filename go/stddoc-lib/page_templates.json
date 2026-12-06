@@ -2,9 +2,19 @@
   "decision-board": {
     "binds": {
       "required": ["sections"],
-      "doc": "A one-page decision board: a KPI row, then numbered sections, each with colored good/bad/hold/q cards and an optional inline question the reader clicks. Data shape: {lede?, kpis:[{v,cls,l}], sections:[{n?, heading, tag?:{text,cls}, intro?, cards:[{class:good|bad|hold|q, lead, body}], question?:{id, prompt, options:[{value,label}]}}]}."
+      "doc": "A one-page decision board: optional doc-banner, lede callout, KPI stats row, optional radial-gauge and diagram, numbered sections with color-coded good/bad/hold/q cards and inline reader questions, plus optional tabs. Data shape: {banner?, lede?, kpis:[{v,cls,l}], gauges?, diagram?, sections:[{n?, heading, tag?:{text,cls}, intro?, cards:[{class:good|bad|hold|q, lead, paras}], question?:{id, prompt, options:[{value,label}]}}], tabs?}."
     },
     "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "hero"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
       {"when": {"truthy": "lede"}, "do": [
         {"block": "callout", "set": {"style": "gradient", "kind": "accent", "body": {"@": "lede"}}}
       ]},
@@ -15,6 +25,40 @@
             "label": {"@": "l"},
             "tone": {"map": "cls", "table": {"p": "purple", "go": "gold", "g": "green", "a": "amber", "c": "quiet"}, "default": "dim"}
           }}
+        }}
+      ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
         }}
       ]},
       {"foreach": "sections", "do": [
@@ -41,6 +85,19 @@
             }}
           }}
         ]}
+      ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "db-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "db-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
       ]}
     ]
   },
@@ -48,26 +105,92 @@
   "rfc-decision": {
     "binds": {
       "required": ["context", "options"],
-      "doc": "RFC proposal and decision page: context lede, optional metric strip, options bento grid, tradeoffs accordion, supporting evidence matrix, and sign-off ask control."
+      "doc": "RFC proposal and decision page: optional doc-banner, context lede, optional metric strip and diagram, options bento grid, optional decisionmatrix and pros/cons compare, tradeoffs accordion, supporting evidence matrix, optional tabs and citation-list sources, and sign-off ask control."
     },
     "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "memo"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
       {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "context"}}},
       {"when": {"truthy": "metrics"}, "do": [
         {"block": "metric-strip", "set": {"caption": "Proposal Metrics", "items": {"@": "metrics"}}}
       ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
       {"block": "bento-grid", "set": {"title": "Candidate Options", "cards": {"@": "options"}}},
+      {"when": {"truthy": "matrix"}, "do": [
+        {"block": "decisionmatrix", "set": {
+          "columns": {"@": "matrix.columns"},
+          "rows": {"@": "matrix.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "pros_cons"}, "do": [
+        {"block": "compare", "set": {
+          "left": {"@": "pros_cons.left"},
+          "right": {"@": "pros_cons.right"}
+        }}
+      ]},
       {"when": {"truthy": "tradeoffs"}, "do": [
         {"block": "accordion", "set": {"id": "rfc-tradeoffs", "title": "Tradeoffs & Risks", "items": {"@": "tradeoffs"}}}
       ]},
       {"when": {"truthy": "evidence"}, "do": [
         {"block": "evidence-matrix", "set": {"caption": "Supporting Evidence", "rows": {"@": "evidence"}}}
       ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "rfc-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "rfc-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "sources"}, "do": [
+        {"when": {"isdict": "sources"}, "do": [
+          {"block": "citation-list", "set": {
+            "title": {"@": "sources.title", "default": "References & Sign-Off"},
+            "items": {"@": "sources.items"},
+            "signoffs": {"@": "sources.signoffs"}
+          }}
+        ], "else": [
+          {"block": "citation-list", "set": {
+            "title": "References",
+            "items": {"@": "sources"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "decision"}, "do": [
         {"block": "ask", "set": {
           "id": {"@": "decision.id"},
           "prompt": {"@": "decision.prompt"},
           "control": {"@": "decision.control", "default": "radio"},
-          "choices": {"@": "decision.choices"}
+          "choices": {"@": "decision.choices"},
+          "placeholder": {"@": "decision.placeholder"},
+          "hint": {"@": "decision.hint"}
         }}
       ]}
     ]
@@ -76,14 +199,78 @@
   "architecture-review": {
     "binds": {
       "required": ["components"],
-      "doc": "Architecture review board: overview prose, health metric strip, architectural component cards, invariants accordion, verification evidence matrix, and architecture changelog."
+      "doc": "Architecture review board: optional doc-banner, overview prose, health metric strip, optional radial-gauge, diagram, pipeline, and layer-stack topology, architectural component cards, optional schema-grid and tabs, invariants accordion, verification evidence matrix, architecture changelog, and optional approval ask."
     },
     "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "hero"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
       {"when": {"truthy": "overview"}, "do": [
         {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "overview"}}}
       ]},
       {"when": {"truthy": "kpis"}, "do": [
         {"block": "metric-strip", "set": {"caption": "Architecture Health", "items": {"@": "kpis"}}}
+      ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
+      {"when": {"truthy": "pipeline"}, "do": [
+        {"when": {"isdict": "pipeline"}, "do": [
+          {"block": "pipeline", "set": {"stages": {"@": "pipeline.stages"}}}
+        ], "else": [
+          {"block": "pipeline", "set": {"stages": {"@": "pipeline"}}}
+        ]}
+      ]},
+      {"when": {"truthy": "topology"}, "do": [
+        {"when": {"isdict": "topology"}, "do": [
+          {"block": "layer-stack", "set": {
+            "title": {"@": "topology.title", "default": "System Topology"},
+            "tiers": {"@": "topology.tiers"}
+          }}
+        ], "else": [
+          {"block": "layer-stack", "set": {
+            "title": "System Topology",
+            "tiers": {"@": "topology"}
+          }}
+        ]}
       ]},
       {"foreach": "components", "do": [
         {"block": "arch-card", "set": {
@@ -97,6 +284,26 @@
           "tone": {"@": "tone"}
         }}
       ]},
+      {"when": {"truthy": "schemas"}, "do": [
+        {"when": {"isdict": "schemas"}, "do": [
+          {"block": "schema-grid", "set": {"boxes": {"@": "schemas.boxes"}}}
+        ], "else": [
+          {"block": "schema-grid", "set": {"boxes": {"@": "schemas"}}}
+        ]}
+      ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "arch-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "arch-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "invariants"}, "do": [
         {"block": "accordion", "set": {"id": "arch-invariants", "title": "Invariants & Boundaries", "items": {"@": "invariants"}}}
       ]},
@@ -105,6 +312,16 @@
       ]},
       {"when": {"truthy": "history"}, "do": [
         {"block": "changelog", "set": {"title": "Architecture History", "releases": {"@": "history"}}}
+      ]},
+      {"when": {"truthy": "approval"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "approval.id"},
+          "prompt": {"@": "approval.prompt"},
+          "control": {"@": "approval.control", "default": "radio"},
+          "choices": {"@": "approval.choices"},
+          "placeholder": {"@": "approval.placeholder"},
+          "hint": {"@": "approval.hint"}
+        }}
       ]}
     ]
   },
@@ -112,7 +329,7 @@
   "runbook": {
     "binds": {
       "required": ["steps"],
-      "doc": "Operational runbook: optional severity gate callout, summary prose, operational threshold metrics, step-by-step exclusive accordion, optional config diff, and operator sign-off."
+      "doc": "Operational runbook: optional severity gate callout, summary prose, operational threshold metrics, optional diagram, step-by-step exclusive accordion, optional audit-checklist, optional config diff and tabs, and operator sign-off."
     },
     "assemble": [
       {"when": {"truthy": "severity"}, "do": [
@@ -128,7 +345,39 @@
       {"when": {"truthy": "kpis"}, "do": [
         {"block": "metric-strip", "set": {"caption": "Operational Thresholds", "items": {"@": "kpis"}}}
       ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
       {"block": "accordion", "set": {"id": "runbook-steps", "title": "Execution Procedure", "items": {"@": "steps"}}},
+      {"when": {"truthy": "checklist"}, "do": [
+        {"when": {"isdict": "checklist"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "checklist.id", "default": "runbook-checklist"},
+            "title": {"@": "checklist.title", "default": "Verification Checklist"},
+            "interactive": {"@": "checklist.interactive", "default": true},
+            "groups": {"@": "checklist.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "runbook-checklist",
+            "title": "Verification Checklist",
+            "interactive": {"lit": true},
+            "groups": {"@": "checklist"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "config_diff"}, "do": [
         {"block": "diff-view", "set": {
           "title": {"@": "config_diff.title"},
@@ -137,12 +386,27 @@
           "rows": {"@": "config_diff.rows"}
         }}
       ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "runbook-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "runbook-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "signoff"}, "do": [
         {"block": "ask", "set": {
           "id": {"@": "signoff.id"},
           "prompt": {"@": "signoff.prompt"},
           "control": {"@": "signoff.control", "default": "radio"},
-          "choices": {"@": "signoff.choices"}
+          "choices": {"@": "signoff.choices"},
+          "placeholder": {"@": "signoff.placeholder"},
+          "hint": {"@": "signoff.hint"}
         }}
       ]}
     ]
@@ -151,7 +415,7 @@
   "status-report": {
     "binds": {
       "required": ["metrics", "highlights"],
-      "doc": "Engineering status report: peer presence strip, executive summary, KPI metric strip, bento highlights grid, recent changelog, and open question."
+      "doc": "Engineering status report: peer presence strip, executive summary, KPI metric strip, optional radial-gauge and bar-chart, bento highlights grid, optional statusboard scorecard and tabs, recent changelog, and open question."
     },
     "assemble": [
       {"when": {"truthy": "peers"}, "do": [
@@ -165,7 +429,60 @@
         {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
       ]},
       {"block": "metric-strip", "set": {"caption": "Key Metrics", "items": {"@": "metrics"}}},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "bars"}, "do": [
+        {"when": {"isdict": "bars"}, "do": [
+          {"block": "bar-chart", "set": {
+            "title": {"@": "bars.title"},
+            "subtitle": {"@": "bars.subtitle"},
+            "mode": {"@": "bars.mode", "default": "progress"},
+            "bars": {"@": "bars.bars"},
+            "table": {"@": "bars.table"}
+          }}
+        ], "else": [
+          {"block": "bar-chart", "set": {
+            "bars": {"@": "bars"}
+          }}
+        ]}
+      ]},
       {"block": "bento-grid", "set": {"title": "Highlights & Watchlist", "cards": {"@": "highlights"}}},
+      {"when": {"truthy": "scorecard"}, "do": [
+        {"block": "statusboard", "set": {
+          "columns": {"@": "scorecard.columns"},
+          "groups": {"@": "scorecard.groups"}
+        }}
+      ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "status-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "status-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "changes"}, "do": [
         {"block": "changelog", "set": {"title": "Shipped This Cycle", "releases": {"@": "changes"}}}
       ]},
@@ -174,7 +491,9 @@
           "id": {"@": "question.id"},
           "prompt": {"@": "question.prompt"},
           "control": {"@": "question.control", "default": "radio"},
-          "choices": {"@": "question.choices"}
+          "choices": {"@": "question.choices"},
+          "placeholder": {"@": "question.placeholder"},
+          "hint": {"@": "question.hint"}
         }}
       ]}
     ]
@@ -183,14 +502,74 @@
   "detective-findings": {
     "binds": {
       "required": ["findings"],
-      "doc": "Root-cause investigation dossier: executive summary, measured evidence matrix, root-cause findings accordion, code diff view, and optional native dialog deep-dive."
+      "doc": "Root-cause investigation dossier: executive summary, optional verdict-box, measured evidence matrix, optional diagram, bar-chart, and trace-log timeline, root-cause findings accordion, code diff view, and optional native dialog deep-dive."
     },
     "assemble": [
       {"when": {"truthy": "summary"}, "do": [
         {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
       ]},
+      {"when": {"truthy": "verdict"}, "do": [
+        {"when": {"isdict": "verdict"}, "do": [
+          {"block": "verdict-box", "set": {
+            "kind": {"@": "verdict.kind", "default": "accent"},
+            "label": {"@": "verdict.label"},
+            "verdict": {"@": "verdict.verdict"},
+            "text": {"@": "verdict.text"}
+          }}
+        ], "else": [
+          {"block": "verdict-box", "set": {
+            "kind": "accent",
+            "label": "ROOT CAUSE VERDICT",
+            "verdict": {"@": "verdict"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "evidence"}, "do": [
         {"block": "evidence-matrix", "set": {"caption": "Measured Evidence", "rows": {"@": "evidence"}}}
+      ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
+      {"when": {"truthy": "bars"}, "do": [
+        {"when": {"isdict": "bars"}, "do": [
+          {"block": "bar-chart", "set": {
+            "title": {"@": "bars.title"},
+            "subtitle": {"@": "bars.subtitle"},
+            "mode": {"@": "bars.mode", "default": "meter"},
+            "bars": {"@": "bars.bars"},
+            "table": {"@": "bars.table"}
+          }}
+        ], "else": [
+          {"block": "bar-chart", "set": {
+            "mode": "meter",
+            "bars": {"@": "bars"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "trace"}, "do": [
+        {"when": {"isdict": "trace"}, "do": [
+          {"block": "trace-log", "set": {
+            "title": {"@": "trace.title", "default": "Investigation Trace"},
+            "events": {"@": "trace.events"}
+          }}
+        ], "else": [
+          {"block": "trace-log", "set": {
+            "title": "Investigation Trace",
+            "events": {"@": "trace"}
+          }}
+        ]}
       ]},
       {"block": "accordion", "set": {"id": "detective-findings", "title": "Root-Cause Findings", "items": {"@": "findings"}}},
       {"when": {"truthy": "diff"}, "do": [
@@ -216,11 +595,24 @@
   "onboarding-tour": {
     "binds": {
       "required": ["stops"],
-      "doc": "Contributor onboarding tour: welcome prose, core architecture card, interactive popover glossary notes, exclusive guided stops accordion, and readiness check."
+      "doc": "Contributor onboarding tour: welcome prose, optional task-launcher quick tasks, core architecture card, optional diagram, interactive popover glossary notes, exclusive guided stops accordion, optional audit-checklist, and readiness check."
     },
     "assemble": [
       {"when": {"truthy": "welcome"}, "do": [
         {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "welcome"}}}
+      ]},
+      {"when": {"truthy": "quick_tasks"}, "do": [
+        {"when": {"isdict": "quick_tasks"}, "do": [
+          {"block": "task-launcher", "set": {
+            "title": {"@": "quick_tasks.title", "default": "First-Day Quick Tasks"},
+            "groups": {"@": "quick_tasks.groups"}
+          }}
+        ], "else": [
+          {"block": "task-launcher", "set": {
+            "title": "First-Day Quick Tasks",
+            "groups": {"@": "quick_tasks"}
+          }}
+        ]}
       ]},
       {"when": {"truthy": "system"}, "do": [
         {"block": "arch-card", "set": {
@@ -234,6 +626,21 @@
           "tone": {"@": "system.tone"}
         }}
       ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
       {"foreach": "glossary", "do": [
         {"block": "popover-note", "set": {
           "id": {"@": "id"},
@@ -245,12 +652,31 @@
         }}
       ]},
       {"block": "accordion", "set": {"id": "onboarding-stops", "title": "Guided Tour Stops", "items": {"@": "stops"}}},
+      {"when": {"truthy": "checklist"}, "do": [
+        {"when": {"isdict": "checklist"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "checklist.id", "default": "onboarding-checklist"},
+            "title": {"@": "checklist.title", "default": "Onboarding Readiness Checklist"},
+            "interactive": {"@": "checklist.interactive", "default": true},
+            "groups": {"@": "checklist.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "onboarding-checklist",
+            "title": "Onboarding Readiness Checklist",
+            "interactive": {"lit": true},
+            "groups": {"@": "checklist"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "readiness"}, "do": [
         {"block": "ask", "set": {
           "id": {"@": "readiness.id"},
           "prompt": {"@": "readiness.prompt"},
           "control": {"@": "readiness.control", "default": "radio"},
-          "choices": {"@": "readiness.choices"}
+          "choices": {"@": "readiness.choices"},
+          "placeholder": {"@": "readiness.placeholder"},
+          "hint": {"@": "readiness.hint"}
         }}
       ]}
     ]
@@ -259,7 +685,7 @@
   "release-dossier": {
     "binds": {
       "required": ["version", "evidence"],
-      "doc": "Release certification dossier: version header, reviewer presence bar, release readiness metrics, gate evidence matrix, changelog, diff summary, and ship/hold decision."
+      "doc": "Release certification dossier: version header, reviewer presence bar, release readiness metrics, optional radial-gauge and diagram, gate evidence matrix, optional audit-checklist, changelog, diff summary, optional tabs, and ship/hold decision."
     },
     "assemble": [
       {"block": "pattern-header", "set": {
@@ -277,7 +703,58 @@
       {"when": {"truthy": "metrics"}, "do": [
         {"block": "metric-strip", "set": {"caption": "Release Metrics", "items": {"@": "metrics"}}}
       ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
       {"block": "evidence-matrix", "set": {"caption": "Gate Certification", "rows": {"@": "evidence"}}},
+      {"when": {"truthy": "checklist"}, "do": [
+        {"when": {"isdict": "checklist"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "checklist.id", "default": "release-checklist"},
+            "title": {"@": "checklist.title", "default": "Release Gate Checklist"},
+            "interactive": {"@": "checklist.interactive", "default": true},
+            "groups": {"@": "checklist.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "release-checklist",
+            "title": "Release Gate Checklist",
+            "interactive": {"lit": true},
+            "groups": {"@": "checklist"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "changelog"}, "do": [
         {"block": "changelog", "set": {"title": "Release Changelog", "releases": {"@": "changelog"}}}
       ]},
@@ -289,12 +766,1152 @@
           "rows": {"@": "diff.rows"}
         }}
       ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "release-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "release-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
       {"when": {"truthy": "approval"}, "do": [
         {"block": "ask", "set": {
           "id": {"@": "approval.id"},
           "prompt": {"@": "approval.prompt"},
           "control": {"@": "approval.control", "default": "radio"},
-          "choices": {"@": "approval.choices"}
+          "choices": {"@": "approval.choices"},
+          "placeholder": {"@": "approval.placeholder"},
+          "hint": {"@": "approval.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "executive-brief": {
+    "binds": {
+      "required": ["verdict", "takeaways"],
+      "doc": "Executive decision brief: optional doc-banner, headline verdict-box (uses palette kind, default green), takeaways bento-grid, optional metric-strip KPIs, radial-gauge, diagram, bar-chart, stacked-bar, tabs, timeline-infographic roadmap, risks accordion, citation-list sources, and approval ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "hero"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
+      {"when": {"isdict": "verdict"}, "do": [
+        {"block": "verdict-box", "set": {
+          "kind": {"@": "verdict.kind", "default": "green"},
+          "label": {"@": "verdict.label"},
+          "verdict": {"@": "verdict.verdict"},
+          "text": {"@": "verdict.text"}
+        }}
+      ], "else": [
+        {"block": "verdict-box", "set": {
+          "kind": "green",
+          "label": "EXECUTIVE VERDICT",
+          "verdict": {"@": "verdict"}
+        }}
+      ]},
+      {"when": {"isdict": "takeaways"}, "do": [
+        {"block": "bento-grid", "set": {
+          "title": {"@": "takeaways.title", "default": "Key Takeaways"},
+          "cards": {"@": "takeaways.cards"}
+        }}
+      ], "else": [
+        {"block": "bento-grid", "set": {
+          "title": {"@": "takeaways_title", "default": "Key Takeaways"},
+          "cards": {"@": "takeaways"}
+        }}
+      ]},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"when": {"isdict": "kpis"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "kpis.caption", "default": "Key Performance Indicators"},
+            "items": {"@": "kpis.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "Key Performance Indicators",
+            "items": {"@": "kpis"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "diagram.dtype"},
+          "engine": {"@": "diagram.engine"},
+          "label": {"@": "diagram.label"},
+          "theme": {"@": "diagram.theme"},
+          "d2": {"@": "diagram.d2"},
+          "mermaid": {"@": "diagram.mermaid"},
+          "flint": {"@": "diagram.flint"},
+          "svg": {"@": "diagram.svg"},
+          "chart": {"@": "diagram.chart"},
+          "spec": {"@": "diagram.spec"},
+          "source": {"@": "diagram.source"}
+        }}
+      ]},
+      {"when": {"truthy": "bars"}, "do": [
+        {"when": {"isdict": "bars"}, "do": [
+          {"block": "bar-chart", "set": {
+            "title": {"@": "bars.title"},
+            "subtitle": {"@": "bars.subtitle"},
+            "mode": {"@": "bars.mode", "default": "progress"},
+            "bars": {"@": "bars.bars"},
+            "table": {"@": "bars.table"}
+          }}
+        ], "else": [
+          {"block": "bar-chart", "set": {
+            "bars": {"@": "bars"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "stacked"}, "do": [
+        {"when": {"isdict": "stacked"}, "do": [
+          {"block": "stacked-bar", "set": {
+            "title": {"@": "stacked.title"},
+            "subtitle": {"@": "stacked.subtitle"},
+            "segments": {"@": "stacked.segments"}
+          }}
+        ], "else": [
+          {"block": "stacked-bar", "set": {
+            "segments": {"@": "stacked"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "exec-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "exec-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "roadmap"}, "do": [
+        {"when": {"isdict": "roadmap"}, "do": [
+          {"block": "timeline-infographic", "set": {"steps": {"@": "roadmap.steps"}}}
+        ], "else": [
+          {"block": "timeline-infographic", "set": {"steps": {"@": "roadmap"}}}
+        ]}
+      ]},
+      {"when": {"truthy": "risks"}, "do": [
+        {"when": {"isdict": "risks"}, "do": [
+          {"block": "accordion", "set": {
+            "id": {"@": "risks.id", "default": "exec-risks"},
+            "title": {"@": "risks.title", "default": "Risks & Mitigations"},
+            "exclusive": {"@": "risks.exclusive"},
+            "items": {"@": "risks.items"}
+          }}
+        ], "else": [
+          {"block": "accordion", "set": {
+            "id": "exec-risks",
+            "title": "Risks & Mitigations",
+            "items": {"@": "risks"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "sources"}, "do": [
+        {"when": {"isdict": "sources"}, "do": [
+          {"block": "citation-list", "set": {
+            "title": {"@": "sources.title", "default": "Sources & Sign-Off"},
+            "items": {"@": "sources.items"},
+            "signoffs": {"@": "sources.signoffs"}
+          }}
+        ], "else": [
+          {"block": "citation-list", "set": {
+            "title": "Sources",
+            "items": {"@": "sources"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "approval"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "approval.id"},
+          "prompt": {"@": "approval.prompt"},
+          "control": {"@": "approval.control", "default": "radio"},
+          "choices": {"@": "approval.choices"},
+          "placeholder": {"@": "approval.placeholder"},
+          "hint": {"@": "approval.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "user-guide": {
+    "binds": {
+      "required": ["chapters"],
+      "doc": "Interactive product or platform user guide: optional hero doc-banner, scroll-progress jump_nav, task-launcher quick_tasks, concepts bento-grid, overview_diagram, structured chapters[] (pattern-header, optional prose, diagram, howto, figure-frame, callout, audit-checklist), optional troubleshooting accordion, and feedback ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "hero"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
+      {"when": {"truthy": "jump_nav"}, "do": [
+        {"when": {"isdict": "jump_nav"}, "do": [
+          {"block": "scroll-progress", "set": {
+            "label": {"@": "jump_nav.label", "default": "Guide Chapters"},
+            "links": {"@": "jump_nav.links"}
+          }}
+        ], "else": [
+          {"block": "scroll-progress", "set": {
+            "label": "Guide Chapters",
+            "links": {"@": "jump_nav"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "quick_tasks"}, "do": [
+        {"when": {"isdict": "quick_tasks"}, "do": [
+          {"block": "task-launcher", "set": {
+            "title": {"@": "quick_tasks.title", "default": "How Do I…?"},
+            "groups": {"@": "quick_tasks.groups"}
+          }}
+        ], "else": [
+          {"block": "task-launcher", "set": {
+            "title": "How Do I…?",
+            "groups": {"@": "quick_tasks"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "concepts"}, "do": [
+        {"when": {"isdict": "concepts"}, "do": [
+          {"block": "bento-grid", "set": {
+            "title": {"@": "concepts.title", "default": "Core Concepts"},
+            "cards": {"@": "concepts.cards"}
+          }}
+        ], "else": [
+          {"block": "bento-grid", "set": {
+            "title": "Core Concepts",
+            "cards": {"@": "concepts"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "overview_diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "overview_diagram.dtype"},
+          "engine": {"@": "overview_diagram.engine"},
+          "label": {"@": "overview_diagram.label"},
+          "theme": {"@": "overview_diagram.theme"},
+          "d2": {"@": "overview_diagram.d2"},
+          "mermaid": {"@": "overview_diagram.mermaid"},
+          "flint": {"@": "overview_diagram.flint"},
+          "svg": {"@": "overview_diagram.svg"},
+          "chart": {"@": "overview_diagram.chart"},
+          "spec": {"@": "overview_diagram.spec"},
+          "source": {"@": "overview_diagram.source"}
+        }}
+      ]},
+      {"foreach": "chapters", "do": [
+        {"block": "pattern-header", "set": {
+          "era": {"@": "era"},
+          "title": {"@": "title"},
+          "desc": {"@": "desc"}
+        }},
+        {"when": {"truthy": "prose"}, "do": [
+          {"block": "prose", "set": {"text": {"@": "prose"}}}
+        ]},
+        {"when": {"truthy": "diagram"}, "do": [
+          {"block": "diagram", "set": {
+            "dtype": {"@": "diagram.dtype"},
+            "engine": {"@": "diagram.engine"},
+            "label": {"@": "diagram.label"},
+            "theme": {"@": "diagram.theme"},
+            "d2": {"@": "diagram.d2"},
+            "mermaid": {"@": "diagram.mermaid"},
+            "flint": {"@": "diagram.flint"},
+            "svg": {"@": "diagram.svg"},
+            "chart": {"@": "diagram.chart"},
+            "spec": {"@": "diagram.spec"},
+            "source": {"@": "diagram.source"}
+          }}
+        ]},
+        {"when": {"truthy": "howto"}, "do": [
+          {"block": "howto", "set": {
+            "label": {"@": "howto.label"},
+            "title": {"@": "howto.title"},
+            "intro": {"@": "howto.intro"},
+            "code_block": {"@": "howto.code_block"},
+            "steps": {"@": "howto.steps"}
+          }}
+        ]},
+        {"when": {"truthy": "figure"}, "do": [
+          {"block": "figure-frame", "set": {
+            "id": {"@": "figure.id"},
+            "badge": {"@": "figure.badge"},
+            "caption": {"@": "figure.caption"},
+            "alt": {"@": "figure.alt"},
+            "zoomable": {"@": "figure.zoomable"},
+            "svg": {"@": "figure.svg"},
+            "ascii": {"@": "figure.ascii"},
+            "src": {"@": "figure.src"},
+            "content": {"@": "figure.content"}
+          }}
+        ]},
+        {"when": {"truthy": "callout"}, "do": [
+          {"block": "callout", "set": {
+            "variant": {"@": "callout.variant"},
+            "kind": {"@": "callout.kind", "default": "accent"},
+            "style": {"@": "callout.style"},
+            "pin": {"@": "callout.pin"},
+            "lead": {"@": "callout.lead"},
+            "loud": {"@": "callout.loud"},
+            "body": {"@": "callout.body"},
+            "hint": {"@": "callout.hint"}
+          }}
+        ]},
+        {"when": {"truthy": "checklist"}, "do": [
+          {"when": {"isdict": "checklist"}, "do": [
+            {"block": "audit-checklist", "set": {
+              "id": {"@": "checklist.id"},
+              "title": {"@": "checklist.title"},
+              "interactive": {"@": "checklist.interactive", "default": true},
+              "groups": {"@": "checklist.groups"}
+            }}
+          ], "else": [
+            {"block": "audit-checklist", "set": {
+              "interactive": {"lit": true},
+              "groups": {"@": "checklist"}
+            }}
+          ]}
+        ]}
+      ]},
+      {"when": {"truthy": "troubleshooting"}, "do": [
+        {"when": {"isdict": "troubleshooting"}, "do": [
+          {"block": "accordion", "set": {
+            "id": {"@": "troubleshooting.id", "default": "guide-troubleshooting"},
+            "title": {"@": "troubleshooting.title", "default": "Troubleshooting"},
+            "exclusive": {"@": "troubleshooting.exclusive"},
+            "items": {"@": "troubleshooting.items"}
+          }}
+        ], "else": [
+          {"block": "accordion", "set": {
+            "id": "guide-troubleshooting",
+            "title": "Troubleshooting",
+            "items": {"@": "troubleshooting"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "feedback"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "feedback.id"},
+          "prompt": {"@": "feedback.prompt"},
+          "control": {"@": "feedback.control", "default": "radio"},
+          "choices": {"@": "feedback.choices"},
+          "placeholder": {"@": "feedback.placeholder"},
+          "hint": {"@": "feedback.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "product-prd": {
+    "binds": {
+      "required": ["scope", "requirement_groups"],
+      "doc": "Product requirements document: optional memo doc-banner, scope prose lede, optional success KPIs metric-strip, critical_notice gate callout, flow_diagram, requirement_groups[] (pattern-header, optional callout, evidence-matrix evidence_rows, table), optional acceptance audit-checklist, citation-list sources, and approval ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "banner"}, "do": [
+        {"block": "doc-banner", "set": {
+          "variant": {"@": "banner.variant", "default": "memo"},
+          "eyebrow": {"@": "banner.eyebrow"},
+          "title": {"@": "banner.title"},
+          "subtitle": {"@": "banner.subtitle"},
+          "pills": {"@": "banner.pills"},
+          "meta": {"@": "banner.meta"}
+        }}
+      ]},
+      {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "scope"}}},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"when": {"isdict": "kpis"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "kpis.caption", "default": "Success Metrics"},
+            "items": {"@": "kpis.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "Success Metrics",
+            "items": {"@": "kpis"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "critical_notice"}, "do": [
+        {"block": "callout", "set": {
+          "variant": "gate",
+          "pin": {"@": "critical_notice.pin"},
+          "lead": {"@": "critical_notice.lead"},
+          "body": {"@": "critical_notice.body"},
+          "hint": {"@": "critical_notice.hint"}
+        }}
+      ]},
+      {"when": {"truthy": "flow_diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "flow_diagram.dtype"},
+          "engine": {"@": "flow_diagram.engine"},
+          "label": {"@": "flow_diagram.label"},
+          "theme": {"@": "flow_diagram.theme"},
+          "d2": {"@": "flow_diagram.d2"},
+          "mermaid": {"@": "flow_diagram.mermaid"},
+          "flint": {"@": "flow_diagram.flint"},
+          "svg": {"@": "flow_diagram.svg"},
+          "chart": {"@": "flow_diagram.chart"},
+          "spec": {"@": "flow_diagram.spec"},
+          "source": {"@": "flow_diagram.source"}
+        }}
+      ]},
+      {"foreach": "requirement_groups", "do": [
+        {"block": "pattern-header", "set": {
+          "era": {"@": "era"},
+          "title": {"@": "title"},
+          "desc": {"@": "desc"}
+        }},
+        {"when": {"truthy": "callout"}, "do": [
+          {"block": "callout", "set": {
+            "variant": {"@": "callout.variant"},
+            "kind": {"@": "callout.kind", "default": "accent"},
+            "style": {"@": "callout.style"},
+            "pin": {"@": "callout.pin"},
+            "lead": {"@": "callout.lead"},
+            "loud": {"@": "callout.loud"},
+            "body": {"@": "callout.body"},
+            "hint": {"@": "callout.hint"}
+          }}
+        ]},
+        {"when": {"truthy": "evidence_rows"}, "do": [
+          {"when": {"isdict": "evidence_rows"}, "do": [
+            {"block": "evidence-matrix", "set": {
+              "caption": {"@": "evidence_rows.caption", "default": "Requirement Verification"},
+              "rows": {"@": "evidence_rows.rows"}
+            }}
+          ], "else": [
+            {"block": "evidence-matrix", "set": {
+              "caption": "Requirement Verification",
+              "rows": {"@": "evidence_rows"}
+            }}
+          ]}
+        ]},
+        {"when": {"truthy": "table"}, "do": [
+          {"block": "table", "set": {
+            "columns": {"@": "table.columns"},
+            "groups": {"@": "table.groups"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "acceptance"}, "do": [
+        {"when": {"isdict": "acceptance"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "acceptance.id", "default": "prd-acceptance"},
+            "title": {"@": "acceptance.title", "default": "Acceptance Criteria"},
+            "interactive": {"@": "acceptance.interactive", "default": true},
+            "groups": {"@": "acceptance.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "prd-acceptance",
+            "title": "Acceptance Criteria",
+            "interactive": {"lit": true},
+            "groups": {"@": "acceptance"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "sources"}, "do": [
+        {"when": {"isdict": "sources"}, "do": [
+          {"block": "citation-list", "set": {
+            "title": {"@": "sources.title", "default": "References & Sign-Off"},
+            "items": {"@": "sources.items"},
+            "signoffs": {"@": "sources.signoffs"}
+          }}
+        ], "else": [
+          {"block": "citation-list", "set": {
+            "title": "References",
+            "items": {"@": "sources"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "approval"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "approval.id"},
+          "prompt": {"@": "approval.prompt"},
+          "control": {"@": "approval.control", "default": "radio"},
+          "choices": {"@": "approval.choices"},
+          "placeholder": {"@": "approval.placeholder"},
+          "hint": {"@": "approval.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "comparison-matrix": {
+    "binds": {
+      "required": ["matrix"],
+      "doc": "Structured side-by-side option comparison: optional summary lede and KPIs, required decisionmatrix ({columns, rows:[{label, cells:[{text, verdict}]}]}), optional legend, heat-matrix, pros/cons compare, options bento-grid, decision_flow diagram, verdict-box, citation-list sources, and decision ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "summary"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
+      ]},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"when": {"isdict": "kpis"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "kpis.caption", "default": "Comparison Highlights"},
+            "items": {"@": "kpis.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "Comparison Highlights",
+            "items": {"@": "kpis"}
+          }}
+        ]}
+      ]},
+      {"block": "decisionmatrix", "set": {
+        "columns": {"@": "matrix.columns"},
+        "rows": {"@": "matrix.rows"}
+      }},
+      {"when": {"truthy": "legend"}, "do": [
+        {"when": {"isdict": "legend"}, "do": [
+          {"block": "legend", "set": {"items": {"@": "legend.items"}}}
+        ], "else": [
+          {"block": "legend", "set": {"items": {"@": "legend"}}}
+        ]}
+      ]},
+      {"when": {"truthy": "heat"}, "do": [
+        {"block": "heat-matrix", "set": {
+          "caption": {"@": "heat.caption"},
+          "legend": {"@": "heat.legend"},
+          "columns": {"@": "heat.columns"},
+          "rows": {"@": "heat.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "pros_cons"}, "do": [
+        {"block": "compare", "set": {
+          "left": {"@": "pros_cons.left"},
+          "right": {"@": "pros_cons.right"}
+        }}
+      ]},
+      {"when": {"truthy": "options"}, "do": [
+        {"when": {"isdict": "options"}, "do": [
+          {"block": "bento-grid", "set": {
+            "title": {"@": "options.title", "default": "Evaluated Options"},
+            "cards": {"@": "options.cards"}
+          }}
+        ], "else": [
+          {"block": "bento-grid", "set": {
+            "title": "Evaluated Options",
+            "cards": {"@": "options"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "decision_flow"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "decision_flow.dtype"},
+          "engine": {"@": "decision_flow.engine"},
+          "label": {"@": "decision_flow.label"},
+          "theme": {"@": "decision_flow.theme"},
+          "d2": {"@": "decision_flow.d2"},
+          "mermaid": {"@": "decision_flow.mermaid"},
+          "flint": {"@": "decision_flow.flint"},
+          "svg": {"@": "decision_flow.svg"},
+          "chart": {"@": "decision_flow.chart"},
+          "spec": {"@": "decision_flow.spec"},
+          "source": {"@": "decision_flow.source"}
+        }}
+      ]},
+      {"when": {"truthy": "verdict"}, "do": [
+        {"when": {"isdict": "verdict"}, "do": [
+          {"block": "verdict-box", "set": {
+            "kind": {"@": "verdict.kind", "default": "green"},
+            "label": {"@": "verdict.label"},
+            "verdict": {"@": "verdict.verdict"},
+            "text": {"@": "verdict.text"}
+          }}
+        ], "else": [
+          {"block": "verdict-box", "set": {
+            "kind": "green",
+            "label": "RECOMMENDED SELECTION",
+            "verdict": {"@": "verdict"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "sources"}, "do": [
+        {"when": {"isdict": "sources"}, "do": [
+          {"block": "citation-list", "set": {
+            "title": {"@": "sources.title", "default": "Evidence & Sources"},
+            "items": {"@": "sources.items"},
+            "signoffs": {"@": "sources.signoffs"}
+          }}
+        ], "else": [
+          {"block": "citation-list", "set": {
+            "title": "Evidence & Sources",
+            "items": {"@": "sources"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "decision"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "decision.id"},
+          "prompt": {"@": "decision.prompt"},
+          "control": {"@": "decision.control", "default": "radio"},
+          "choices": {"@": "decision.choices"},
+          "placeholder": {"@": "decision.placeholder"},
+          "hint": {"@": "decision.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "data-explorer": {
+    "binds": {
+      "required": ["catalog"],
+      "doc": "Interactive faceted dataset explorer: optional summary lede, dataset KPIs metric-strip, disclosure callout, tabs, required filter-table catalog ({id?, caption?, placeholder?, facets?, columns, rows}), optional audit-checklist buckets, recommendations bento-grid, and decision ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "summary"}, "do": [
+        {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "summary"}}}
+      ]},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"when": {"isdict": "kpis"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "kpis.caption", "default": "Dataset Overview"},
+            "items": {"@": "kpis.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "Dataset Overview",
+            "items": {"@": "kpis"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "disclosure"}, "do": [
+        {"block": "callout", "set": {
+          "variant": {"@": "disclosure.variant"},
+          "kind": {"@": "disclosure.kind", "default": "gold"},
+          "style": {"@": "disclosure.style"},
+          "pin": {"@": "disclosure.pin"},
+          "lead": {"@": "disclosure.lead"},
+          "loud": {"@": "disclosure.loud"},
+          "body": {"@": "disclosure.body"},
+          "hint": {"@": "disclosure.hint"}
+        }}
+      ]},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "explorer-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "explorer-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
+      {"block": "filter-table", "set": {
+        "id": {"@": "catalog.id", "default": "catalog"},
+        "caption": {"@": "catalog.caption"},
+        "placeholder": {"@": "catalog.placeholder", "default": "Filter records…"},
+        "facets": {"@": "catalog.facets"},
+        "columns": {"@": "catalog.columns"},
+        "rows": {"@": "catalog.rows"}
+      }},
+      {"when": {"truthy": "buckets"}, "do": [
+        {"when": {"isdict": "buckets"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "buckets.id", "default": "explorer-buckets"},
+            "title": {"@": "buckets.title", "default": "Classification Buckets"},
+            "interactive": {"@": "buckets.interactive", "default": true},
+            "groups": {"@": "buckets.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "explorer-buckets",
+            "title": "Classification Buckets",
+            "interactive": {"lit": true},
+            "groups": {"@": "buckets"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "recommendations"}, "do": [
+        {"when": {"isdict": "recommendations"}, "do": [
+          {"block": "bento-grid", "set": {
+            "title": {"@": "recommendations.title", "default": "Recommended Actions"},
+            "cards": {"@": "recommendations.cards"}
+          }}
+        ], "else": [
+          {"block": "bento-grid", "set": {
+            "title": "Recommended Actions",
+            "cards": {"@": "recommendations"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "decision"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "decision.id"},
+          "prompt": {"@": "decision.prompt"},
+          "control": {"@": "decision.control", "default": "radio"},
+          "choices": {"@": "decision.choices"},
+          "placeholder": {"@": "decision.placeholder"},
+          "hint": {"@": "decision.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "audit-scorecard": {
+    "binds": {
+      "required": ["headline_metrics", "scorecard"],
+      "doc": "Compliance or quality audit scorecard: optional verdict-box, required headline_metrics metric-strip, optional reconciliation callout, radial-gauge, bar-chart, required rubric scorecard ({caption?, bands, rows, summary?}), optional tabs, filter-table audit_log, audit-checklist, and decision ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "verdict"}, "do": [
+        {"when": {"isdict": "verdict"}, "do": [
+          {"block": "verdict-box", "set": {
+            "kind": {"@": "verdict.kind", "default": "green"},
+            "label": {"@": "verdict.label"},
+            "verdict": {"@": "verdict.verdict"},
+            "text": {"@": "verdict.text"}
+          }}
+        ], "else": [
+          {"block": "verdict-box", "set": {
+            "kind": "green",
+            "label": "AUDIT VERDICT",
+            "verdict": {"@": "verdict"}
+          }}
+        ]}
+      ]},
+      {"when": {"isdict": "headline_metrics"}, "do": [
+        {"block": "metric-strip", "set": {
+          "caption": {"@": "headline_metrics.caption", "default": "Audit Headline Metrics"},
+          "items": {"@": "headline_metrics.items"}
+        }}
+      ], "else": [
+        {"block": "metric-strip", "set": {
+          "caption": "Audit Headline Metrics",
+          "items": {"@": "headline_metrics"}
+        }}
+      ]},
+      {"when": {"truthy": "reconciliation"}, "do": [
+        {"block": "callout", "set": {
+          "variant": {"@": "reconciliation.variant"},
+          "kind": {"@": "reconciliation.kind", "default": "accent"},
+          "style": {"@": "reconciliation.style"},
+          "pin": {"@": "reconciliation.pin"},
+          "lead": {"@": "reconciliation.lead"},
+          "loud": {"@": "reconciliation.loud"},
+          "body": {"@": "reconciliation.body"},
+          "hint": {"@": "reconciliation.hint"}
+        }}
+      ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "bars"}, "do": [
+        {"when": {"isdict": "bars"}, "do": [
+          {"block": "bar-chart", "set": {
+            "title": {"@": "bars.title"},
+            "subtitle": {"@": "bars.subtitle"},
+            "mode": {"@": "bars.mode", "default": "progress"},
+            "bars": {"@": "bars.bars"},
+            "table": {"@": "bars.table"}
+          }}
+        ], "else": [
+          {"block": "bar-chart", "set": {
+            "bars": {"@": "bars"}
+          }}
+        ]}
+      ]},
+      {"block": "scorecard", "set": {
+        "caption": {"@": "scorecard.caption"},
+        "bands": {"@": "scorecard.bands"},
+        "rows": {"@": "scorecard.rows"},
+        "summary": {"@": "scorecard.summary"}
+      }},
+      {"when": {"truthy": "tabs"}, "do": [
+        {"when": {"isdict": "tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "tabs.id", "default": "audit-tabs"},
+            "tabs": {"@": "tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "audit-tabs",
+            "tabs": {"@": "tabs"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "audit_log"}, "do": [
+        {"block": "filter-table", "set": {
+          "id": {"@": "audit_log.id", "default": "audit-log"},
+          "caption": {"@": "audit_log.caption", "default": "Audit Evidence Log"},
+          "placeholder": {"@": "audit_log.placeholder", "default": "Filter audit findings…"},
+          "facets": {"@": "audit_log.facets"},
+          "columns": {"@": "audit_log.columns"},
+          "rows": {"@": "audit_log.rows"}
+        }}
+      ]},
+      {"when": {"truthy": "checklist"}, "do": [
+        {"when": {"isdict": "checklist"}, "do": [
+          {"block": "audit-checklist", "set": {
+            "id": {"@": "checklist.id", "default": "audit-controls"},
+            "title": {"@": "checklist.title", "default": "Control Verification"},
+            "interactive": {"@": "checklist.interactive", "default": true},
+            "groups": {"@": "checklist.groups"}
+          }}
+        ], "else": [
+          {"block": "audit-checklist", "set": {
+            "id": "audit-controls",
+            "title": "Control Verification",
+            "interactive": {"lit": true},
+            "groups": {"@": "checklist"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "decision"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "decision.id"},
+          "prompt": {"@": "decision.prompt"},
+          "control": {"@": "decision.control", "default": "radio"},
+          "choices": {"@": "decision.choices"},
+          "placeholder": {"@": "decision.placeholder"},
+          "hint": {"@": "decision.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "experiment-ablation": {
+    "binds": {
+      "required": ["hypothesis", "variants"],
+      "doc": "Controlled experiment and ablation report: optional badges, required hypothesis prose lede, optional controls metric-strip, population_split stacked-bar, funnel_diagram, radial-gauge, metric_bars bar-chart, formula-card, required variants table ({columns, groups:[{name?, rows}]}), optional caveat callout, and promotion ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "badges"}, "do": [
+        {"when": {"truthy": "badges.badges"}, "do": [
+          {"block": "badges", "set": {
+            "badges": {"@": "badges.badges"},
+            "status": {"@": "badges.status"}
+          }}
+        ], "else": [
+          {"block": "badges", "set": {
+            "badges": {"@": "badges"},
+            "status": {"@": "status"}
+          }}
+        ]}
+      ]},
+      {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "hypothesis"}}},
+      {"when": {"truthy": "controls"}, "do": [
+        {"when": {"isdict": "controls"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "controls.caption", "default": "Experimental Controls"},
+            "items": {"@": "controls.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "Experimental Controls",
+            "items": {"@": "controls"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "population_split"}, "do": [
+        {"when": {"isdict": "population_split"}, "do": [
+          {"block": "stacked-bar", "set": {
+            "title": {"@": "population_split.title"},
+            "subtitle": {"@": "population_split.subtitle"},
+            "segments": {"@": "population_split.segments"}
+          }}
+        ], "else": [
+          {"block": "stacked-bar", "set": {
+            "segments": {"@": "population_split"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "funnel_diagram"}, "do": [
+        {"block": "diagram", "set": {
+          "dtype": {"@": "funnel_diagram.dtype"},
+          "engine": {"@": "funnel_diagram.engine"},
+          "label": {"@": "funnel_diagram.label"},
+          "theme": {"@": "funnel_diagram.theme"},
+          "d2": {"@": "funnel_diagram.d2"},
+          "mermaid": {"@": "funnel_diagram.mermaid"},
+          "flint": {"@": "funnel_diagram.flint"},
+          "svg": {"@": "funnel_diagram.svg"},
+          "chart": {"@": "funnel_diagram.chart"},
+          "spec": {"@": "funnel_diagram.spec"},
+          "source": {"@": "funnel_diagram.source"}
+        }}
+      ]},
+      {"when": {"truthy": "gauges"}, "do": [
+        {"when": {"isdict": "gauges"}, "do": [
+          {"block": "radial-gauge", "set": {
+            "title": {"@": "gauges.title"},
+            "subtitle": {"@": "gauges.subtitle"},
+            "items": {"@": "gauges.items"},
+            "value": {"@": "gauges.value"},
+            "max": {"@": "gauges.max"},
+            "display": {"@": "gauges.display"},
+            "center_label": {"@": "gauges.center_label"},
+            "tone": {"@": "gauges.tone"},
+            "breakdown": {"@": "gauges.breakdown"}
+          }}
+        ], "else": [
+          {"block": "radial-gauge", "set": {
+            "items": {"@": "gauges"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "metric_bars"}, "do": [
+        {"when": {"isdict": "metric_bars"}, "do": [
+          {"block": "bar-chart", "set": {
+            "title": {"@": "metric_bars.title"},
+            "subtitle": {"@": "metric_bars.subtitle"},
+            "mode": {"@": "metric_bars.mode", "default": "meter"},
+            "bars": {"@": "metric_bars.bars"},
+            "table": {"@": "metric_bars.table"}
+          }}
+        ], "else": [
+          {"block": "bar-chart", "set": {
+            "mode": "meter",
+            "bars": {"@": "metric_bars"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "formula"}, "do": [
+        {"block": "formula-card", "set": {
+          "label": {"@": "formula.label"},
+          "result": {"@": "formula.result"},
+          "numerator": {"@": "formula.numerator"},
+          "denominator": {"@": "formula.denominator"},
+          "plain_numerator": {"@": "formula.plain_numerator"},
+          "plain_denominator": {"@": "formula.plain_denominator"},
+          "terms": {"@": "formula.terms"}
+        }}
+      ]},
+      {"block": "table", "set": {
+        "columns": {"@": "variants.columns"},
+        "groups": {"@": "variants.groups"}
+      }},
+      {"when": {"truthy": "caveat"}, "do": [
+        {"block": "callout", "set": {
+          "variant": {"@": "caveat.variant"},
+          "kind": {"@": "caveat.kind", "default": "gold"},
+          "style": {"@": "caveat.style"},
+          "pin": {"@": "caveat.pin"},
+          "lead": {"@": "caveat.lead"},
+          "loud": {"@": "caveat.loud"},
+          "body": {"@": "caveat.body"},
+          "hint": {"@": "caveat.hint"}
+        }}
+      ]},
+      {"when": {"truthy": "promotion"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "promotion.id"},
+          "prompt": {"@": "promotion.prompt"},
+          "control": {"@": "promotion.control", "default": "radio"},
+          "choices": {"@": "promotion.choices"},
+          "placeholder": {"@": "promotion.placeholder"},
+          "hint": {"@": "promotion.hint"}
+        }}
+      ]}
+    ]
+  },
+
+  "system-atlas": {
+    "binds": {
+      "required": ["overview", "topology"],
+      "doc": "Multi-subsystem architecture atlas: optional scroll-progress jump_nav, required overview prose lede, optional KPIs metric-strip, pipeline, required layer-stack topology, optional statusboard estate_matrix, diagrams[] (pattern-header, optional diagram, figure-frame, callout), schema-grid schemas, subsystems_tabs, popover-note glossary[], and decision ask."
+    },
+    "assemble": [
+      {"when": {"truthy": "jump_nav"}, "do": [
+        {"when": {"isdict": "jump_nav"}, "do": [
+          {"block": "scroll-progress", "set": {
+            "label": {"@": "jump_nav.label", "default": "Atlas Sections"},
+            "links": {"@": "jump_nav.links"}
+          }}
+        ], "else": [
+          {"block": "scroll-progress", "set": {
+            "label": "Atlas Sections",
+            "links": {"@": "jump_nav"}
+          }}
+        ]}
+      ]},
+      {"block": "prose", "set": {"lede": {"lit": true}, "text": {"@": "overview"}}},
+      {"when": {"truthy": "kpis"}, "do": [
+        {"when": {"isdict": "kpis"}, "do": [
+          {"block": "metric-strip", "set": {
+            "caption": {"@": "kpis.caption", "default": "System Telemetry"},
+            "items": {"@": "kpis.items"}
+          }}
+        ], "else": [
+          {"block": "metric-strip", "set": {
+            "caption": "System Telemetry",
+            "items": {"@": "kpis"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "pipeline"}, "do": [
+        {"when": {"isdict": "pipeline"}, "do": [
+          {"block": "pipeline", "set": {"stages": {"@": "pipeline.stages"}}}
+        ], "else": [
+          {"block": "pipeline", "set": {"stages": {"@": "pipeline"}}}
+        ]}
+      ]},
+      {"when": {"isdict": "topology"}, "do": [
+        {"block": "layer-stack", "set": {
+          "title": {"@": "topology.title", "default": "System Topology"},
+          "tiers": {"@": "topology.tiers"}
+        }}
+      ], "else": [
+        {"block": "layer-stack", "set": {
+          "title": "System Topology",
+          "tiers": {"@": "topology"}
+        }}
+      ]},
+      {"when": {"truthy": "estate_matrix"}, "do": [
+        {"block": "statusboard", "set": {
+          "columns": {"@": "estate_matrix.columns"},
+          "groups": {"@": "estate_matrix.groups"}
+        }}
+      ]},
+      {"foreach": "diagrams", "do": [
+        {"block": "pattern-header", "set": {
+          "era": {"@": "era"},
+          "title": {"@": "title"},
+          "desc": {"@": "desc"}
+        }},
+        {"when": {"truthy": "diagram"}, "do": [
+          {"block": "diagram", "set": {
+            "dtype": {"@": "diagram.dtype"},
+            "engine": {"@": "diagram.engine"},
+            "label": {"@": "diagram.label"},
+            "theme": {"@": "diagram.theme"},
+            "d2": {"@": "diagram.d2"},
+            "mermaid": {"@": "diagram.mermaid"},
+            "flint": {"@": "diagram.flint"},
+            "svg": {"@": "diagram.svg"},
+            "chart": {"@": "diagram.chart"},
+            "spec": {"@": "diagram.spec"},
+            "source": {"@": "diagram.source"}
+          }}
+        ]},
+        {"when": {"truthy": "figure"}, "do": [
+          {"block": "figure-frame", "set": {
+            "id": {"@": "figure.id"},
+            "badge": {"@": "figure.badge"},
+            "caption": {"@": "figure.caption"},
+            "alt": {"@": "figure.alt"},
+            "zoomable": {"@": "figure.zoomable"},
+            "svg": {"@": "figure.svg"},
+            "ascii": {"@": "figure.ascii"},
+            "src": {"@": "figure.src"},
+            "content": {"@": "figure.content"}
+          }}
+        ]},
+        {"when": {"truthy": "callout"}, "do": [
+          {"block": "callout", "set": {
+            "variant": {"@": "callout.variant"},
+            "kind": {"@": "callout.kind", "default": "accent"},
+            "style": {"@": "callout.style"},
+            "pin": {"@": "callout.pin"},
+            "lead": {"@": "callout.lead"},
+            "loud": {"@": "callout.loud"},
+            "body": {"@": "callout.body"},
+            "hint": {"@": "callout.hint"}
+          }}
+        ]}
+      ]},
+      {"when": {"truthy": "schemas"}, "do": [
+        {"when": {"isdict": "schemas"}, "do": [
+          {"block": "schema-grid", "set": {"boxes": {"@": "schemas.boxes"}}}
+        ], "else": [
+          {"block": "schema-grid", "set": {"boxes": {"@": "schemas"}}}
+        ]}
+      ]},
+      {"when": {"truthy": "subsystems_tabs"}, "do": [
+        {"when": {"isdict": "subsystems_tabs"}, "do": [
+          {"block": "tabs", "set": {
+            "id": {"@": "subsystems_tabs.id", "default": "atlas-subsystems"},
+            "tabs": {"@": "subsystems_tabs.tabs"}
+          }}
+        ], "else": [
+          {"block": "tabs", "set": {
+            "id": "atlas-subsystems",
+            "tabs": {"@": "subsystems_tabs"}
+          }}
+        ]}
+      ]},
+      {"foreach": "glossary", "do": [
+        {"block": "popover-note", "set": {
+          "id": {"@": "id"},
+          "lead": {"@": "lead"},
+          "trigger": {"@": "trigger"},
+          "title": {"@": "title"},
+          "body": {"@": "body"},
+          "hint": {"@": "hint"}
+        }}
+      ]},
+      {"when": {"truthy": "decision"}, "do": [
+        {"block": "ask", "set": {
+          "id": {"@": "decision.id"},
+          "prompt": {"@": "decision.prompt"},
+          "control": {"@": "decision.control", "default": "radio"},
+          "choices": {"@": "decision.choices"},
+          "placeholder": {"@": "decision.placeholder"},
+          "hint": {"@": "decision.hint"}
         }}
       ]}
     ]

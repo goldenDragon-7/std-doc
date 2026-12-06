@@ -1,234 +1,681 @@
 {
   "title": "std-doc Single-Host Daemon & Multiplayer Edition",
-  "generated_date": "2026-12-04",
+  "layout": "top-nav",
+  "suite": {
+    "brand": "std-doc",
+    "brand_href": "../self-doc/index.html",
+    "current": "multiplayer-quickstart",
+    "items": [
+      {
+        "id": "self-doc",
+        "label": "Top Entrance",
+        "href": "../self-doc/index.html"
+      },
+      {
+        "id": "meet-std-doc",
+        "label": "First-Run Tour",
+        "href": "../meet-std-doc/index.html"
+      },
+      {
+        "id": "codraw-demo",
+        "label": "Co-Draw Demo",
+        "href": "../codraw-demo/index.html"
+      },
+      {
+        "id": "visual-dictionary",
+        "label": "Visual Dictionary",
+        "href": "../visual-dictionary/walkthrough.html"
+      },
+      {
+        "id": "multiplayer-quickstart",
+        "label": "Multiplayer Docs",
+        "href": "../multiplayer-quickstart/index.html"
+      },
+      {
+        "id": "hub",
+        "label": "Host Hub",
+        "href": "../../"
+      }
+    ]
+  },
+  "generated_date": "2026-12-06",
   "palette": {
-    "accent": {"label": "Primary", "color": "#22d3ee"},
-    "green": {"label": "Verified", "color": "#10b981"},
-    "red": {"label": "Boundary", "color": "#ef4444"},
-    "amber": {"label": "Caution", "color": "#f59e0b"},
-    "purple": {"label": "Multiplayer", "color": "#a78bfa"}
+    "accent": {
+      "label": "Primary",
+      "color": "#22d3ee"
+    },
+    "glow": {
+      "label": "Host / Live",
+      "color": "#06b6d4"
+    },
+    "green": {
+      "label": "Verified",
+      "color": "#10b981"
+    },
+    "red": {
+      "label": "Boundary",
+      "color": "#ef4444"
+    },
+    "amber": {
+      "label": "Caution",
+      "color": "#f59e0b"
+    },
+    "purple": {
+      "label": "Multiplayer",
+      "color": "#a78bfa"
+    }
   },
   "groups": [
-    "Single-Host Daemon",
-    "Multiplayer Edition"
+    "Multiplayer Edition",
+    "Single-Host Daemon"
   ],
   "root": {
-    "summary": "Practical guide to std-doc v0.15.0: serving arbitrary living documents from a single loopback daemon with read-only state overlays, embedding the zero-dependency Go host package, and running signed peer-to-peer Multiplayer sessions with expiring Ed25519 invites, RBAC roles, live peer presence, and SSE reload.",
-    "facets": {
-      "version": "v0.15.0",
-      "daemon": "One process per user/host on 127.0.0.1:33333+ with Hub Dashboard (/), /d/<slug>/ routes, and out-of-tree state overlay.",
-      "embedding": "go/pkg/stddocserve imports only the Go standard library (zero cgo, zero external drivers).",
-      "multiplayer": "Ed25519 host-signed invites (stddoc-invite/1), 4 RBAC roles (owner, editor, commenter, reader), >40 KiB chunked snapshot sync, and live SSE presence."
-    },
-    "diagrams": [
+    "summary": "Interactive guide to std-doc's single-host multi-document daemon (go/pkg/stddocserve) and signed peer-to-peer Multiplayer Edition — featuring in-process D2 SVG architecture diagrams, tabbed workflows, Ed25519 capability invites, 4-role RBAC, live peer presence, and single-socket SSE reload.",
+    "hide_outline": true,
+    "blocks": [
       {
-        "caption": "From one local daemon to peer-to-peer Multiplayer sessions",
-        "ascii": "  Host A (Author / Owner)                              Host B (Peer / Reviewer)\n  ─────────────────────────────────                    ─────────────────────────────────\n  stddoc daemon / embedding gateway                    embedding P2P gateway\n    ├─ Hub:   http://127.0.0.1:33333/                    ├─ stddoc__join(invite, name)\n    ├─ Doc:   /d/<slug>/  (read-only overlay)            ├─ Local mirror: <state>/mirrors/<slug>\n    ├─ SSE:   /d/<slug>/events (presence|reload)         ├─ Doc:   /d/<slug>/  (browser tab)\n    └─ Hook:  Host.OnFeedback ──▶ signed relay ═════════▶└─ RBAC verify + SSE reload + presence"
+        "type": "doc-banner",
+        "variant": "hero",
+        "eyebrow": "std-doc · Single-Host & Multiplayer",
+        "title": "Single-Host Daemon & Signed P2P Multiplayer",
+        "subtitle": "Serve multiple living documents from one loopback host (`127.0.0.1:33333`) with read-only overlays, or collaborate across machines using Ed25519 capability invites, 4-role RBAC, and single-socket SSE.",
+        "pills": [
+          {
+            "label": "127.0.0.1:33333",
+            "tone": "glow"
+          },
+          {
+            "label": "Ed25519 Invites",
+            "tone": "green"
+          },
+          {
+            "label": "4-Role RBAC",
+            "tone": "purple"
+          },
+          {
+            "label": "Single-Socket SSE",
+            "tone": "amber"
+          }
+        ],
+        "meta": {
+          "Host Package": "`go/pkg/stddocserve` (Go stdlib only)",
+          "Invite Format": "`stddoc-invite/1` (local join proof)",
+          "State Overlay": "`~/.config/stddoc/state/<slug>/`"
+        }
+      },
+      {
+        "type": "theme-switcher",
+        "label": "Visual Voice"
+      },
+      {
+        "type": "presence-bar",
+        "room": "multiplayer-docs-lobby",
+        "status": "Live Multiplayer Preview (presence-bar primitive)",
+        "peers": [
+          {
+            "name": "Alex Rivera",
+            "initials": "AR",
+            "role": "owner",
+            "state": "active",
+            "tone": "amber"
+          },
+          {
+            "name": "Maya Chen",
+            "initials": "MC",
+            "role": "commenter",
+            "state": "reviewing",
+            "tone": "purple"
+          },
+          {
+            "name": "Sam Patel",
+            "initials": "SP",
+            "role": "reader",
+            "state": "active",
+            "tone": "green"
+          }
+        ]
+      },
+      {
+        "type": "diagram",
+        "dtype": "architecture",
+        "engine": "d2",
+        "label": "Host A <-> Signed Relay <-> Host B architecture (in-process D2 SVG, zero CDN)",
+        "d2": "direction: right\nhostA: \"Host A (Owner)\" {\n  serveA: \"go/pkg/stddocserve\\nHub / · /d/<slug>/ · SSE\"\n  hookA: \"Host.OnFeedback + PublishEvent\"\n  coordA: \"Multiplayer Coordinator\\n(/stddoc/api/v1/mp/*)\"\n  serveA -> hookA -> coordA\n}\nrelay: \"Signed P2P Relay\\n(channel: doc:<id>)\" {\n  shape: cloud\n}\nhostB: \"Host B (Peer)\" {\n  coordB: \"Multiplayer Coordinator\\n(Join Proof + >40KiB Chunks)\"\n  mirrorB: \"Local Mirror\\n(<state>/mirrors/<slug>)\"\n  serveB: \"go/pkg/stddocserve\\n/stddoc/d/<slug>/ + SSE\"\n  coordB -> mirrorB -> serveB\n}\nhostA.coordA -> relay: \"signed snapshot + presence\"\nrelay -> hostB.coordB: \"verified frames\"\nhostB.coordB -> relay: \"signed comment (RBAC checked)\"\nrelay -> hostA.coordA: \"inbox + SSE reload\"",
+        "theme": 0
+      },
+      {
+        "type": "task-launcher",
+        "title": "Jump Straight to Any Multiplayer or Daemon Guide",
+        "groups": [
+          {
+            "title": "Multiplayer Edition Guides",
+            "tone": "purple",
+            "links": [
+              {
+                "label": "1 · Multiplayer Overview (Tabbed Workbook)",
+                "href": "multiplayer-overview.html",
+                "badge": "tabbed"
+              },
+              {
+                "label": "2 · Operator Quickstart Runbook (Sticky Guide)",
+                "href": "multiplayer-quickstart.html",
+                "badge": "guide"
+              },
+              {
+                "label": "3 · RBAC & Security Model (Split Inspector)",
+                "href": "rbac-and-security.html",
+                "badge": "split"
+              }
+            ]
+          },
+          {
+            "title": "Single-Host Daemon & Go SDK",
+            "tone": "glow",
+            "links": [
+              {
+                "label": "4 · Single-Host Daemon & Hub Control (Dashboard)",
+                "href": "daemon-quickstart.html",
+                "badge": "dashboard"
+              },
+              {
+                "label": "5 · Embedding go/pkg/stddocserve (Visual Atlas)",
+                "href": "embedding-host.html",
+                "badge": "atlas"
+              }
+            ]
+          },
+          {
+            "title": "Explore Sibling Kits",
+            "tone": "green",
+            "links": [
+              {
+                "label": "Top Entrance",
+                "href": "../self-doc/index.html",
+                "badge": "self-doc"
+              },
+              {
+                "label": "First-Run Tour",
+                "href": "../meet-std-doc/index.html",
+                "badge": "meet-std-doc"
+              },
+              {
+                "label": "Co-Draw Demo",
+                "href": "../codraw-demo/index.html",
+                "badge": "codraw-demo"
+              },
+              {
+                "label": "Visual Dictionary",
+                "href": "../visual-dictionary/walkthrough.html",
+                "badge": "visual-dictionary"
+              }
+            ]
+          }
+        ]
       }
     ]
   },
   "nodes": [
     {
-      "slug": "daemon-quickstart",
-      "group": "Single-Host Daemon",
-      "title": "Single-Host Daemon Quickstart",
-      "template": "onboarding-tour",
-      "welcome": "In v0.15.0, `stddoc serve <dir>` no longer spawns a separate HTTP server per document by default. One lightweight local host serves every mounted document behind a single Hub Dashboard (`/`) and path-scoped routes (`/d/<slug>/`), keeping document directories untouched on disk.",
-      "system": {
-        "layer": "CLI + HOST",
-        "name": "stddoc daemon",
-        "status": "LIVE",
-        "tone": "green",
-        "summary": "Single loopback process per user/host (`127.0.0.1:33333+`) serving multiple mounted documents with isolated state overlays and SSE live reload.",
-        "invariants": ["Loopback-first 127.0.0.1", "Read-only state overlay", "Restart persistence"],
-        "owner": "go/cmd/stddoc + go/pkg/stddocserve",
-        "dependencies": ["Go standard library only"]
-      },
-      "glossary": [
-        {
-          "id": "g-overlay",
-          "lead": "Storage model:",
-          "trigger": "Read-Only State Overlay",
-          "title": "Out-of-Tree State Overlay (Zero Mutation of Doc Dirs)",
-          "body": "Feedback (`inbox.jsonl`, `history.json`, `watcher.json`) and co-drawing boards are stored under `~/.config/stddoc/state/<slug>/` by default. Even a `chmod 0555` read-only document folder serves and collects comments cleanly.",
-          "hint": "Press Esc or click outside to close."
-        },
-        {
-          "id": "g-discovery",
-          "lead": "Routing order:",
-          "trigger": "Host Discovery Priority",
-          "title": "How stddoc serve Finds the Running Host",
-          "body": "Checks in strict order: **1.** `STDDOC_HOST_URL` env var, **2.** `~/.config/stddoc/cf-serve.json` (an embedding gateway), **3.** `~/.config/stddoc/daemon.json` (standalone daemon). Each candidate must answer `GET /health` with `200 OK` and `{\"status\":\"ok\"}`.",
-          "hint": "Pass --standalone to bypass discovery and run an isolated single-doc server."
-        }
-      ],
-      "stops": [
-        {
-          "summary": "1. Start and inspect the single-host daemon",
-          "badge": "daemon",
-          "open": true,
-          "body": "Run `stddoc daemon start` (binds `127.0.0.1:33333` by default; pass `--port <p>`, `--state-dir <d>`, or `--bind-all` if needed). Check health with `stddoc daemon status` and stop cleanly with `stddoc daemon stop`."
-        },
-        {
-          "summary": "2. Mount any document directory into the running host",
-          "badge": "serve",
-          "body": "Run `stddoc serve ./published --slug design-review --note \"Q4 architecture\"`. It mounts into the active host, prints `http://127.0.0.1:33333/d/design-review/`, and registers the doc on the Hub Dashboard at `http://127.0.0.1:33333/`."
-        },
-        {
-          "summary": "3. Inspect mounts, check comment status, and unmount",
-          "badge": "manage",
-          "body": "Use `stddoc ls` to list mounted docs, `stddoc status design-review` to check open/answered/declined comments, and `stddoc unmount design-review` to detach a document cleanly. Mounts persist in `<state_dir>/mounts.json` across daemon restarts."
-        },
-        {
-          "summary": "4. Escape hatch: isolated single-document mode",
-          "badge": "standalone",
-          "body": "Need the classic one-off single-doc server with feedback written inside the document folder? Pass `stddoc serve ./published --standalone --port 33333`."
-        }
-      ],
-      "readiness": {
-        "id": "daemon-ready",
-        "prompt": "Have you verified the Hub Dashboard on http://127.0.0.1:33333/?",
-        "control": "radio",
-        "choices": [
-          {"value": "yes", "label": "Yes — Hub and /d/<slug>/ are live"},
-          {"value": "standalone", "label": "Using --standalone mode for now"}
-        ]
-      }
-    },
-    {
-      "slug": "embedding-host",
-      "group": "Single-Host Daemon",
-      "title": "Embedding go/pkg/stddocserve",
-      "template": "architecture-review",
-      "overview": "Any Go HTTP service or MCP gateway can embed `stddoc/pkg/stddocserve` directly without shelling out to a separate process. The package depends exclusively on the Go standard library and exposes both the HTTP Control API and the two hooks required for Multiplayer sync.",
-      "kpis": [
-        {"label": "External Deps", "value": "0", "delta": "Go stdlib only", "tone": "green", "pct": 100},
-        {"label": "Control Routes", "value": "6", "delta": "/health + /api/v1/*", "tone": "purple", "pct": 100},
-        {"label": "SSE Stream", "value": "Live", "delta": "/d/<slug>/events", "tone": "green", "pct": 100}
-      ],
-      "components": [
-        {
-          "layer": "CORE HOST",
-          "name": "stddocserve.NewHost(Config)",
-          "status": "LIVE",
-          "tone": "green",
-          "summary": "Creates a thread-safe multi-document `Host` with `StateRoot`, `LibDir`, optional `BasePrefix` (e.g. `\"/stddoc\"`), and loopback-first `Listen`.",
-          "invariants": ["Zero external deps", "Read-only overlay default", "Manifest restart restore"],
-          "owner": "go/pkg/stddocserve/host.go",
-          "dependencies": ["Go net/http", "encoding/json", "os", "sync"]
-        },
-        {
-          "layer": "HTTP ROUTER",
-          "name": "Host.Handler() + http.StripPrefix",
-          "status": "LIVE",
-          "tone": "purple",
-          "summary": "Serves Hub `/`, `/health`, `/lib/*`, `/api/v1/mounts`, `/api/v1/status/<slug>`, `/d/<slug>/...`, and `/d/<slug>/events` under any mount prefix.",
-          "invariants": ["Cache-Control: no-store", "Path traversal containment", "Idempotent widget injection"],
-          "owner": "go/pkg/stddocserve/http.go",
-          "dependencies": ["Host.Mount", "Host.Unmount", "Host.Status"]
-        },
-        {
-          "layer": "MULTIPLAYER SEAM",
-          "name": "Host.OnFeedback + Host.PublishEvent",
-          "status": "LIVE",
-          "tone": "amber",
-          "summary": "Outbound `OnFeedback(slug, payload)` fires synchronously after browser comments land in `inbox.jsonl`; inbound `PublishEvent(slug, eventType, data)` pushes `reload`, `feedback`, or `presence` SSE frames to connected tabs.",
-          "invariants": ["Non-blocking slow consumers", "Zero relay dependency in core"],
-          "owner": "go/pkg/stddocserve/events.go",
-          "dependencies": ["text/event-stream"]
-        }
-      ],
-      "invariants": [
-        {
-          "summary": "HTTP Control API surface (mounted at root or under BasePrefix)",
-          "badge": "API",
-          "open": true,
-          "body": "`GET /health`, `GET /api/v1/mounts`, `POST /api/v1/mounts`, `GET /api/v1/mounts/<slug>`, `DELETE /api/v1/mounts/<slug>`, `GET /api/v1/status/<slug>`, `POST /d/<slug>/feedback`, and `GET /d/<slug>/events`."
-        },
-        {
-          "summary": "Zero-dependency boundary (A0-4)",
-          "badge": "INVARIANT",
-          "body": "`go/pkg/stddocserve` never imports database drivers, cgo, or host-gateway packages. Gateways import `stddocserve` — never the reverse."
-        }
-      ],
-      "evidence": [
-        {"claim": "Zero external dependencies in go/pkg/stddocserve", "level": "MEASURED", "command": "cd go && go list -f '{{.Imports}}' ./pkg/stddocserve", "verdict": "PASS"},
-        {"claim": "Read-only 0555 doc directory serves and collects feedback via overlay", "level": "MEASURED", "command": "cd go && go test -race ./pkg/stddocserve/...", "verdict": "PASS"}
-      ],
-      "history": [
-        {
-          "version": "v0.15.0",
-          "date": "2026-12-04",
-          "summary": "Initial release of pure-Go multi-document host and Multiplayer hooks.",
-          "entries": [
-            {"kind": "added", "text": "`stddoc daemon start|status|stop`, `stddoc unmount <slug>`, and `--standalone` escape hatch."},
-            {"kind": "added", "text": "`go/pkg/stddocserve` with read-only overlay, SSE `/d/<slug>/events`, `OnFeedback`, and `PublishEvent`."}
-          ]
-        }
-      ]
-    },
-    {
       "slug": "multiplayer-overview",
       "group": "Multiplayer Edition",
-      "title": "Multiplayer Edition: Architecture & Boundaries",
-      "tagline": "signed peer-to-peer living documents with honest layer separation",
+      "layout": "tabbed",
+      "title": "Multiplayer Edition — Architecture, Workflows & RBAC",
+      "tagline": "signed peer-to-peer living documents with live presence, D2 diagrams, and tabbed views",
       "status": "LIVE",
-      "blocks": [
+      "header_blocks": [
         {
-          "type": "prose",
-          "lede": true,
-          "text": "Multiplayer Edition lets two or more people (or agents) read, annotate, and collaborate on the same living document across separate machines — with cryptographically signed invites, per-document RBAC, live peer presence, and automatic browser reload."
+          "type": "theme-switcher",
+          "label": "Visual Voice"
         },
         {
           "type": "presence-bar",
-          "room": "design-review-v015",
+          "room": "design-review-room",
           "status": "Live Multiplayer Preview (presence-bar primitive)",
           "peers": [
-            {"name": "Alex Rivera", "initials": "AR", "role": "owner", "state": "active", "tone": "amber"},
-            {"name": "Maya Chen", "initials": "MC", "role": "commenter", "state": "reviewing", "tone": "purple"},
-            {"name": "Sam Patel", "initials": "SP", "role": "reader", "state": "active", "tone": "green"}
-          ]
-        },
-        {
-          "type": "metric-strip",
-          "caption": "Multiplayer Protocol Guarantees",
-          "items": [
-            {"label": "Invite Crypto", "value": "Ed25519", "delta": "stddoc-invite/1", "tone": "green", "pct": 100},
-            {"label": "RBAC Roles", "value": "4", "delta": "owner · editor · commenter · reader", "tone": "purple", "pct": 100},
-            {"label": "Max Invite TTL", "value": "7 days", "delta": "default 24h · 1–64 uses", "tone": "amber", "pct": 100},
-            {"label": "Large Snapshots", "value": ">40 KiB", "delta": "auto-chunked stream", "tone": "green", "pct": 100}
-          ]
-        },
-        {
-          "type": "bento-grid",
-          "title": "Honest Layer Separation: What Ships Where",
-          "items": [
             {
-              "eyebrow": "SHIPS IN THIS REPO (STANDALONE BINARY)",
-              "title": "std-doc Core + go/pkg/stddocserve",
-              "metric": "Zero Deps",
-              "tone": "green",
-              "span": "wide",
-              "body": "Multi-doc HTTP host, Hub Dashboard, read-only state overlay, `Host.OnFeedback` outbound comment hook, `Host.PublishEvent` SSE push (`reload`, `feedback`, `presence`), and the zero-CDN `presence-bar` UI primitive."
+              "name": "Alex Rivera",
+              "initials": "AR",
+              "role": "owner",
+              "state": "active",
+              "tone": "amber"
             },
             {
-              "eyebrow": "PROVIDED BY EMBEDDING P2P GATEWAY",
-              "title": "Multiplayer Coordinator & Relay Transport",
-              "metric": "/api/v1/mp/*",
-              "tone": "purple",
-              "body": "Mounts `stddocserve` at `/stddoc/`, wires `Host.OnFeedback` to an Ed25519 relay transport, enforces RBAC and revocation, streams chunked snapshots, and exposes the HTTP `/stddoc/api/v1/mp/*` endpoints and `stddoc__share` / `stddoc__join` / `stddoc__members` MCP tools."
+              "name": "Maya Chen",
+              "initials": "MC",
+              "role": "commenter",
+              "state": "reviewing",
+              "tone": "purple"
+            },
+            {
+              "name": "Sam Patel",
+              "initials": "SP",
+              "role": "reader",
+              "state": "active",
+              "tone": "green"
             }
           ]
         },
         {
-          "type": "evidence-matrix",
-          "caption": "End-to-End Multiplayer Control & Data Surface",
-          "rows": [
-            {"claim": "Mint expiring role-scoped invite for a mounted doc", "level": "CITED", "command": "stddoc__share  |  POST /stddoc/api/v1/mp/share", "verdict": "LIVE"},
-            {"claim": "Redeem invite on a peer host and mount local mirror", "level": "CITED", "command": "stddoc__join   |  POST /stddoc/api/v1/mp/join", "verdict": "LIVE"},
-            {"claim": "List members, promote/demote roles, or revoke a peer", "level": "CITED", "command": "stddoc__members | GET/POST /stddoc/api/v1/mp/members", "verdict": "LIVE"},
-            {"claim": "Query or publish live peer presence heartbeats", "level": "CITED", "command": "GET/POST /stddoc/api/v1/mp/presence", "verdict": "LIVE"},
-            {"claim": "Stream live reload, feedback, and presence events to browsers", "level": "MEASURED", "command": "GET /d/<slug>/events  (or /stddoc/d/<slug>/events)", "verdict": "PASS"}
+          "type": "pipeline",
+          "stages": [
+            {
+              "label": "1. Mount",
+              "state": "done",
+              "note": "stddoc serve"
+            },
+            {
+              "label": "2. Share",
+              "state": "done",
+              "note": "Ed25519 invite"
+            },
+            {
+              "label": "3. Join",
+              "state": "active",
+              "note": "local proof + sync"
+            },
+            {
+              "label": "4. Collaborate",
+              "state": "active",
+              "note": "OnFeedback + SSE"
+            },
+            {
+              "label": "5. RBAC",
+              "state": "done",
+              "note": "set_role / revoke"
+            }
+          ]
+        }
+      ],
+      "views": [
+        {
+          "id": "arch",
+          "label": "Architecture & D2 SVG",
+          "badge": "P2P",
+          "blocks": [
+            {
+              "type": "reveal",
+              "tone": "muse",
+              "paras": [
+                {
+                  "content": [
+                    {
+                      "type": "text",
+                      "s": "Two people on different machines can read, annotate, and watch the same living document evolve in real time — "
+                    },
+                    {
+                      "type": "soft",
+                      "s": "cryptographically signed Ed25519 invites, 4-role RBAC, live peer presence, and zero-CDN browser reload"
+                    },
+                    {
+                      "type": "text",
+                      "s": "."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "diagram",
+              "dtype": "architecture",
+              "engine": "d2",
+              "label": "Host A <-> Signed Relay <-> Host B architecture (rendered in-process by D2, zero CDN)",
+              "d2": "direction: right\nhostA: \"Host A (Owner)\" {\n  serveA: \"go/pkg/stddocserve\\nHub / · /d/<slug>/ · SSE\"\n  hookA: \"Host.OnFeedback + PublishEvent\"\n  coordA: \"Multiplayer Coordinator\\n(/stddoc/api/v1/mp/*)\"\n  serveA -> hookA -> coordA\n}\nrelay: \"Signed P2P Relay\\n(channel: doc:<id>)\" {\n  shape: cloud\n}\nhostB: \"Host B (Peer)\" {\n  coordB: \"Multiplayer Coordinator\\n(Join Proof + >40KiB Chunks)\"\n  mirrorB: \"Local Mirror\\n(<state>/mirrors/<slug>)\"\n  serveB: \"go/pkg/stddocserve\\n/stddoc/d/<slug>/ + SSE\"\n  coordB -> mirrorB -> serveB\n}\nhostA.coordA -> relay: \"signed snapshot + presence\"\nrelay -> hostB.coordB: \"verified frames\"\nhostB.coordB -> relay: \"signed comment (RBAC checked)\"\nrelay -> hostA.coordA: \"inbox + SSE reload\"",
+              "theme": 0
+            },
+            {
+              "type": "metric-strip",
+              "caption": "Multiplayer Protocol Guarantees",
+              "items": [
+                {
+                  "label": "Invite Crypto",
+                  "value": "Ed25519",
+                  "delta": "stddoc-invite/1",
+                  "tone": "green",
+                  "pct": 100
+                },
+                {
+                  "label": "RBAC Roles",
+                  "value": "4",
+                  "delta": "owner · editor · commenter · reader",
+                  "tone": "purple",
+                  "pct": 100
+                },
+                {
+                  "label": "Max Invite TTL",
+                  "value": "7 days",
+                  "delta": "default 24h · 1–64 uses",
+                  "tone": "amber",
+                  "pct": 100
+                },
+                {
+                  "label": "Large Snapshots",
+                  "value": ">40 KiB",
+                  "delta": "auto-chunked stream",
+                  "tone": "green",
+                  "pct": 100
+                }
+              ]
+            },
+            {
+              "type": "diff-view",
+              "title": "Honest Layer Separation: Standalone Binary vs Embedding P2P Gateway",
+              "file": "multiplayer-boundary.txt",
+              "mode": "split",
+              "rows": [
+                {
+                  "op": "add",
+                  "line": "1",
+                  "before": "std-doc binary + go/pkg/stddocserve (zero deps)",
+                  "after": "Embedding P2P Gateway (mounts /stddoc/)"
+                },
+                {
+                  "op": "ctx",
+                  "line": "2",
+                  "before": "Multi-doc HTTP host, Hub /, /d/<slug>/, overlay",
+                  "after": "/stddoc/api/v1/mp/{share,join,members,presence}"
+                },
+                {
+                  "op": "ctx",
+                  "line": "3",
+                  "before": "Host.OnFeedback + Host.PublishEvent SSE push",
+                  "after": "Ed25519 relay transport, >40 KiB chunked sync"
+                },
+                {
+                  "op": "ctx",
+                  "line": "4",
+                  "before": "Zero-CDN presence-bar UI primitive",
+                  "after": "MCP tools: stddoc__{share,join,members}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "workflow",
+          "label": "Host Share & Peer Join",
+          "badge": "CLI/API",
+          "blocks": [
+            {
+              "type": "showcase",
+              "label": "HOST STEP · Mount & Mint an Expiring Ed25519 Invite",
+              "content": [
+                {
+                  "type": "prose",
+                  "text": "Mount your doc into the active host (`stddoc serve ./published --slug design-review`), then call `stddoc__share` (MCP) or `POST /stddoc/api/v1/mp/share`."
+                },
+                {
+                  "type": "code",
+                  "mode": "command",
+                  "caption": "Mint a 24h commenter invite (1..64 uses enforced host-side)",
+                  "spans": [
+                    {
+                      "cls": "keyword",
+                      "text": "curl "
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "-s -X POST http://127.0.0.1:33333/stddoc/api/v1/mp/share \\\n"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "  -H "
+                    },
+                    {
+                      "cls": "string",
+                      "text": "'Content-Type: application/json'"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": " \\\n"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "  -d "
+                    },
+                    {
+                      "cls": "string",
+                      "text": "'{\"slug\":\"design-review\",\"role\":\"commenter\",\"ttl_hours\":24,\"max_uses\":5}'"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "showcase",
+              "label": "PEER STEP · Redeem Invite & Open Local Mirror",
+              "content": [
+                {
+                  "type": "prose",
+                  "text": "On the peer machine, pass the `stddoc-invite:...` string to `stddoc__join` (MCP) or `POST /stddoc/api/v1/mp/join`. The gateway verifies the host-signed capability, proves possession locally, streams snapshots >40 KiB in chunks, and mounts a local browser tab."
+                },
+                {
+                  "type": "code",
+                  "mode": "command",
+                  "caption": "Join a shared living doc on Host B",
+                  "spans": [
+                    {
+                      "cls": "keyword",
+                      "text": "curl "
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "-s -X POST http://127.0.0.1:33333/stddoc/api/v1/mp/join \\\n"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "  -H "
+                    },
+                    {
+                      "cls": "string",
+                      "text": "'Content-Type: application/json'"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": " \\\n"
+                    },
+                    {
+                      "cls": "plain",
+                      "text": "  -d "
+                    },
+                    {
+                      "cls": "string",
+                      "text": "'{\"invite\":\"stddoc-invite:eyJ2Ijoi...\",\"name\":\"maya\",\"slug\":\"design-review\"}'"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "swimlane",
+              "label": "Message swimlane: from invite link to live browser walkthrough reload (D2 SVG)",
+              "lanes": [
+                {
+                  "name": "Host",
+                  "ent": "accent",
+                  "steps": [
+                    "Mount Doc",
+                    "Mint Invite",
+                    "Verify Proof",
+                    "Stream Snapshot"
+                  ]
+                },
+                {
+                  "name": "Relay",
+                  "ent": "purple",
+                  "steps": [
+                    "doc:<id> Channel",
+                    "Chunked Frames",
+                    "Signed Comments",
+                    "Presence Beats"
+                  ]
+                },
+                {
+                  "name": "Peer",
+                  "ent": "green",
+                  "steps": [
+                    "Check Cap",
+                    "Sign Local Proof",
+                    "Mount Mirror",
+                    "SSE Reload"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rbac",
+          "label": "4-Role RBAC & Revocation",
+          "badge": "Security",
+          "blocks": [
+            {
+              "type": "cardgrid",
+              "cards": [
+                {
+                  "ent": "amber",
+                  "title": "owner",
+                  "icon": "👑",
+                  "body": "Full host authority: mints invites, promotes/demotes roles, revokes peers, publishes snapshots, and submits comments."
+                },
+                {
+                  "ent": "green",
+                  "title": "editor",
+                  "icon": "✏️",
+                  "body": "Co-author role: collaborates on document content and submits signed comments into the shared feedback loop."
+                },
+                {
+                  "ent": "purple",
+                  "title": "commenter",
+                  "icon": "💬",
+                  "body": "Default invite role: receives live mirrors, reports presence, and posts inline comments."
+                },
+                {
+                  "ent": "red",
+                  "title": "reader",
+                  "icon": "👁️",
+                  "body": "Strict read-only: receives live snapshots and reloads while inbound comments are rejected server-side."
+                }
+              ]
+            },
+            {
+              "type": "code",
+              "mode": "command",
+              "caption": "Inspect members, change role, or revoke access persistently",
+              "spans": [
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-s 'http://127.0.0.1:33333/stddoc/api/v1/mp/members?slug=design-review'\n"
+                },
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-s -X POST http://127.0.0.1:33333/stddoc/api/v1/mp/members \\\n"
+                },
+                {
+                  "cls": "plain",
+                  "text": "  -d "
+                },
+                {
+                  "cls": "string",
+                  "text": "'{\"slug\":\"design-review\",\"action\":\"set_role\",\"pubkey\":\"<hex>\",\"role\":\"reader\"}'"
+                },
+                {
+                  "cls": "plain",
+                  "text": "\n"
+                },
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-s -X POST http://127.0.0.1:33333/stddoc/api/v1/mp/members \\\n"
+                },
+                {
+                  "cls": "plain",
+                  "text": "  -d "
+                },
+                {
+                  "cls": "string",
+                  "text": "'{\"slug\":\"design-review\",\"action\":\"revoke\",\"pubkey\":\"<hex>\"}'"
+                }
+              ]
+            },
+            {
+              "type": "dialog-detail",
+              "id": "mp-dlg-crypto",
+              "trigger": "Inspect Cryptographic Join Proof Details",
+              "title": "Why the Invite Secret Never Leaves the Peer",
+              "subtitle": "Capability & Proof Binding",
+              "body": "The invite link carries a throwaway Ed25519 key plus a host-signed capability scoped strictly to `channel_prefix = doc:<id>`. On `join`, the peer signs `JoinProofBytes(docID, inviteKey, playerKey, name)` locally and wraps the proof inside an envelope signed by the peer's own key — relay observers cannot replay or re-bind the join."
+            }
+          ]
+        },
+        {
+          "id": "sse",
+          "label": "Single-Socket SSE & Presence",
+          "badge": "Live",
+          "blocks": [
+            {
+              "type": "prose",
+              "text": "Every connected browser tab holds **one** `EventSource` stream to `/d/<slug>/events`. Reload notifications, peer feedback updates, and live presence heartbeats all multiplex over that single socket without polling loops."
+            },
+            {
+              "type": "code",
+              "mode": "command",
+              "caption": "Query or publish peer presence and subscribe to the single-socket SSE stream",
+              "spans": [
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-s 'http://127.0.0.1:33333/stddoc/api/v1/mp/presence?slug=design-review'\n"
+                },
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-s -X POST http://127.0.0.1:33333/stddoc/api/v1/mp/presence \\\n"
+                },
+                {
+                  "cls": "plain",
+                  "text": "  -d "
+                },
+                {
+                  "cls": "string",
+                  "text": "'{\"slug\":\"design-review\",\"page\":\"index.html\",\"status\":\"reviewing\"}'"
+                },
+                {
+                  "cls": "plain",
+                  "text": "\n"
+                },
+                {
+                  "cls": "keyword",
+                  "text": "curl "
+                },
+                {
+                  "cls": "plain",
+                  "text": "-N http://127.0.0.1:33333/d/design-review/events"
+                }
+              ]
+            },
+            {
+              "type": "callout",
+              "kind": "green",
+              "lead": "Non-Blocking Slow Consumers",
+              "body": "`Host.PublishEvent` fans out `reload`, `feedback`, and `presence` SSE frames with per-client bounded buffers so a paused browser tab never stalls host writes or other peers."
+            }
           ]
         }
       ]
@@ -236,141 +683,820 @@
     {
       "slug": "multiplayer-quickstart",
       "group": "Multiplayer Edition",
-      "title": "How to Use Multiplayer Edition",
-      "template": "runbook",
-      "severity": {
-        "lead": "Prerequisite: Embedding P2P Gateway",
-        "body": "Standalone `stddoc daemon` serves single-host documents over localhost. To share across machines with `stddoc__share` / `stddoc__join` / `stddoc__members`, run an embedding P2P host gateway (exposing `/stddoc/api/v1/mp/*` and an Ed25519 relay) on both Host and Peer."
-      },
-      "summary": "End-to-end walkthrough for hosting a shared living document, minting a role-scoped invite, joining on a peer host, collaborating with live presence and inline comments, and revoking access cleanly.",
-      "kpis": [
-        {"label": "Steps to Share", "value": "2", "delta": "mount -> share", "tone": "green", "pct": 100},
-        {"label": "Steps to Join", "value": "1", "delta": "join(invite, name)", "tone": "purple", "pct": 100},
-        {"label": "Browser Setup", "value": "0", "delta": "plain localhost URL", "tone": "green", "pct": 100}
-      ],
-      "steps": [
+      "layout": "guide",
+      "title": "2 · Multiplayer Operator Runbook",
+      "tagline": "step-by-step host and peer checklist for signed P2P collaboration",
+      "status": "LIVE",
+      "updated": "2026-12-06",
+      "header_blocks": [
         {
-          "summary": "Step 1 (Host): Publish and mount your living document",
-          "badge": "HOST",
-          "open": true,
-          "body": "Publish your doc (`stddoc publish source.json published --style studio-slate`) and mount it into the running gateway via `stddoc serve ./published --slug design-review` (which auto-discovers `cf-serve.json`) or the MCP verb `stddoc__mount(dir, slug)`."
-        },
-        {
-          "summary": "Step 2 (Host): Share the document and mint an expiring invite",
-          "badge": "SHARE",
-          "body": "Call `stddoc__share` (or `POST /stddoc/api/v1/mp/share`) with `slug`, `role` (`commenter` default, or `reader`/`editor`/`owner`), optional `ttl_hours` (default `24`, max `168`), `max_uses` (`1..64`), and `relays`. Send the returned `stddoc-invite:...` string to your collaborator over any trusted channel."
-        },
-        {
-          "summary": "Step 3 (Peer): Join with the invite link and open the local mirror",
-          "badge": "JOIN",
-          "body": "On the peer host, call `stddoc__join` (or `POST /stddoc/api/v1/mp/join`) with `invite` and your display `name` (plus optional `slug` / `dir`). The gateway verifies the host-signed capability, completes the Ed25519 join proof, pulls the full document snapshot (automatically chunked if >40 KiB) into `<state_root>/mirrors/<slug>`, mounts it locally, and returns a clickable `http://127.0.0.1:<port>/stddoc/d/<slug>/` URL."
-        },
-        {
-          "summary": "Step 4 (Both): Comment inline and see live presence + SSE reload",
-          "badge": "COLLABORATE",
-          "body": "Open the local URL in any browser. Selecting text and submitting a comment posts to `/d/<slug>/feedback`, fires `Host.OnFeedback`, signs the comment with the peer's key, and replicates over the relay. When the host updates the doc or replies in `history.json`, connected browsers receive an SSE `reload` event and walk through what changed. Presence updates (`POST /stddoc/api/v1/mp/presence`) stream into `presence-bar` over SSE `presence` events."
-        },
-        {
-          "summary": "Step 5 (Host): Inspect members, change roles, or revoke access",
-          "badge": "RBAC",
-          "body": "Call `stddoc__members` (or `GET/POST /stddoc/api/v1/mp/members`) with `action: \"list\"`, `action: \"set_role\"` (`pubkey` + `role`), or `action: \"revoke\"` (`pubkey`). Role changes and revocations append to `members.jsonl` and persist across restarts; revoked keys are immediately refused with `member_revoked`."
+          "type": "theme-switcher",
+          "label": "Visual Voice"
         }
       ],
-      "config_diff": {
-        "title": "Host Share Request vs Peer Join Request (/stddoc/api/v1/mp/*)",
-        "file": "multiplayer-api.json",
-        "mode": "split",
-        "rows": [
-          {"op": "ctx", "line": "1", "before": "// POST /stddoc/api/v1/mp/share (Host)", "after": "// POST /stddoc/api/v1/mp/join (Peer)"},
-          {"op": "add", "line": "2", "before": "{\"slug\": \"design-review\",", "after": "{\"invite\": \"stddoc-invite:eyJ2Ijoi...\", "},
-          {"op": "add", "line": "3", "before": " \"role\": \"commenter\",", "after": " \"name\": \"maya\","},
-          {"op": "add", "line": "4", "before": " \"ttl_hours\": 24,", "after": " \"slug\": \"design-review\"}"},
-          {"op": "add", "line": "5", "before": " \"max_uses\": 5}", "after": "// -> mounts http://127.0.0.1:<port>/stddoc/d/design-review/"}
-        ]
-      },
-      "signoff": {
-        "id": "mp-quickstart-check",
-        "prompt": "Did the peer receive the mirrored document and live SSE connection?",
-        "control": "radio",
-        "choices": [
-          {"value": "connected", "label": "Yes — mirror mounted and SSE connected"},
-          {"value": "standalone-only", "label": "Running single-host daemon only (no relay yet)"}
-        ]
-      }
+      "blocks": [
+        {
+          "type": "band",
+          "id": "prerequisites",
+          "label": "PREREQUISITES",
+          "title": "Embedding P2P Gateway & Host Readiness",
+          "content": [
+            {
+              "type": "callout",
+              "kind": "amber",
+              "lead": "Prerequisite: Embedding P2P Gateway",
+              "body": "Standalone `stddoc daemon` serves single-host documents over localhost. To share across machines with `stddoc__share`, `stddoc__join`, and `stddoc__members`, run an embedding P2P host gateway (exposing `/stddoc/api/v1/mp/*` and an Ed25519 relay) on both Host and Peer."
+            },
+            {
+              "type": "metric-strip",
+              "caption": "Quickstart Metrics",
+              "items": [
+                {
+                  "label": "Steps to Share",
+                  "value": "2",
+                  "delta": "mount -> share",
+                  "tone": "green",
+                  "pct": 100
+                },
+                {
+                  "label": "Steps to Join",
+                  "value": "1",
+                  "delta": "join(invite, name)",
+                  "tone": "purple",
+                  "pct": 100
+                },
+                {
+                  "label": "Browser Setup",
+                  "value": "0",
+                  "delta": "plain localhost URL",
+                  "tone": "green",
+                  "pct": 100
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "host-publish-share",
+          "label": "HOST STEPS 1–2",
+          "title": "Publish, Mount & Mint an Invite",
+          "tone": "glow",
+          "content": [
+            {
+              "type": "accordion",
+              "id": "mp-host-steps",
+              "title": "Host Checklist",
+              "items": [
+                {
+                  "summary": "Step 1 (Host): Publish and mount your living document",
+                  "badge": "HOST",
+                  "open": true,
+                  "body": "Publish your doc (`stddoc publish source.json published --style nordic-frost`) and mount it into the running gateway via `stddoc serve ./published --slug design-review` or `stddoc__mount(dir, slug)`."
+                },
+                {
+                  "summary": "Step 2 (Host): Share the document and mint an expiring invite",
+                  "badge": "SHARE",
+                  "body": "Call `stddoc__share` (or `POST /stddoc/api/v1/mp/share`) with `slug`, `role` (`commenter` default, or `reader`/`editor`/`owner`), optional `ttl_hours` (default `24`, max `168`), `max_uses` (`1..64`), and `relays`. Send the returned `stddoc-invite:...` link over any trusted channel."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "peer-join-sync",
+          "label": "PEER STEP 3",
+          "title": "Redeem Invite & Mount Local Mirror",
+          "tone": "purple",
+          "content": [
+            {
+              "type": "prose",
+              "text": "On the peer host, pass the `stddoc-invite:...` capability string to `stddoc__join` (or `POST /stddoc/api/v1/mp/join`). The peer signs a local proof of possession, streams snapshots >40 KiB in chunks into `<state_root>/mirrors/<slug>`, mounts it locally, and opens `http://127.0.0.1:<port>/stddoc/d/<slug>/`."
+            },
+            {
+              "type": "diff-view",
+              "title": "Host Share Request vs Peer Join Request (/stddoc/api/v1/mp/*)",
+              "file": "multiplayer-api.json",
+              "mode": "split",
+              "rows": [
+                {
+                  "op": "ctx",
+                  "line": "1",
+                  "before": "// POST /stddoc/api/v1/mp/share (Host)",
+                  "after": "// POST /stddoc/api/v1/mp/join (Peer)"
+                },
+                {
+                  "op": "add",
+                  "line": "2",
+                  "before": "{\"slug\": \"design-review\",",
+                  "after": "{\"invite\": \"stddoc-invite:eyJ2Ijoi...\","
+                },
+                {
+                  "op": "add",
+                  "line": "3",
+                  "before": " \"role\": \"commenter\",",
+                  "after": " \"name\": \"maya\","
+                },
+                {
+                  "op": "add",
+                  "line": "4",
+                  "before": " \"ttl_hours\": 24,",
+                  "after": " \"slug\": \"design-review\"}"
+                },
+                {
+                  "op": "add",
+                  "line": "5",
+                  "before": " \"max_uses\": 5}",
+                  "after": "// -> mounts http://127.0.0.1:<port>/stddoc/d/design-review/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "live-collab-rbac",
+          "label": "LIVE & RBAC 4–5",
+          "title": "Comment Inline, Presence & Revocation",
+          "tone": "green",
+          "content": [
+            {
+              "type": "accordion",
+              "id": "mp-live-steps",
+              "title": "Live Collaboration & Access Control",
+              "items": [
+                {
+                  "summary": "Step 4 (Both): Comment inline and watch live presence + SSE reload",
+                  "badge": "LIVE",
+                  "open": true,
+                  "body": "Selecting text and posting a comment triggers `Host.OnFeedback`, signs and replicates over the relay, and pushes SSE `reload`/`feedback` events into every connected tab. Presence heartbeats (`POST /stddoc/api/v1/mp/presence`) stream live into `presence-bar`."
+                },
+                {
+                  "summary": "Step 5 (Host): Inspect members, change roles, or revoke access",
+                  "badge": "RBAC",
+                  "body": "Call `stddoc__members` (or `GET/POST /stddoc/api/v1/mp/members`) with `action: \"list\"`, `action: \"set_role\"`, or `action: \"revoke\"`. Role changes and revocations persist in `members.jsonl`; revoked keys are refused with `member_revoked`."
+                }
+              ]
+            },
+            {
+              "type": "control",
+              "id": "mp-quickstart-check",
+              "prompt": "Did the peer receive the mirrored document and live SSE connection?",
+              "control": "radio",
+              "choices": [
+                {
+                  "value": "connected",
+                  "label": "Yes — mirror mounted and SSE connected"
+                },
+                {
+                  "value": "standalone-only",
+                  "label": "Running single-host daemon only (no relay yet)"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "slug": "rbac-and-security",
       "group": "Multiplayer Edition",
-      "title": "RBAC Roles & Cryptographic Security Model",
-      "template": "rfc-decision",
-      "context": "Multiplayer Edition avoids shared passwords and central user databases by combining per-document Ed25519 capability invites (`stddoc-invite/1`) with a host-enforced four-role RBAC ledger (`members.jsonl`).",
-      "metrics": [
-        {"label": "Channel Scope", "value": "doc:<id>", "delta": "single-doc caveat", "tone": "green", "pct": 100},
-        {"label": "Secret Exposure", "value": "0 bytes", "delta": "proof signed locally", "tone": "green", "pct": 100},
-        {"label": "Reader Write", "value": "Blocked", "delta": "server-side RBAC", "tone": "purple", "pct": 100}
+      "layout": "split",
+      "title": "3 · RBAC & Security Model",
+      "tagline": "Ed25519 capability invites, zero-secret relay proofs, and persistent 4-role RBAC",
+      "status": "LIVE",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        }
       ],
-      "options": [
+      "aside_blocks": [
         {
-          "eyebrow": "ROLE 1 · FULL CONTROL",
-          "title": "owner",
-          "metric": "Host authority",
-          "tone": "amber",
-          "body": "Mints invites, promotes or demotes member roles, revokes peers, publishes updated snapshots, and submits comments."
+          "type": "kv",
+          "rows": [
+            {
+              "k": "Default Role",
+              "v": "`commenter` (safe default)"
+            },
+            {
+              "k": "Ledger File",
+              "v": "`members.jsonl` (append-only)"
+            },
+            {
+              "k": "Revoke Code",
+              "v": "`member_revoked`"
+            },
+            {
+              "k": "Channel Scope",
+              "v": "`doc:<id>`"
+            }
+          ]
         },
         {
-          "eyebrow": "ROLE 2 · CO-AUTHOR",
-          "title": "editor",
-          "metric": "Read + Comment + Edit",
-          "tone": "green",
-          "body": "Collaborates on document content and submits signed comments into the shared feedback loop."
+          "type": "audit-checklist",
+          "id": "rbac-security-audit",
+          "title": "Threat Boundary & Security Checks",
+          "interactive": true,
+          "groups": [
+            {
+              "title": "Cryptographic & Host Gates",
+              "tone": "green",
+              "open": true,
+              "items": [
+                {
+                  "id": "SEC-01",
+                  "title": "Invite secret never crosses relay (`0 bytes` exposed)",
+                  "status": "pass",
+                  "meta": "Peer signs `JoinProofBytes` locally",
+                  "evidence": "Relay observers cannot replay or re-bind the join"
+                },
+                {
+                  "id": "SEC-02",
+                  "title": "`max_uses` (1–64) & expiry enforced on host clock",
+                  "status": "pass",
+                  "meta": "Recorded in `invites/<invite_key>.json`",
+                  "evidence": "Tampered invite links cannot raise seat limits"
+                },
+                {
+                  "id": "SEC-03",
+                  "title": "`reader` comments rejected server-side (`RoleCanComment == false`)",
+                  "status": "pass",
+                  "meta": "Checked on every inbound signed comment",
+                  "evidence": "Unknown roles fail loudly in `NormalizeRole`"
+                }
+              ]
+            }
+          ]
         },
         {
-          "eyebrow": "ROLE 3 · DEFAULT INVITE",
-          "title": "commenter",
-          "metric": "Read + Comment",
+          "type": "callout",
+          "kind": "red",
+          "lead": "Threat Boundary: Revocation Persistence",
+          "body": "`stddoc__members(action=\"revoke\", pubkey=...)` appends `revoked: true` to `members.jsonl`. Both live and restarted hosts refuse subsequent comments or joins with `member_revoked`."
+        }
+      ],
+      "blocks": [
+        {
+          "type": "prose",
+          "lede": true,
+          "text": "Multiplayer Edition replaces shared passwords and central user tables with per-document Ed25519 capability invites (`stddoc-invite/1`) and a persistent host-enforced four-role RBAC ledger (`members.jsonl`)."
+        },
+        {
+          "type": "metric-strip",
+          "caption": "Security Invariants",
+          "items": [
+            {
+              "label": "Channel Scope",
+              "value": "doc:<id>",
+              "delta": "single-doc caveat",
+              "tone": "green",
+              "pct": 100
+            },
+            {
+              "label": "Secret Exposure",
+              "value": "0 bytes",
+              "delta": "proof signed locally",
+              "tone": "green",
+              "pct": 100
+            },
+            {
+              "label": "Reader Write",
+              "value": "Blocked",
+              "delta": "server-side RBAC",
+              "tone": "purple",
+              "pct": 100
+            }
+          ]
+        },
+        {
+          "type": "cardgrid",
+          "cards": [
+            {
+              "ent": "amber",
+              "title": "owner · Full Control",
+              "icon": "👑",
+              "body": "Mints invites, promotes or demotes member roles, revokes peers, publishes snapshots, and submits comments."
+            },
+            {
+              "ent": "green",
+              "title": "editor · Co-Author",
+              "icon": "✏️",
+              "body": "Collaborates on document content and submits signed comments into the shared feedback loop."
+            },
+            {
+              "ent": "purple",
+              "title": "commenter · Default Invite",
+              "icon": "💬",
+              "body": "Default role when role is omitted on share. Receives live mirrors, reports presence, and posts inline comments."
+            },
+            {
+              "ent": "red",
+              "title": "reader · Strict Read-Only",
+              "icon": "👁️",
+              "body": "Receives live snapshots and walkthrough reloads, while inbound comments are rejected server-side."
+            }
+          ]
+        },
+        {
+          "type": "accordion",
+          "id": "rbac-tradeoffs",
+          "title": "Security Design Tradeoffs",
+          "items": [
+            {
+              "summary": "Why the invite secret never crosses the relay",
+              "badge": "SECURITY",
+              "open": true,
+              "body": "On `join`, the peer signs a proof over `(doc_id, invite_key, player_pubkey, name)` locally and sends only the proof inside a message signed by the peer's own key — relay observers cannot re-bind it."
+            },
+            {
+              "summary": "Why max_uses and expiry are enforced on the host's clock",
+              "badge": "HOST GATE",
+              "body": "The host records `invites/<invite_key>.json` locally with `max_uses` (1..64) and `exp`. A tampered link can never raise its own seat limit."
+            },
+            {
+              "summary": "How revocation persists across restarts",
+              "badge": "PERSISTENCE",
+              "body": "`stddoc__members(action=\"revoke\", pubkey=...)` appends `revoked: true` to `members.jsonl`. Both live and restarted hosts refuse subsequent comments or joins with `member_revoked`."
+            }
+          ]
+        },
+        {
+          "type": "evidence-matrix",
+          "caption": "Verified Security Guarantees",
+          "rows": [
+            {
+              "claim": "Empty role defaults safely to commenter; unknown roles fail loudly",
+              "level": "CITED",
+              "command": "NormalizeRole (owner | editor | commenter | reader)",
+              "verdict": "PASS"
+            },
+            {
+              "claim": "Reader comments are rejected; revoked members fail with member_revoked",
+              "level": "CITED",
+              "command": "RoleCanComment + RevokeMember -> members.jsonl",
+              "verdict": "PASS"
+            },
+            {
+              "claim": "Published guide passes zero-CDN freeze gate with 0 external refs",
+              "level": "MEASURED",
+              "command": "stddoc freeze examples/multiplayer-quickstart/published",
+              "verdict": "PASS"
+            }
+          ]
+        },
+        {
+          "type": "control",
+          "id": "rbac-default-role",
+          "prompt": "Keep 'commenter' as the default invite role when unspecified?",
+          "control": "radio",
+          "choices": [
+            {
+              "value": "commenter",
+              "label": "Keep commenter (lowest friction for review)"
+            },
+            {
+              "value": "reader",
+              "label": "Default to reader (strictest default)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "daemon-quickstart",
+      "group": "Single-Host Daemon",
+      "layout": "dashboard",
+      "title": "4 · Single-Host Daemon & Hub Control Plane",
+      "tagline": "one loopback host (127.0.0.1:33333) serving Hub /, /d/<slug>/, read-only overlays, and 1-socket SSE",
+      "status": "LIVE",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        },
+        {
+          "type": "metric-strip",
+          "caption": "Single-Host Runtime KPIs",
+          "items": [
+            {
+              "label": "Bind Address",
+              "value": "127.0.0.1:33333",
+              "delta": "loopback-first default",
+              "tone": "green",
+              "pct": 100
+            },
+            {
+              "label": "Hub Dashboard",
+              "value": "/",
+              "delta": "live mounts + status",
+              "tone": "glow",
+              "pct": 100
+            },
+            {
+              "label": "Storage Model",
+              "value": "Overlay",
+              "delta": "0555 read-only safe",
+              "tone": "purple",
+              "pct": 100
+            },
+            {
+              "label": "SSE Multiplexing",
+              "value": "1 Socket",
+              "delta": "/d/<slug>/events",
+              "tone": "amber",
+              "pct": 100
+            }
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "type": "prose",
+          "lede": true,
+          "text": "`stddoc serve <dir>` mounts into one shared local host (`127.0.0.1:33333+`) behind a unified Hub Dashboard (`/`) and path-scoped `/d/<slug>/` routes — leaving mounted document directories completely untouched on disk."
+        },
+        {
+          "type": "bento-grid",
+          "title": "Daemon Control Surface",
+          "cards": [
+            {
+              "eyebrow": "START & STATUS",
+              "title": "stddoc daemon start",
+              "metric": "127.0.0.1:33333",
+              "tone": "green",
+              "body": "Binds loopback port 33333 (override with `--port`, `--state-dir`, `--bind-all`). Inspect with `stddoc daemon status`, stop with `stddoc daemon stop`."
+            },
+            {
+              "eyebrow": "MOUNT DOC",
+              "title": "stddoc serve ./published",
+              "metric": "/d/<slug>/",
+              "tone": "purple",
+              "body": "Registers a slug into the running host and opens `http://127.0.0.1:33333/d/<slug>/` while listing on Hub `/`."
+            },
+            {
+              "eyebrow": "READ-ONLY OVERLAY",
+              "title": "~/.config/stddoc/state/<slug>/",
+              "metric": "0555 safe",
+              "tone": "amber",
+              "body": "Feedback (`inbox.jsonl`, `history.json`) and co-drawing boards (`canvas-<id>-scene.json`) stay out-of-tree so read-only dirs never fail."
+            },
+            {
+              "eyebrow": "SINGLE-SOCKET SSE",
+              "title": "GET /d/<slug>/events",
+              "metric": "1 stream / tab",
+              "tone": "green",
+              "body": "Multiplexes `reload`, `feedback`, and `presence` frames over one persistent SSE stream per document tab."
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "mode": "command",
+          "caption": "Everyday daemon lifecycle: start, mount, list, inspect, unmount, or run standalone",
+          "spans": [
+            {
+              "cls": "keyword",
+              "text": "stddoc "
+            },
+            {
+              "cls": "plain",
+              "text": "daemon start\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc "
+            },
+            {
+              "cls": "plain",
+              "text": "serve ./published --slug design-review --note "
+            },
+            {
+              "cls": "string",
+              "text": "\"Q4 architecture\"\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc "
+            },
+            {
+              "cls": "plain",
+              "text": "ls && stddoc status design-review\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc "
+            },
+            {
+              "cls": "plain",
+              "text": "unmount design-review\n"
+            },
+            {
+              "cls": "comment",
+              "text": "# Escape hatch for a one-off isolated server:\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc "
+            },
+            {
+              "cls": "plain",
+              "text": "serve ./published --standalone --port 33334"
+            }
+          ]
+        },
+        {
+          "type": "kv",
+          "rows": [
+            {
+              "k": "Discovery 1",
+              "v": "`STDDOC_HOST_URL` environment variable"
+            },
+            {
+              "k": "Discovery 2",
+              "v": "`~/.config/stddoc/daemon.json` (validated via `GET /health`)"
+            },
+            {
+              "k": "Restart Restore",
+              "v": "`<state_dir>/mounts.json` automatically re-mounts on restart"
+            },
+            {
+              "k": "Hub Route",
+              "v": "`http://127.0.0.1:33333/` (all active mounts & feedback counts)"
+            }
+          ]
+        },
+        {
+          "type": "control",
+          "id": "daemon-ready",
+          "prompt": "Have you verified the Hub Dashboard on http://127.0.0.1:33333/?",
+          "control": "radio",
+          "choices": [
+            {
+              "value": "yes",
+              "label": "Yes — Hub and /d/<slug>/ are live"
+            },
+            {
+              "value": "standalone",
+              "label": "Using --standalone mode for now"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "embedding-host",
+      "group": "Single-Host Daemon",
+      "layout": "atlas",
+      "title": "5 · Embedding go/pkg/stddocserve",
+      "tagline": "pure Go stdlib multi-document HTTP host with zero external dependencies and clean hooks",
+      "status": "LIVE",
+      "header_blocks": [
+        {
+          "type": "theme-switcher",
+          "label": "Visual Voice"
+        }
+      ],
+      "aside_blocks": [
+        {
+          "type": "kv",
+          "rows": [
+            {
+              "k": "Constructor",
+              "v": "`stddocserve.NewHost(Config)`"
+            },
+            {
+              "k": "HTTP Handler",
+              "v": "`Host.Handler() http.Handler`"
+            },
+            {
+              "k": "Lifecycle",
+              "v": "`Host.Mount` / `Host.Unmount`"
+            },
+            {
+              "k": "Outbound Hook",
+              "v": "`Host.OnFeedback(slug, payload)`"
+            },
+            {
+              "k": "Inbound Push",
+              "v": "`Host.PublishEvent(slug, typ, data)`"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "red",
+          "lead": "Zero-Dependency Boundary",
+          "body": "`go/pkg/stddocserve` imports Go standard library packages only — zero database drivers, zero cgo, zero relay transport. Gateways import `stddocserve`, never the reverse."
+        },
+        {
+          "type": "legend",
+          "items": [
+            {
+              "kind": "green",
+              "label": "Pure Go Stdlib"
+            },
+            {
+              "kind": "purple",
+              "label": "HTTP Router"
+            },
+            {
+              "kind": "amber",
+              "label": "Multiplayer Seam"
+            },
+            {
+              "kind": "red",
+              "label": "One-Way Boundary"
+            }
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "type": "band",
+          "id": "stddocserve-arch",
+          "label": "ARCHITECTURE DIAGRAM",
+          "title": "go/pkg/stddocserve Internal Topology",
+          "content": [
+            {
+              "type": "prose",
+              "text": "Any Go HTTP service or MCP gateway can embed `stddoc/pkg/stddocserve` directly without shelling out to a separate process. Mount it at root or under `BasePrefix` (e.g. `\"/stddoc\"`)."
+            },
+            {
+              "type": "diagram",
+              "dtype": "architecture",
+              "engine": "d2",
+              "label": "go/pkg/stddocserve Host, Router, Overlay & SSE Event Bus (In-Process D2 SVG)",
+              "d2": "direction: down\ngateway: \"Embedding Go Service / Gateway\" {\n  strip: \"http.StripPrefix(BasePrefix, host.Handler())\"\n}\nhost: \"stddocserve.Host\" {\n  router: \"HTTP Router\\nHub / · /health · /api/v1/* · /d/<slug>/*\"\n  overlay: \"Read-Only State Overlay\\ninbox.jsonl · history.json · canvas-*-scene.json\"\n  sse: \"SSE Broker\\n/d/<slug>/events (reload | feedback | presence)\"\n  router -> overlay: \"persist feedback & scene\"\n  router -> sse: \"stream events\"\n}\ngateway.strip -> host.router: \"HTTP requests\"\nhost.overlay -> gateway: \"OnFeedback(slug, payload)\"\ngateway -> host.sse: \"PublishEvent(slug, type, data)\"",
+              "theme": 0
+            },
+            {
+              "type": "metric-strip",
+              "caption": "SDK Package Guarantees",
+              "items": [
+                {
+                  "label": "External Deps",
+                  "value": "0",
+                  "delta": "Go stdlib only",
+                  "tone": "green",
+                  "pct": 100
+                },
+                {
+                  "label": "Control Routes",
+                  "value": "6",
+                  "delta": "/health + /api/v1/*",
+                  "tone": "purple",
+                  "pct": 100
+                },
+                {
+                  "label": "SSE Stream",
+                  "value": "Live",
+                  "delta": "/d/<slug>/events",
+                  "tone": "green",
+                  "pct": 100
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "band",
+          "id": "go-components",
+          "label": "COMPONENTS",
+          "title": "Core Host, HTTP Router & Multiplayer Seam",
           "tone": "purple",
-          "body": "Default role when `role` is omitted on `share`. Receives live mirrors, reports presence, and posts signed inline comments."
+          "content": [
+            {
+              "type": "grid",
+              "across": 3,
+              "content": [
+                {
+                  "type": "arch-card",
+                  "layer": "CORE HOST",
+                  "name": "stddocserve.NewHost(Config)",
+                  "status": "LIVE",
+                  "tone": "green",
+                  "summary": "Thread-safe multi-document `Host` with `StateRoot`, `LibDir`, optional `BasePrefix`, and loopback-first `Listen`.",
+                  "invariants": [
+                    "Zero external deps",
+                    "Read-only overlay default",
+                    "Manifest restart restore"
+                  ],
+                  "owner": "go/pkg/stddocserve/host.go",
+                  "dependencies": [
+                    "net/http",
+                    "encoding/json",
+                    "os",
+                    "sync"
+                  ]
+                },
+                {
+                  "type": "arch-card",
+                  "layer": "HTTP ROUTER",
+                  "name": "Host.Handler()",
+                  "status": "LIVE",
+                  "tone": "purple",
+                  "summary": "Serves Hub `/`, `/health`, `/lib/*`, `/api/v1/mounts`, `/api/v1/status/<slug>`, `/d/<slug>/...`, and `/d/<slug>/events`.",
+                  "invariants": [
+                    "Cache-Control: no-store",
+                    "Path traversal containment",
+                    "Idempotent widget injection"
+                  ],
+                  "owner": "go/pkg/stddocserve/http.go",
+                  "dependencies": [
+                    "Host.Mount",
+                    "Host.Unmount",
+                    "Host.Status"
+                  ]
+                },
+                {
+                  "type": "arch-card",
+                  "layer": "MULTIPLAYER SEAM",
+                  "name": "OnFeedback + PublishEvent",
+                  "status": "LIVE",
+                  "tone": "amber",
+                  "summary": "Outbound `OnFeedback(slug, payload)` fires after browser comments land; inbound `PublishEvent(slug, eventType, data)` pushes SSE frames.",
+                  "invariants": [
+                    "Non-blocking slow consumers",
+                    "Zero relay dependency in core"
+                  ],
+                  "owner": "go/pkg/stddocserve/events.go",
+                  "dependencies": [
+                    "text/event-stream"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "accordion",
+              "id": "embed-contracts",
+              "title": "API & Boundary Contracts",
+              "items": [
+                {
+                  "summary": "HTTP Control API surface (mounted at root or under BasePrefix)",
+                  "badge": "API",
+                  "open": true,
+                  "body": "`GET /health`, `GET /api/v1/mounts`, `POST /api/v1/mounts`, `GET /api/v1/mounts/<slug>`, `DELETE /api/v1/mounts/<slug>`, `GET /api/v1/status/<slug>`, `POST /d/<slug>/feedback`, and `GET /d/<slug>/events`."
+                },
+                {
+                  "summary": "Zero-dependency boundary",
+                  "badge": "INVARIANT",
+                  "body": "`go/pkg/stddocserve` never imports database drivers, cgo, or host-gateway packages. Gateways import `stddocserve` — never the reverse."
+                }
+              ]
+            }
+          ]
         },
         {
-          "eyebrow": "ROLE 4 · STRICT READ-ONLY",
-          "title": "reader",
-          "metric": "Read Only",
-          "tone": "red",
-          "body": "Receives live document snapshots and walkthrough updates, but inbound comments are rejected server-side (`RoleCanComment == false`)."
+          "type": "band",
+          "id": "verification",
+          "label": "VERIFICATION",
+          "title": "Measured Evidence & Release History",
+          "tone": "green",
+          "content": [
+            {
+              "type": "evidence-matrix",
+              "caption": "Verified Host Package Invariants",
+              "rows": [
+                {
+                  "claim": "Zero external dependencies in go/pkg/stddocserve",
+                  "level": "MEASURED",
+                  "command": "cd go && go list -f '{{.Imports}}' ./pkg/stddocserve",
+                  "verdict": "PASS"
+                },
+                {
+                  "claim": "Read-only 0555 doc directory serves and collects feedback via overlay",
+                  "level": "MEASURED",
+                  "command": "cd go && go test -race ./pkg/stddocserve/...",
+                  "verdict": "PASS"
+                }
+              ]
+            },
+            {
+              "type": "changelog",
+              "title": "stddocserve Release History",
+              "releases": [
+                {
+                  "version": "v0.15.0",
+                  "date": "2026-12-04",
+                  "summary": "Initial release of pure-Go multi-document host and Multiplayer hooks.",
+                  "entries": [
+                    {
+                      "kind": "added",
+                      "text": "`stddoc daemon start|status|stop`, `stddoc unmount <slug>`, and `--standalone` escape hatch."
+                    },
+                    {
+                      "kind": "added",
+                      "text": "`go/pkg/stddocserve` with read-only overlay, SSE `/d/<slug>/events`, `OnFeedback`, and `PublishEvent`."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
-      ],
-      "tradeoffs": [
-        {
-          "summary": "Why the invite secret never crosses the relay",
-          "badge": "SECURITY",
-          "open": true,
-          "body": "An invite carries a throwaway Ed25519 invite key plus a host-signed capability scoped strictly to `channel_prefix = doc:<id>`. On `join`, the peer signs a proof over `(doc_id, invite_key, player_pubkey, name)` locally and sends only the proof inside a message signed by the peer's own key — an eavesdropper cannot copy and re-bind a join to another key."
-        },
-        {
-          "summary": "Why max_uses and expiry are enforced on the host's own clock",
-          "badge": "HOST GATE",
-          "body": "The host records `invites/<invite_key>.json` locally with `max_uses` (1..64) and `exp`. Because `max_uses` is never trusted from the invite link itself, a modified link cannot inflate its own seat limit or bypass expiry."
-        },
-        {
-          "summary": "How revocation works across restarts",
-          "badge": "PERSISTENCE",
-          "body": "`stddoc__members(action=\"revoke\", pubkey=...)` appends a `revoked: true` record to `members.jsonl`. Both live sessions and restarted hosts refuse subsequent comments or re-joins from that key with reason `member_revoked`."
-        }
-      ],
-      "evidence": [
-        {"claim": "Empty role defaults safely to commenter; unknown roles fail loudly", "level": "CITED", "command": "NormalizeRole (owner | editor | commenter | reader)", "verdict": "PASS"},
-        {"claim": "Reader comments are rejected; revoked members fail with member_revoked", "level": "CITED", "command": "RoleCanComment + RevokeMember -> members.jsonl", "verdict": "PASS"},
-        {"claim": "Published guide passes zero-CDN freeze gate with 0 external refs", "level": "MEASURED", "command": "stddoc freeze examples/multiplayer-quickstart/published", "verdict": "PASS"}
-      ],
-      "decision": {
-        "id": "rbac-default-role",
-        "prompt": "Keep 'commenter' as the default invite role when unspecified?",
-        "control": "radio",
-        "choices": [
-          {"value": "commenter", "label": "Keep commenter (lowest friction for review)"},
-          {"value": "reader", "label": "Default to reader (strictest default)"}
-        ]
-      }
+      ]
     }
   ]
 }

@@ -162,66 +162,74 @@ func onlyKey(m *wire.OrderedMap, only string) bool {
 // sectionsRender is the hand-coded sections/items/citations region
 // The block IS the node.
 func sectionsRender(n *wire.OrderedMap, ctx *template.Ctx) (string, error) {
-	num := str(n, "_number")
 	var h strings.Builder
 	secs := list(n, "sections")
 	if len(secs) > 0 {
 		h.WriteString("<h2>Sections</h2>")
 	}
 	for j0, sv := range secs {
-		j := j0 + 1
 		s, _ := omap(sv)
-		sid, sanchor := ctx.Anchor(str(n, "slug"), j)
-		h.WriteString("<div class='section' id='" + sid + "' data-cf-anchor='" + esc(sanchor) + "'>" +
-			"<div class='section-head'>")
-		if truthy(get(s, "icon")) {
-			h.WriteString("<span>" + esc(str(s, "icon")) + "</span>")
-		}
-		secNo := "&sect;" + itoa(j)
-		if num != "" {
-			secNo = num + " &sect;" + itoa(j)
-		}
-		h.WriteString("<h3><span class='secnum'>" + secNo + "</span>" + esc(get(s, "name")) + "</h3>")
-		if truthy(get(s, "tag")) {
-			h.WriteString("<span class='tag'>" + esc(str(s, "tag")) + "</span>")
-		}
-		h.WriteString("</div>")
-		if truthy(get(s, "summary")) {
-			h.WriteString("<div class='summary'>" + richText(str(s, "summary")) + "</div>")
-		}
-		for k0, iv := range list(s, "items") {
-			k := k0 + 1
-			it, _ := omap(iv)
-			iid, ianchor := ctx.Anchor(str(n, "slug"), j, k)
-			h.WriteString("<div class='item' id='" + iid + "' data-cf-anchor='" + esc(ianchor) + "'>" +
-				"<div class='item-name'>" + esc(get(it, "name")) + "</div>")
-			if truthy(get(it, "desc")) {
-				h.WriteString("<div class='item-desc'>" + richText(str(it, "desc")) + "</div>")
-			}
-			if cites := list(it, "citations"); len(cites) > 0 {
-				h.WriteString("<ul class='impl'>")
-				for _, cv := range cites {
-					c, _ := omap(cv)
-					line := ""
-					if truthy(get(c, "line")) {
-						line = "<span class='line'>:" + esc(get(c, "line")) + "</span>"
-					}
-					evd := ""
-					if truthy(get(c, "evidence")) {
-						evd = "<span class='ev " + esc(get(c, "evidence")) + "'>" + esc(get(c, "evidence")) + "</span>"
-					}
-					note := ""
-					if truthy(get(c, "note")) {
-						note = "<span class='note'>" + esc(get(c, "note")) + "</span>"
-					}
-					h.WriteString("<li>" + esc(get(c, "path")) + line + evd + note + "</li>")
-				}
-				h.WriteString("</ul>")
-			}
-			h.WriteString(ctx.RenderEvidence(it))
-			h.WriteString("</div>")
-		}
-		h.WriteString("</div>")
+		h.WriteString(renderSingleSection(n, s, j0, ctx))
 	}
 	return h.String(), nil
+}
+
+// renderSingleSection renders one section card (shared by sectionsRender and
+// the tabbed layout's auto-promotion of sections into tab panels).
+func renderSingleSection(n, s *wire.OrderedMap, j0 int, ctx *template.Ctx) string {
+	num := str(n, "_number")
+	j := j0 + 1
+	sid, sanchor := ctx.Anchor(str(n, "slug"), j)
+	var h strings.Builder
+	h.WriteString("<div class='section' id='" + sid + "' data-cf-anchor='" + esc(sanchor) + "'>" +
+		"<div class='section-head'>")
+	if truthy(get(s, "icon")) {
+		h.WriteString("<span>" + esc(str(s, "icon")) + "</span>")
+	}
+	secNo := "&sect;" + itoa(j)
+	if num != "" {
+		secNo = num + " &sect;" + itoa(j)
+	}
+	h.WriteString("<h3><span class='secnum'>" + secNo + "</span>" + esc(get(s, "name")) + "</h3>")
+	if truthy(get(s, "tag")) {
+		h.WriteString("<span class='tag'>" + esc(str(s, "tag")) + "</span>")
+	}
+	h.WriteString("</div>")
+	if truthy(get(s, "summary")) {
+		h.WriteString("<div class='summary'>" + richText(str(s, "summary")) + "</div>")
+	}
+	for k0, iv := range list(s, "items") {
+		k := k0 + 1
+		it, _ := omap(iv)
+		iid, ianchor := ctx.Anchor(str(n, "slug"), j, k)
+		h.WriteString("<div class='item' id='" + iid + "' data-cf-anchor='" + esc(ianchor) + "'>" +
+			"<div class='item-name'>" + esc(get(it, "name")) + "</div>")
+		if truthy(get(it, "desc")) {
+			h.WriteString("<div class='item-desc'>" + richText(str(it, "desc")) + "</div>")
+		}
+		if cites := list(it, "citations"); len(cites) > 0 {
+			h.WriteString("<ul class='impl'>")
+			for _, cv := range cites {
+				c, _ := omap(cv)
+				line := ""
+				if truthy(get(c, "line")) {
+					line = "<span class='line'>:" + esc(get(c, "line")) + "</span>"
+				}
+				evd := ""
+				if truthy(get(c, "evidence")) {
+					evd = "<span class='ev " + esc(get(c, "evidence")) + "'>" + esc(get(c, "evidence")) + "</span>"
+				}
+				note := ""
+				if truthy(get(c, "note")) {
+					note = "<span class='note'>" + esc(get(c, "note")) + "</span>"
+				}
+				h.WriteString("<li>" + esc(get(c, "path")) + line + evd + note + "</li>")
+			}
+			h.WriteString("</ul>")
+		}
+		h.WriteString(ctx.RenderEvidence(it))
+		h.WriteString("</div>")
+	}
+	h.WriteString("</div>")
+	return h.String()
 }

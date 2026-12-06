@@ -1,0 +1,42 @@
+{
+  "name": "atlas",
+  "label": "Wide Visual Atlas",
+  "category": "visual",
+  "description": "1480px visual-first canvas with sticky top nav, derived diagram and section jump chips, and collapsible annotation/legend rail.",
+  "shell_class": "shell atlas-shell",
+  "nav_mode": "top-nav",
+  "supports": ["top_nav", "search_box", "breadcrumb", "header_blocks", "atlas_jump", "aside_blocks", "toc_aside"],
+  "css": ".topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 24px;margin-bottom:8px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}\n.topnav .brand{font-weight:700;color:var(--text);font-size:15px}\n.topnav .brand:hover{text-decoration:none;color:var(--glow)}\n.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}\n.topnav .tn-link{color:var(--text-faint);font-size:13.5px}\n.topnav .tn-link:hover{color:var(--glow);text-decoration:none}\n.topnav .tn-link.active{color:var(--glow);font-weight:600}\n.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}\n.shell.atlas-shell{grid-template-columns:1fr;max-width:1480px;margin:0 auto}\n.atlas-main{padding:0 24px 64px;min-width:0}\n.atlas-head{padding-top:16px;margin-bottom:16px}\n.atlas-header-blocks{margin:12px 0}\n.atlas-jump{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;margin:12px 0 0;background:color-mix(in oklab,var(--surface) 88%,transparent);border:1px solid var(--border);border-radius:10px}\n.atlas-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-family:var(--mono);color:var(--text-2);background:var(--surface2);border:1px solid var(--border);text-decoration:none;transition:border-color .15s,color .15s}\n.atlas-chip:hover{border-color:var(--glow);color:var(--glow);text-decoration:none}\n.atlas-chip-kind{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-faint)}\n.atlas-stage{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}\n.atlas-stage.atlas-with-rail{grid-template-columns:minmax(0,1fr) 310px}\n.atlas-canvas{max-width:none;margin:0;padding:0 0 32px}\n.atlas-canvas .diagram-svg svg,.atlas-canvas .fframe-svg svg{max-width:100%;height:auto}\n.atlas-rail{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;background:color-mix(in oklab,var(--surface) 88%,transparent);border:1px solid var(--border);border-radius:12px;padding:14px 16px}\n.atlas-rail .otp{position:static;max-height:none;padding:0}\n.atlas-rail-toggle{width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;border-bottom:1px solid var(--border);padding:0 0 8px;margin-bottom:10px;color:var(--glow);font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}\n.atlas-rail.is-collapsed .atlas-rail-body{display:none}\n.atlas-rail.is-collapsed .atlas-rail-toggle{margin-bottom:0;border-bottom-color:transparent}\n@media(max-width:1100px){.atlas-stage.atlas-with-rail{grid-template-columns:1fr}.atlas-rail{position:static;max-height:none}}\n@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.atlas-jump,.atlas-chip,.atlas-rail{border:1px solid CanvasText}}\n@media (prefers-reduced-motion: reduce){.atlas-chip{transition:none}}\n@media print{.topnav,.crumb,.atlas-jump,.atlas-rail-toggle{display:none}.atlas-stage.atlas-with-rail{grid-template-columns:1fr}.atlas-rail{position:static;max-height:none}.shell.atlas-shell{max-width:none}}",
+  "script": "(function(){var btn=document.querySelector('.atlas-rail-toggle');if(!btn)return;var rail=btn.closest('.atlas-rail');if(!rail)return;btn.addEventListener('click',function(){var collapsed=rail.classList.toggle('is-collapsed');btn.setAttribute('aria-expanded',collapsed?'false':'true');});})();",
+  "node_shell": [
+    "<div class='shell atlas-shell'>",
+    {"slot": "top_nav"},
+    "<div class='atlas-main'>",
+    "<header class='atlas-head'>",
+    {"slot": "breadcrumb"},
+    {"slot": "title_block"},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<div class='atlas-header-blocks'>", {"slot": "header_blocks"}, "</div>"]},
+    {"if": {"truthy": "has_atlas_jump"}, "then": [{"slot": "atlas_jump"}]},
+    "</header>",
+    "<div class='atlas-stage",
+    {"if": {"or": [{"truthy": "has_aside_blocks"}, {"truthy": "has_toc_aside"}]}, "then": [" atlas-with-rail"]},
+    "'>",
+    "<main class='wrap atlas-canvas'>",
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main>",
+    {"if": {"truthy": "has_aside_blocks"}, "then": ["<aside class='atlas-rail' aria-label='Annotations'><button type='button' class='atlas-rail-toggle' aria-expanded='true'>Legend &amp; Notes</button><div class='atlas-rail-body'>", {"slot": "aside_blocks"}, "</div></aside>"], "else": [{"if": {"truthy": "has_toc_aside"}, "then": ["<aside class='atlas-rail' aria-label='On this page'>", {"slot": "toc_aside"}, "</aside>"]}]},
+    "</div></div></div>",
+    {"slot": "script_tag"}
+  ],
+  "index_shell": [
+    "<div class='shell atlas-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap atlas-canvas'>",
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

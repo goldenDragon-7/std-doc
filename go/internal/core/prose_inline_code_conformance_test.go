@@ -3,7 +3,7 @@ package core
 // prose_inline_code_conformance_test.go — the ATTESTER's minted fixture guard
 // for gitea #10 (attester-std-doc-stage3-r1, 2026-11-05).
 //
-// WHY THIS EXISTS, in XO master-purr's words (2026-11-05 23:30 PST):
+// WHY THIS EXISTS (review note, 2026-11-05):
 //
 //	"A conformance suite with no fixture for the behaviour you just changed
 //	 cannot regress when someone changes it back. Have the attester mint it as

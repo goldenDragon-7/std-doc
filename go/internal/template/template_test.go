@@ -155,3 +155,56 @@ func TestRichInlineOp(t *testing.T) {
 		t.Errorf("richinline custom hook: called=%v got=%q", called, gotFn)
 	}
 }
+
+func TestSafeHTMLOp(t *testing.T) {
+	data := blockToOMap(t, map[string]any{"svg": "<svg><rect/></svg>"})
+	tmpl := []any{map[string]any{"safe_html": "svg"}}
+	gotNil, err := Render(tmpl, data, &Ctx{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotNil != "&lt;svg&gt;&lt;rect/&gt;&lt;/svg&gt;" {
+		t.Errorf("safe_html nil fallback must escape: got %q", gotNil)
+	}
+	gotSan, err := Render(tmpl, data, &Ctx{SanitizeHTML: func(s string) (string, error) {
+		return s, nil
+	}})
+	if err != nil || gotSan != "<svg><rect/></svg>" {
+		t.Errorf("safe_html with sanitizer: got=%q err=%v", gotSan, err)
+	}
+}
+
+// TestSlotOp proves {"slot": "<name>"} reads ONLY from Ctx.Slots (emitting
+// trusted HTML verbatim), returns "" when absent, and NEVER falls back to
+// untrusted user data carrying a matching key.
+func TestSlotOp(t *testing.T) {
+	data := blockToOMap(t, map[string]any{
+		"main":    "<script>alert(1)</script>",
+		"missing": "UNTRUSTED_MISSING",
+	})
+	tmpl := []any{
+		"[", map[string]any{"slot": "main"}, "|",
+		map[string]any{"slot": "missing"}, "]",
+	}
+
+	got, err := Render(tmpl, data, &Ctx{
+		Slots: map[string]string{
+			"main": "<main>trusted</main>",
+		},
+	})
+	if err != nil {
+		t.Fatalf("Render slot op: %v", err)
+	}
+	if want := "[<main>trusted</main>|]"; got != want {
+		t.Errorf("slot op: got %q, want %q", got, want)
+	}
+
+	// Nil Slots must also emit "" and never read user data.
+	gotNil, err := Render(tmpl, data, &Ctx{})
+	if err != nil {
+		t.Fatalf("Render slot op (nil Slots): %v", err)
+	}
+	if gotNil != "[|]" {
+		t.Errorf("slot op nil Slots: got %q, want %q", gotNil, "[|]")
+	}
+}

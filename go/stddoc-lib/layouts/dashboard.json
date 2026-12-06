@@ -1,0 +1,36 @@
+{
+  "name": "dashboard",
+  "label": "Executive KPI Dashboard",
+  "category": "analytics",
+  "description": "1440px wide control surface with sticky top nav, full-width header KPI/control band, and compact multi-column workspace.",
+  "shell_class": "shell dashboard-shell",
+  "nav_mode": "top-nav",
+  "supports": ["top_nav", "search_box", "breadcrumb", "header_blocks"],
+  "css": ".topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 24px;margin-bottom:8px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}\n.topnav .brand{font-weight:700;color:var(--text);font-size:15px}\n.topnav .brand:hover{text-decoration:none;color:var(--glow)}\n.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}\n.topnav .tn-link{color:var(--text-faint);font-size:13.5px}\n.topnav .tn-link:hover{color:var(--glow);text-decoration:none}\n.topnav .tn-link.active{color:var(--glow);font-weight:600}\n.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}\n.shell.dashboard-shell{grid-template-columns:1fr;max-width:1440px;margin:0 auto}\n.dashboard-wrap{max-width:none;padding:18px 24px 64px}\n.dash-head{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}\n.dash-kpi-band{background:color-mix(in oklab,var(--surface) 92%,var(--bg));border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 20px}\n.dash-workspace{display:flex;flex-direction:column;gap:12px}\n.dashboard-wrap .section{padding:13px 15px;margin:8px 0}\n.dashboard-wrap h2{margin:20px 0 10px;font-size:16px}\n@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.dash-kpi-band{border:1px solid CanvasText}}\n@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}\n@media print{.topnav,.crumb{display:none}.dash-kpi-band{border:1px solid #999}.shell.dashboard-shell{max-width:none}}",
+  "script": "",
+  "node_shell": [
+    "<div class='shell dashboard-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap dashboard-wrap'>",
+    "<div class='dash-head'>",
+    {"slot": "breadcrumb"},
+    {"slot": "title_block"},
+    "</div>",
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<section class='dash-kpi-band' aria-label='Key metrics'>", {"slot": "header_blocks"}, "</section>"]},
+    "<div class='dash-workspace'>",
+    {"slot": "body"},
+    "</div>",
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "index_shell": [
+    "<div class='shell dashboard-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap dashboard-wrap'>",
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

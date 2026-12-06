@@ -498,3 +498,433 @@ func TestOnFeedbackHookAndZeroChromePresenceInjection(t *testing.T) {
 		t.Fatalf("OnFeedback mismatch: slug=%q payload=%s", gotSlug, string(gotPayload))
 	}
 }
+
+func TestMultiplexedAllEventsSSEAndDeferredSingleLeaderClient(t *testing.T) {
+	h, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: makeFakeLibDir(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, slug := range []string{"doc-one", "doc-two"} {
+		dir := makeDocDir(t, slug, "<p>"+slug+"</p>")
+		if _, err := h.Mount(MountOptions{Dir: dir, Slug: slug}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ts := httptest.NewServer(h.Handler())
+	defer ts.Close()
+
+	// 1. /favicon.ico returns 204 (no stalling/404 noise).
+	favResp, err := http.Get(ts.URL + "/favicon.ico")
+	if err != nil {
+		t.Fatal(err)
+	}
+	favResp.Body.Close()
+	if favResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("favicon status = %d, want 204", favResp.StatusCode)
+	}
+
+	// 2. Injected HTML defers EventSource until after window.load and shares one
+	//    leader SSE connection over /api/v1/events via navigator.locks + BroadcastChannel.
+	pageResp, err := http.Get(ts.URL + "/d/doc-one/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pageBytes, _ := io.ReadAll(pageResp.Body)
+	pageResp.Body.Close()
+	pageStr := string(pageBytes)
+	for _, want := range []string{
+		`window.__cfEventsAllUrl="/api/v1/events"`,
+		`window.__cfSlug="doc-one"`,
+		`addEventListener("load"`,
+		`navigator.locks.request`,
+		`BroadcastChannel`,
+	} {
+		if !strings.Contains(pageStr, want) {
+			t.Errorf("injected HTML missing %q", want)
+		}
+	}
+
+	// 3. Single GET /api/v1/events receives multiplexed events for multiple slugs.
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL+"/api/v1/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sseResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sseResp.Body.Close()
+	if sseResp.StatusCode != http.StatusOK {
+		t.Fatalf("SSE /api/v1/events status=%d", sseResp.StatusCode)
+	}
+	br := bufio.NewReader(sseResp.Body)
+	// Read initial connected event.
+	readSSEEvent := func() (string, string) {
+		t.Helper()
+		var ev, data string
+		for {
+			line, err := br.ReadString('\n')
+			if err != nil {
+				t.Fatalf("read SSE: %v", err)
+			}
+			line = strings.TrimRight(line, "\r\n")
+			if line == "" {
+				if ev != "" || data != "" {
+					return ev, data
+				}
+				continue
+			}
+			if strings.HasPrefix(line, "event:") {
+				ev = strings.TrimSpace(strings.TrimPrefix(line, "event:"))
+			} else if strings.HasPrefix(line, "data:") {
+				data = strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+			}
+		}
+	}
+	ev0, data0 := readSSEEvent()
+	if ev0 != "connected" || !strings.Contains(data0, `"scope":"all"`) {
+		t.Fatalf("expected connected all handshake, got event=%q data=%q", ev0, data0)
+	}
+
+	if n := h.PublishEvent("doc-two", "presence", map[string]any{"peers": []map[string]string{{"name": "maya"}}}); n < 1 {
+		t.Fatalf("expected PublishEvent delivered>=1, got %d", n)
+	}
+	ev1, data1 := readSSEEvent()
+	if ev1 != "presence" || !strings.Contains(data1, `"slug":"doc-two"`) || !strings.Contains(data1, `"maya"`) {
+		t.Fatalf("expected multiplexed doc-two presence event, got event=%q data=%q", ev1, data1)
+	}
+}
+
+func TestCodrawVendorRoutesAndBasePrefixRewrite(t *testing.T) {
+	libDir := makeFakeLibDir(t)
+	vendorDir := filepath.Join(libDir, "codraw", "vendor", "excalidraw-0.18.1")
+	if err := os.MkdirAll(vendorDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(libDir, "codraw", "index.html"), []byte(`<link href="/vendor/excalidraw-0.18.1/index.css"><script src="/vendor/codraw-bundle.js"></script>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(vendorDir, "index.css"), []byte(".excalidraw{color:red}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(vendorDir, "locales"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(vendorDir, "locales", "en-TEST.js"), []byte("export default {};"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(libDir, "codraw", "vendor", "codraw-bundle.js"), []byte("window.__ok=1;"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: libDir, BasePrefix: "/stddoc"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := makeDocDir(t, "canvas-doc", "<p>canvas</p>")
+	if _, err := h.Mount(MountOptions{Dir: dir, Slug: "canvas-doc"}); err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(h.Handler())
+	defer ts.Close()
+
+	// 1. /vendor/ assets serve 200 OK from lib/codraw/vendor/ (including locales/ fallback under excalidraw-0.18.1/locales/).
+	for _, path := range []string{"/vendor/excalidraw-0.18.1/index.css", "/vendor/codraw-bundle.js", "/vendor/locales/en-TEST.js"} {
+		resp, err := http.Get(ts.URL + path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", path, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || len(body) == 0 {
+			t.Fatalf("GET %s: status=%d body=%q", path, resp.StatusCode, string(body))
+		}
+	}
+
+	// 2. Traversal out of codraw/vendor/ is refused.
+	escResp, err := http.Get(ts.URL + "/vendor/../../feedback.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	escResp.Body.Close()
+	if escResp.StatusCode == http.StatusOK {
+		t.Fatalf("expected path traversal blocked, got 200")
+	}
+
+	// 3. Board index.html rewrites /vendor/ under BasePrefix so cf-serve prefix works too.
+	idxResp, err := http.Get(ts.URL + "/d/canvas-doc/board/arch/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	idxBytes, _ := io.ReadAll(idxResp.Body)
+	idxResp.Body.Close()
+	idxStr := string(idxBytes)
+	if idxResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET board index: status=%d", idxResp.StatusCode)
+	}
+	if !strings.Contains(idxStr, `"/stddoc/vendor/codraw-bundle.js"`) || !strings.Contains(idxStr, `"/stddoc/vendor/excalidraw-0.18.1/index.css"`) {
+		t.Fatalf("expected BasePrefix /vendor/ rewrite, got: %s", idxStr)
+	}
+}
+
+func TestCodrawOverlaySeedsFromPreAuthoredStarterScene(t *testing.T) {
+	dir := makeDocDir(t, "codraw-starter", `<div data-canvas-board='tour-canvas' class='canvas-embed' data-canvas-src='codraw:tour-canvas'><iframe class='canvas-frame' src='codraw:tour-canvas'></iframe></div>`)
+	starterDir := filepath.Join(dir, "feedback")
+	if err := os.MkdirAll(starterDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	starterPath := filepath.Join(starterDir, "canvas-tour-canvas-scene.json")
+	starterBytes := []byte(`{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "pre-authored",
+  "elements": [
+    {"id": "el-1", "type": "rectangle", "x": 10, "y": 20, "width": 120, "height": 60},
+    {"id": "el-2", "type": "text", "x": 20, "y": 35, "text": "Starter Node"}
+  ],
+  "appState": {"theme": "dark"},
+  "files": {},
+  "_rev": 1,
+  "_author": "agent"
+}`)
+	if err := os.WriteFile(starterPath, starterBytes, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Lock directory strictly read-only (0555 / 0444) to prove overlay zero-mutation.
+	if err := os.Chmod(starterPath, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(starterDir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(dir, "index.html"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(dir, 0o755)
+		_ = os.Chmod(starterDir, 0o755)
+		_ = os.Chmod(starterPath, 0o644)
+		_ = os.Chmod(filepath.Join(dir, "index.html"), 0o644)
+	})
+
+	h, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: makeFakeLibDir(t)})
+	if err != nil {
+		t.Fatalf("NewHost: %v", err)
+	}
+	m, err := h.Mount(MountOptions{Dir: dir, Slug: "codraw-starter"})
+	if err != nil {
+		t.Fatalf("Mount: %v", err)
+	}
+	if !m.ReadOnlyOverlay {
+		t.Fatalf("expected ReadOnlyOverlay=true")
+	}
+
+	ts := httptest.NewServer(h.Handler())
+	defer ts.Close()
+
+	// 1. GET /d/<slug>/board/tour-canvas/scene MUST serve the 2 pre-authored elements (NOT empty []).
+	getResp, err := http.Get(ts.URL + "/d/codraw-starter/board/tour-canvas/scene")
+	if err != nil {
+		t.Fatalf("GET starter scene: %v", err)
+	}
+	getBytes, _ := io.ReadAll(getResp.Body)
+	getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET starter scene status=%d body=%s", getResp.StatusCode, string(getBytes))
+	}
+	var gotScene map[string]any
+	if err := json.Unmarshal(getBytes, &gotScene); err != nil {
+		t.Fatalf("unmarshal GET scene: %v", err)
+	}
+	els, ok := gotScene["elements"].([]any)
+	if !ok || len(els) != 2 {
+		t.Fatalf("expected 2 pre-authored elements, got %v (full=%s)", gotScene["elements"], string(getBytes))
+	}
+
+	// 2. PUT /d/<slug>/board/tour-canvas/scene writes to overlay <StateDir>/codraw/tour-canvas.json without touching Mount.Dir.
+	putReq, _ := http.NewRequest(
+		http.MethodPut,
+		ts.URL+"/d/codraw-starter/board/tour-canvas/scene",
+		strings.NewReader(`{"type":"excalidraw","version":2,"elements":[{"id":"el-1"},{"id":"el-2"},{"id":"el-3"}]}`),
+	)
+	putResp, err := http.DefaultClient.Do(putReq)
+	if err != nil {
+		t.Fatalf("PUT scene: %v", err)
+	}
+	putResp.Body.Close()
+	if putResp.StatusCode != http.StatusOK {
+		t.Fatalf("PUT scene status=%d", putResp.StatusCode)
+	}
+
+	overlayPath := filepath.Join(m.StateDir, "codraw", "tour-canvas.json")
+	ovBytes, err := os.ReadFile(overlayPath)
+	if err != nil {
+		t.Fatalf("expected overlay scene at %s: %v", overlayPath, err)
+	}
+	var ovScene map[string]any
+	if err := json.Unmarshal(ovBytes, &ovScene); err != nil {
+		t.Fatalf("unmarshal overlay scene: %v", err)
+	}
+	ovEls, _ := ovScene["elements"].([]any)
+	if len(ovEls) != 3 {
+		t.Fatalf("expected 3 elements in overlay scene after PUT, got %d", len(ovEls))
+	}
+
+	// Verify pre-authored file in Mount.Dir remained untouched.
+	afterStarter, err := os.ReadFile(starterPath)
+	if err != nil {
+		t.Fatalf("read starterPath after PUT: %v", err)
+	}
+	if !bytes.Equal(starterBytes, afterStarter) {
+		t.Fatalf("Mount.Dir starter scene was mutated!")
+	}
+
+	// 3. Fallback: board without a pre-authored starter still seeds empty elements[].
+	emptyResp, err := http.Get(ts.URL + "/d/codraw-starter/board/fresh-board/scene")
+	if err != nil {
+		t.Fatalf("GET fresh-board scene: %v", err)
+	}
+	emptyBytes, _ := io.ReadAll(emptyResp.Body)
+	emptyResp.Body.Close()
+	if emptyResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET fresh-board status=%d", emptyResp.StatusCode)
+	}
+	var freshScene map[string]any
+	if err := json.Unmarshal(emptyBytes, &freshScene); err != nil {
+		t.Fatalf("unmarshal fresh-board: %v", err)
+	}
+	if freshEls, _ := freshScene["elements"].([]any); len(freshEls) != 0 {
+		t.Fatalf("expected 0 elements for unseeded board, got %d", len(freshEls))
+	}
+}
+
+func TestEmbeddedLibFallbackZeroConfig(t *testing.T) {
+	// Ensure STDDOC_LIB does not interfere with zero-config test.
+	t.Setenv("STDDOC_LIB", "")
+
+	// Embedder omits Config.LibDir entirely (exact failure mode seen on cf-serve :9906).
+	h, err := NewHost(Config{StateRoot: t.TempDir(), BasePrefix: "/stddoc"})
+	if err != nil {
+		t.Fatalf("NewHost zero-config: %v", err)
+	}
+	ts := httptest.NewServer(h.Handler())
+	defer ts.Close()
+
+	// 1. /health reports lib_source=embedded.
+	hResp, err := http.Get(ts.URL + "/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hBytes, _ := io.ReadAll(hResp.Body)
+	hResp.Body.Close()
+	if !strings.Contains(string(hBytes), `"lib_source":"embedded"`) {
+		t.Fatalf("expected lib_source=embedded in /health, got %s", string(hBytes))
+	}
+
+	// 2. All core client runtime assets serve 200 OK with non-empty bytes.
+	for _, asset := range []string{
+		"/lib/feedback.js",
+		"/lib/feedback.css",
+		"/lib/style-lock.css",
+		"/lib/style-lock.js",
+		"/lib/mermaid.js",
+		"/lib/mermaid.css",
+		"/lib/frozen-panzoom.js",
+		"/lib/vendor/svg-pan-zoom.min.js",
+	} {
+		resp, err := http.Get(ts.URL + asset)
+		if err != nil {
+			t.Fatalf("GET %s: %v", asset, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || len(body) < 100 {
+			t.Fatalf("GET %s: status=%d len=%d", asset, resp.StatusCode, len(body))
+		}
+	}
+
+	// 3. Traversal and unknown paths still return 404.
+	for _, bad := range []string{"/lib/../host.go", "/lib/does-not-exist.js"} {
+		resp, err := http.Get(ts.URL + bad)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("GET %s: expected 404, got %d", bad, resp.StatusCode)
+		}
+	}
+}
+
+func TestDiskLibDirOverridesEmbeddedFallback(t *testing.T) {
+	t.Setenv("STDDOC_LIB", "")
+	libDir := makeFakeLibDir(t)
+	if err := os.WriteFile(filepath.Join(libDir, "feedback.js"), []byte("// disk-override-marker"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	h, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: libDir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(h.Handler())
+	defer ts.Close()
+
+	// /health reports lib_source=disk.
+	hResp, err := http.Get(ts.URL + "/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hBytes, _ := io.ReadAll(hResp.Body)
+	hResp.Body.Close()
+	if !strings.Contains(string(hBytes), `"lib_source":"disk"`) {
+		t.Fatalf("expected lib_source=disk in /health, got %s", string(hBytes))
+	}
+
+	// Disk override wins for feedback.js.
+	resp, err := http.Get(ts.URL + "/lib/feedback.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || string(body) != "// disk-override-marker" {
+		t.Fatalf("expected disk override, got status=%d body=%q", resp.StatusCode, string(body))
+	}
+}
+
+func TestEmbeddedLibMatchesCanonicalStddocLib(t *testing.T) {
+	canonicalDir := filepath.Join("..", "..", "stddoc-lib", "lib")
+	if _, err := os.Stat(canonicalDir); err != nil {
+		t.Skipf("canonical stddoc-lib/lib not adjacent (vendored module context): %v", err)
+	}
+	files := []string{
+		"feedback.css",
+		"feedback.js",
+		"style-lock.css",
+		"style-lock.js",
+		"mermaid.css",
+		"mermaid.js",
+		"frozen-panzoom.js",
+		"vendor/svg-pan-zoom.min.js",
+	}
+	for _, rel := range files {
+		want, err := os.ReadFile(filepath.Join(canonicalDir, filepath.FromSlash(rel)))
+		if err != nil {
+			t.Fatalf("read canonical %s: %v", rel, err)
+		}
+		got, err := embeddedLibFS.ReadFile("embedded_lib/" + rel)
+		if err != nil {
+			t.Fatalf("read embedded %s: %v", rel, err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("embedded_lib/%s drifted from go/stddoc-lib/lib/%s (got %d bytes, want %d bytes) — re-sync embedded_lib", rel, rel, len(got), len(want))
+		}
+	}
+}

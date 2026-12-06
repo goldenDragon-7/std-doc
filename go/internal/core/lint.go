@@ -87,7 +87,7 @@ func Lint(doc *wire.OrderedMap, lib *library.Library) ([]registry.Finding, error
 	if err != nil {
 		return nil, err
 	}
-	return lintDoc(doc, reg), nil
+	return lintDocWithLib(doc, reg, lib), nil
 }
 
 // CountErrors returns the number of error-level findings.
@@ -114,11 +114,22 @@ func CountWarns(fs []registry.Finding) int {
 
 // lintDoc is the registry-injected core of Lint (testable without a library).
 func lintDoc(doc *wire.OrderedMap, reg *registry.Registry) []registry.Finding {
+	return lintDocWithLib(doc, reg, nil)
+}
+
+func lintDocWithLib(doc *wire.OrderedMap, reg *registry.Registry, lib *library.Library) []registry.Finding {
 	var out []registry.Finding
 
 	// ---- top-level shape -------------------------------------------------
 	if doc == nil {
 		return []registry.Finding{errf("<doc>", "source is not a JSON object")}
+	}
+	if lib != nil && len(lib.Layouts) > 0 {
+		if dl := str(doc, "layout"); dl != "" && dl != "page" {
+			if _, ok := lib.Layouts[dl]; !ok {
+				out = append(out, errf("<doc>", "unknown layout %q; available layouts: %s", dl, strings.Join(lib.LayoutNames(), ", ")))
+			}
+		}
 	}
 	// The doc's real palette (not nil, not an empty stand-in): lintReachability
 	// actually RENDERS a block to see what it composes, and a container that
@@ -139,6 +150,7 @@ func lintDoc(doc *wire.OrderedMap, reg *registry.Registry) []registry.Finding {
 	if str(doc, "title") == "" {
 		out = append(out, errf("<doc>", "missing required key: title"))
 	}
+	out = append(out, lintSuite(doc)...)
 	// A `layout: page` doc is a single standalone page composed of `blocks`, not
 	// a doc-tree of `nodes` (it publishes via core.RenderStandalone, not
 	// core.Publish). It has no nodes/parent/children topology, so validate its
@@ -263,13 +275,22 @@ func lintDoc(doc *wire.OrderedMap, reg *registry.Registry) []registry.Finding {
 		if slug == "" {
 			slug = "<node>"
 		}
+		if lib != nil && len(lib.Layouts) > 0 {
+			if nl := str(node, "layout"); nl != "" && nl != "page" {
+				if _, ok := lib.Layouts[nl]; !ok {
+					out = append(out, errf(slug, "unknown layout %q; available layouts: %s", nl, strings.Join(lib.LayoutNames(), ", ")))
+				}
+			}
+		}
 		// LAYER 2: a node that names a page `template` does NOT carry the standard
 		// sections[]/blocks[] schema — the template owns its fields (kpis, cards,
 		// question, …), and their correctness is checked by validateTemplates at
 		// publish time. Running the standard-schema lint here would false-flag every
 		// template field as "renders as NOTHING", which is the opposite of a
-		// teaching error. Skip the body; still recurse into child nodes.
+		// teaching error. Still lint layout chrome blocks (header_blocks/aside_blocks/
+		// views[]) and recurse into child nodes.
 		if str(node, "template") != "" {
+			out = append(out, lintExtraLayoutBlocks(node, slug, reg, pal)...)
 			for _, cv := range list(node, "children") {
 				if c, ok := omap(cv); ok {
 					walk(c)
@@ -364,7 +385,68 @@ func lintDoc(doc *wire.OrderedMap, reg *registry.Registry) []registry.Finding {
 			walk(n)
 		}
 	}
+	out = append(out, lintRoot(doc, reg, pal)...)
 
+	return out
+}
+
+func lintSuite(doc *wire.OrderedMap) []registry.Finding {
+	sv, has := doc.Get("suite")
+	if !has || sv == nil {
+		return nil
+	}
+	suite, ok := omap(sv)
+	if !ok {
+		return []registry.Finding{errf("<doc>", "suite must be a JSON object")}
+	}
+	iv, hasItems := suite.Get("items")
+	if !hasItems || iv == nil {
+		return nil
+	}
+	items, ok := iv.([]any)
+	if !ok {
+		return []registry.Finding{errf("<doc>", "suite.items must be a list")}
+	}
+	var out []registry.Finding
+	for i, itemV := range items {
+		it, ok := omap(itemV)
+		if !ok {
+			out = append(out, errf("<doc>", "suite.items[%d] must be a JSON object", i))
+			continue
+		}
+		if str(it, "label") == "" {
+			out = append(out, errf("<doc>", "suite.items[%d] missing required 'label'", i))
+		}
+		if str(it, "href") == "" {
+			out = append(out, errf("<doc>", "suite.items[%d] missing required 'href'", i))
+		}
+	}
+	return out
+}
+
+func lintRoot(doc *wire.OrderedMap, reg *registry.Registry, pal *palette.Palette) []registry.Finding {
+	rv, hasRoot := doc.Get("root")
+	if !hasRoot || rv == nil {
+		return nil
+	}
+	r, ok := omap(rv)
+	if !ok {
+		return []registry.Finding{errf("<root>", "root must be a JSON object")}
+	}
+	var out []registry.Finding
+	if ho, hasHO := r.Get("hide_outline"); hasHO && ho != nil {
+		if _, isBool := ho.(bool); !isBool {
+			out = append(out, errf("<root>", "root.hide_outline must be a boolean"))
+		}
+	}
+	if bv, hasBlocks := r.Get("blocks"); hasBlocks && bv != nil {
+		if _, isList := bv.([]any); !isList {
+			out = append(out, errf("<root>", "root.blocks must be a list"))
+		} else {
+			out = append(out, lintBlockList(list(r, "blocks"), "<root>", reg, pal)...)
+		}
+	}
+	out = append(out, lintNearMissContainers(r, "<root>")...)
 	return out
 }
 
@@ -435,12 +517,28 @@ func lintNearMissContainers(node *wire.OrderedMap, slug string) []registry.Findi
 }
 
 // lintBlocks dispatches the assembled per-primitive validation over a node's
-// authored blocks[]. An unknown type is a lint error (mirrors the render-time
-// error boundary); a known type with a registered validator surfaces its
-// findings, re-scoped to the node slug when the validator left the slug blank.
+// authored blocks[], header_blocks[], aside_blocks[], and views[].blocks[].
 func lintBlocks(node *wire.OrderedMap, slug string, reg *registry.Registry, pal *palette.Palette) []registry.Finding {
+	out := lintBlockList(list(node, "blocks"), slug, reg, pal)
+	out = append(out, lintExtraLayoutBlocks(node, slug, reg, pal)...)
+	return out
+}
+
+func lintExtraLayoutBlocks(node *wire.OrderedMap, slug string, reg *registry.Registry, pal *palette.Palette) []registry.Finding {
 	var out []registry.Finding
-	for _, bv := range list(node, "blocks") {
+	out = append(out, lintBlockList(list(node, "header_blocks"), slug, reg, pal)...)
+	out = append(out, lintBlockList(list(node, "aside_blocks"), slug, reg, pal)...)
+	for _, vv := range list(node, "views") {
+		if v, ok := omap(vv); ok {
+			out = append(out, lintBlockList(list(v, "blocks"), slug, reg, pal)...)
+		}
+	}
+	return out
+}
+
+func lintBlockList(blocks []any, slug string, reg *registry.Registry, pal *palette.Palette) []registry.Finding {
+	var out []registry.Finding
+	for _, bv := range blocks {
 		b, ok := omap(bv)
 		if !ok {
 			continue

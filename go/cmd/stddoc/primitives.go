@@ -217,6 +217,25 @@ var oneLiners = map[string]string{
 	"popover-note":    "a zero-JS native HTML Popover API inline note triggered via popovertarget",
 	"presence-bar":    "a multiplayer live peer presence bar bound to SSE presence updates",
 
+	// Visual-language & interactive primitives (v0.16):
+	"radial-gauge":    "a native <progress> circular conic-gradient gauge with breakdown cards or multi-gauge strip",
+	"stacked-bar":     "a proportional multi-segment horizontal bar with balanced swatch legend",
+	"bar-chart":       "a native <progress>/<meter> horizontal bar chart with optional expandable raw data table",
+	"heat-matrix":     "a sticky-header heat-shaded matrix table with non-color glyphs and legend",
+	"slide-drawer":    "a native top-layer <dialog closedby=any> edge drawer (right/left/bottom) composing nested blocks",
+	"filter-table":    "a live-searchable, facet-filterable, Intl.Collator-sortable semantic data table",
+	"audit-checklist": "a collapsible status checklist with non-color glyphs, nested evidence, and optional live filter/progress",
+	"doc-banner":      "a fluid hero or memo document banner with balanced status pills and <dl> provenance metadata",
+	"scorecard":       "a weighted rubric scorecard table with grade pills, summary footer, and mobile card layout",
+	"trace-log":       "a chronological vertical event rail with inline SVG kind icons, timestamps, and quote excerpts",
+	"layer-stack":     "a multi-tier architecture stack with subgrid node cards, directional connectors, and tags",
+	"scroll-progress": "a sticky glassmorphic jump bar with a pure-CSS scroll-driven reading-progress hairline",
+	"formula-card":    "a zero-CDN fraction formula card with plain-English mirror and <dl> term glossary",
+	"task-launcher":   "a categorized container-queried task directory with subgrid groups and hover arrows",
+	"figure-frame":    "a framed inline-SVG/ASCII/image visual with caption and optional native <dialog> click-to-zoom",
+	"citation-list":   "a numbered executive bibliography with confidence tags, notes, and printable sign-off lines",
+	"theme-switcher":  "a live visual-voice switcher toolbar persisting reader theme picks across pages",
+
 	// Structural (hand-coded) primitives — no gallery page (composite/heavy;
 	// see their own docs), but still listed so `stddoc primitives` never
 	// silently omits a real registered type.

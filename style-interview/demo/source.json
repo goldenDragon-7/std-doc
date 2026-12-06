@@ -1,7 +1,44 @@
 {
   "title": "Meet std-doc",
   "nav": "pager",
-  "generated_date": "2026-06-15",
+  "suite": {
+    "brand": "std-doc",
+    "brand_href": "../self-doc/index.html",
+    "current": "meet-std-doc",
+    "items": [
+      {
+        "id": "self-doc",
+        "label": "Top Entrance",
+        "href": "../self-doc/index.html"
+      },
+      {
+        "id": "meet-std-doc",
+        "label": "First-Run Tour",
+        "href": "../meet-std-doc/index.html"
+      },
+      {
+        "id": "codraw-demo",
+        "label": "Co-Draw Demo",
+        "href": "../codraw-demo/index.html"
+      },
+      {
+        "id": "visual-dictionary",
+        "label": "Visual Dictionary",
+        "href": "../visual-dictionary/walkthrough.html"
+      },
+      {
+        "id": "multiplayer-quickstart",
+        "label": "Multiplayer Docs",
+        "href": "../multiplayer-quickstart/index.html"
+      },
+      {
+        "id": "hub",
+        "label": "Host Hub",
+        "href": "../../"
+      }
+    ]
+  },
+  "generated_date": "2026-12-06",
   "palette": {
     "core": {
       "label": "Core",
@@ -35,7 +72,7 @@
     "The secret"
   ],
   "root": {
-    "summary": "Seven short pages that teach std-doc by being it. You won't read about a document you can talk to — you'll talk to this one, watch it change, give it a voice, hand it a home, and (on the last page) find out what was really on the other side of every reply. The whole tour rhymes, and the rhyme is the lesson: great design is efficient, which is the engineer's proof of the older thing — love wins because love is cheaper.",
+    "summary": "Eleven short pages that teach std-doc by being it. You won't read about a document you can talk to — you'll talk to this one, watch it change, give it a voice, hand it a home, and (on the last page) find out what was really on the other side of every reply. The whole tour rhymes, and the rhyme is the lesson: great design is efficient, which is the engineer's proof of the older thing — love wins because love is cheaper.",
     "facets": {
       "What it is": "A living document — one self-contained page you talk to. Select a sentence, leave a note; it edits itself and walks you through what changed.",
       "The arc": "say something → it does things → pick a voice → freeze & ship → give it a home → it was a relationship → come build.",
@@ -249,7 +286,7 @@
                   "type": "namecard",
                   "lead": "In this voice, you can call me",
                   "name": "Editor In Chief",
-                  "sub": "EIC for short, in the hallway."
+                  "sub": "Editor-in-Chief for short."
                 },
                 {
                   "type": "hero",
@@ -613,7 +650,7 @@
                     },
                     {
                       "value": "dragon",
-                      "label": "DRAGON-level 🐉"
+                      "label": "Principal-level"
                     }
                   ],
                   "submit": "let's gooo 🎈"
@@ -871,6 +908,42 @@
                   "body": "narrower centered column below it"
                 }
               ]
+            },
+            {
+              "label": "+ 7 JSON templates",
+              "content": [
+                {
+                  "type": "prose",
+                  "text": "Beyond those 4 classic shells, the pluggable JSON Layout Template library (`layouts/*.json`) adds 7 purpose-built shells — `tabbed`, `atlas`, `dashboard`, `split`, `guide`, `reference`, and `pager` — selectable per doc or per node with zero Go recompilation."
+                },
+                {
+                  "type": "code",
+                  "mode": "snippet",
+                  "spans": [
+                    {
+                      "cls": "plain",
+                      "text": "\"layout\": \"tabbed\"  // or atlas | dashboard | split | guide | reference | pager"
+                    }
+                  ]
+                },
+                {
+                  "type": "task-launcher",
+                  "title": "See All 11 Layout Shells Live",
+                  "groups": [
+                    {
+                      "title": "Interactive Layout & Primitive Reference",
+                      "tone": "glow",
+                      "links": [
+                        {
+                          "label": "11 JSON templates — Visual Dictionary Walkthrough",
+                          "href": "../visual-dictionary/walkthrough.html",
+                          "badge": "11 layouts"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -895,7 +968,8 @@
           "type": "diagram",
           "dtype": "class",
           "label": "D2 — structural, in-process",
-          "d2": "doc: Document\nreader: Reader\ncomment: Comment\nreader -> comment: writes\ncomment -> doc: applies to"
+          "d2": "doc: Document\nreader: Reader\ncomment: Comment\nreader -> comment: writes\ncomment -> doc: applies to",
+          "theme": 0
         },
         {
           "type": "diagram",
@@ -1419,7 +1493,7 @@
           "type": "hero",
           "at": "lead",
           "text": "Here's the last thing, and it isn't a goodbye — it's a door. This is the part where you stop being a reader of someone else's work and become one of the people who make it. You won't be doing it alone — that's the whole point of a community.",
-          "sub": "std-doc is built in the open, by a small group that's about to get a lot bigger. The voices you chose between, every primitive that draws a diagram, this very page — all contributed, all reviewable, all yours to extend. A voice can redefine as much or as little as it likes: a few tokens, or the whole feel. The Hall of Styles opens with three and grows with every person who walks through this door."
+          "sub": "std-doc is built in the open, by a small group that's about to get a lot bigger. The voices you chose between, every primitive that draws a diagram, this very page — all contributed, all reviewable, all yours to extend. A voice can redefine as much or as little as it likes: a few tokens, or the whole feel. The Style Library ships with nine built-in voices and grows with every person who walks through this door."
         },
         {
           "type": "kicker",
@@ -1465,7 +1539,7 @@
         {
           "type": "howto",
           "label": "a voice →",
-          "title": "add it to the Hall of Styles",
+          "title": "add it to the Style Library",
           "intro": "Drop a named :root token block into styles/ — a voice is one small block; override as few or as many tokens as the look needs (not just these three):",
           "code_block": [
             {
@@ -1545,7 +1619,7 @@
           ],
           "steps": [
             "Run the suite — pytest stays green (the strangler proof).",
-            "Open a pull request to the Hall. The family reviews it, merges it, and every document everywhere can now wear your voice."
+            "Open a pull request to the repository. Maintainers review and merge it, and every document everywhere can now wear your voice."
           ]
         },
         {
@@ -1554,7 +1628,7 @@
           "title": "add a primitive",
           "steps": [
             "Implement the primitive contract in primitives/ — a small, pure step from data to drawn SVG, registered into the shared library. Browse the bestiary and examples/ in the repo for patterns to start from.",
-            "Add a test that proves the existing pages are unchanged, and that yours renders in all three voices.",
+            "Add a test that proves the existing pages are unchanged, and that yours renders across the built-in voices.",
             "Open a pull request. Reviewed, merged, and the whole library gains it at once — no forking the core, ever."
           ]
         },
@@ -1584,6 +1658,38 @@
                 {
                   "type": "soft",
                   "s": "Welcome from people who believe love is the attractor state for intelligence — and build to show everyone they belong together."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "task-launcher",
+          "title": "Continue Exploring the std-doc Space",
+          "groups": [
+            {
+              "title": "Next Stops Across the Suite",
+              "tone": "glow",
+              "links": [
+                {
+                  "label": "Top Entrance — Living Overview & Suite Hub",
+                  "href": "../self-doc/index.html",
+                  "badge": "self-doc"
+                },
+                {
+                  "label": "Co-Draw Demo — Live Multi-Board Excalidraw Studio",
+                  "href": "../codraw-demo/index.html",
+                  "badge": "codraw-demo"
+                },
+                {
+                  "label": "Visual Dictionary — 98 Primitives & 11 JSON Layout Templates",
+                  "href": "../visual-dictionary/walkthrough.html",
+                  "badge": "visual-dictionary"
+                },
+                {
+                  "label": "Multiplayer Docs — Single-Host Daemon & Signed P2P Collaboration",
+                  "href": "../multiplayer-quickstart/index.html",
+                  "badge": "multiplayer-quickstart"
                 }
               ]
             }

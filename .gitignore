@@ -1,6 +1,8 @@
 # runtime artifacts from serving docs — not skill source
-# (does NOT match go/stddoc-lib/lib/feedback.{css,js}, which live outside a feedback/ dir)
+# (does NOT match go/stddoc-lib/lib/feedback.{css,js}, which live outside a feedback/ dir,
+#  and preserves pre-authored starter co-draw scenes canvas-*-scene.json)
 **/feedback/*
+!**/feedback/canvas-*-scene.json
 
 # python bytecode
 __pycache__/

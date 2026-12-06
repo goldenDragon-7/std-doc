@@ -1,0 +1,10 @@
+/* executive-ivory — warm alabaster paper, charcoal ink & botanical emerald in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.978 0.005 85);--surface:oklch(0.998 0.001 85);--surface2:oklch(0.948 0.009 82);--border:oklch(0.880 0.012 82);
+ --glow:oklch(0.46 0.088 172);--glow-dim:oklch(0.46 0.088 172 / 0.12);--amber:oklch(0.49 0.102 66);--green:oklch(0.45 0.108 150);
+ --red:oklch(0.44 0.128 12);--purple:oklch(0.45 0.140 298);--lavender:oklch(0.50 0.118 298);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.21 0.008 72);--text-2:oklch(0.36 0.010 72);--text-dim:oklch(0.46 0.010 72);--text-faint:oklch(0.525 0.009 72);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}

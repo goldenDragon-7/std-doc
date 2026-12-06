@@ -1,0 +1,38 @@
+{
+  "name": "split",
+  "label": "Split-Pane Master-Detail",
+  "category": "workspace",
+  "description": "1480px sticky top nav with asymmetric 1.55fr/380px master-detail split pairing primary workspace with a sticky right inspector pane.",
+  "shell_class": "shell split-shell",
+  "nav_mode": "top-nav",
+  "supports": ["top_nav", "search_box", "breadcrumb", "header_blocks", "aside_blocks", "toc_aside"],
+  "css": ".topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 24px;margin-bottom:8px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}\n.topnav .brand{font-weight:700;color:var(--text);font-size:15px}\n.topnav .brand:hover{text-decoration:none;color:var(--glow)}\n.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}\n.topnav .tn-link{color:var(--text-faint);font-size:13.5px}\n.topnav .tn-link:hover{color:var(--glow);text-decoration:none}\n.topnav .tn-link.active{color:var(--glow);font-weight:600}\n.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}\n.shell.split-shell{grid-template-columns:1fr;max-width:1480px;margin:0 auto}\n.split-container{padding:16px 24px 64px;min-width:0}\n.split-header{margin:12px 0 18px}\n.split-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,380px);gap:24px;align-items:start}\n.split-primary{max-width:none;margin:0;padding:8px 0 32px}\n.split-aside{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;background:color-mix(in oklab,var(--surface) 90%,var(--bg));border:1px solid var(--border);border-radius:12px;padding:16px}\n.split-aside .otp{position:static;max-height:none;padding:0}\n@media(max-width:1024px){.split-grid{grid-template-columns:1fr}.split-aside{position:static;max-height:none}}\n@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.split-aside{border:1px solid CanvasText}}\n@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}\n@media print{.topnav,.crumb{display:none}.split-grid{grid-template-columns:1fr}.split-aside{position:static;max-height:none;border:1px solid #999}.shell.split-shell{max-width:none}}",
+  "script": "",
+  "node_shell": [
+    "<div class='shell split-shell'>",
+    {"slot": "top_nav"},
+    "<div class='split-container'>",
+    "<div class='split-top'>",
+    {"slot": "breadcrumb"},
+    {"slot": "title_block"},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<div class='split-header'>", {"slot": "header_blocks"}, "</div>"]},
+    "</div>",
+    "<div class='split-grid'>",
+    "<main class='wrap split-primary'>",
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main>",
+    {"if": {"truthy": "has_aside_blocks"}, "then": ["<aside class='split-aside' aria-label='Inspector'>", {"slot": "aside_blocks"}, "</aside>"], "else": [{"if": {"truthy": "has_toc_aside"}, "then": ["<aside class='split-aside' aria-label='Outline'>", {"slot": "toc_aside"}, "</aside>"]}]},
+    "</div></div></div>"
+  ],
+  "index_shell": [
+    "<div class='shell split-shell'>",
+    {"slot": "top_nav"},
+    "<main class='wrap split-primary'>",
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

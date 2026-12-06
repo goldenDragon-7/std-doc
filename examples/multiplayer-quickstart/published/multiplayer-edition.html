@@ -1,9 +1,13 @@
-<!doctype html><html data-style-default="studio-slate"><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Multiplayer Edition</title><style>/* studio-slate — crisp dark slate & electric cyan in OKLCH (WCAG AA, zero CDN). */
-:root{color-scheme:dark;--bg:oklch(0.16 0.018 255);--surface:oklch(0.205 0.020 255);--surface2:oklch(0.25 0.022 255);--border:oklch(0.34 0.024 255);
- --glow:oklch(0.79 0.14 205);--glow-dim:oklch(0.79 0.14 205 / 0.16);--amber:oklch(0.80 0.15 78);--green:oklch(0.75 0.15 158);
- --red:oklch(0.68 0.19 22);--purple:oklch(0.74 0.15 295);--lavender:oklch(0.82 0.11 295);--gold:oklch(0.83 0.15 88);
- --text:oklch(0.95 0.008 250);--text-2:oklch(0.85 0.014 250);--text-dim:oklch(0.72 0.018 250);--text-faint:oklch(0.58 0.018 250);
- --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+<!doctype html><html data-style-default="nordic-frost"><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Multiplayer Edition</title><style>/* nordic-frost — cool slate-mist canvas, navy ink & cobalt accent in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.972 0.007 250);--surface:oklch(1 0 0);--surface2:oklch(0.948 0.011 248);--border:oklch(0.880 0.015 248);
+ --glow:oklch(0.48 0.145 254);--glow-dim:oklch(0.48 0.145 254 / 0.12);--amber:oklch(0.50 0.108 62);--green:oklch(0.46 0.115 152);
+ --red:oklch(0.47 0.175 24);--purple:oklch(0.46 0.175 286);--lavender:oklch(0.50 0.145 286);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.24 0.042 252);--text-2:oklch(0.36 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.525 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}
 
 *{box-sizing:border-box} body{background:var(--bg);color:var(--text);font-family:var(--sans);margin:0;line-height:1.6}
 .shell{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:250px 1fr}
@@ -97,7 +101,32 @@ a.cf-sr-page:hover{background:var(--glow-dim);color:var(--glow);text-decoration:
 a.cf-sr-sec{display:block;font-size:12px;color:var(--text-dim);padding:2px 6px 2px 16px;border-radius:5px}
 a.cf-sr-sec:hover{background:var(--glow-dim);color:var(--glow);text-decoration:none}
 .cf-sr-n{font-family:var(--mono);font-size:10px;color:var(--amber);margin-right:6px}
-</style><script src='search-index.js' defer></script><script>
+
+.shell.topnav-shell{grid-template-columns:1fr;max-width:1100px;margin:0 auto}
+.topnav-shell .wrap{max-width:none;padding-top:20px}
+.topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 2px;margin-bottom:8px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.topnav .brand{font-weight:700;color:var(--text);font-size:15px}
+.topnav .brand:hover{text-decoration:none;color:var(--glow)}
+.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.topnav .tn-link{color:var(--text-faint);font-size:13.5px}
+.topnav .tn-link:hover{color:var(--glow);text-decoration:none}
+.topnav .tn-link.active{color:var(--glow);font-weight:600}
+.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}
+@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.topnav .tn-link.active{outline:2px solid Highlight}}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+@media print{.topnav,.crumb{display:none}.shell.topnav-shell{max-width:none}}
+
+.cf-suite-bar{position:relative;z-index:45;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:34px;padding:6px 18px;background:color-mix(in oklab,var(--surface) 92%,var(--bg));border-bottom:1px solid var(--border);font-family:var(--sans);font-size:12px;line-height:1.3}
+.cf-sb-brand{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--glow);text-decoration:none;white-space:nowrap;padding-right:10px;border-right:1px solid var(--border)}
+.cf-sb-brand:hover{text-decoration:none;opacity:.9}
+.cf-sb-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cf-sb-link{color:var(--text-dim);text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid transparent;transition:color .15s,border-color .15s,background .15s;white-space:nowrap}
+.cf-sb-link:hover{color:var(--glow);background:color-mix(in oklab,var(--glow) 8%,transparent);text-decoration:none}
+.cf-sb-link.active{color:var(--glow);font-weight:600;border-color:color-mix(in oklab,var(--glow) 40%,var(--border));background:color-mix(in oklab,var(--glow) 12%,var(--surface))}
+@media (prefers-reduced-motion: reduce){.cf-sb-link{transition:none}}
+@media (forced-colors: active){.cf-suite-bar{background:Canvas;border-bottom:1px solid CanvasText}.cf-sb-link.active{outline:2px solid Highlight}}
+@media print{.cf-suite-bar{display:none !important}}
+</style><style>:root{--ent-accent:#22d3ee;--ent-glow:#06b6d4;--ent-green:#10b981;--ent-red:#ef4444;--ent-amber:#f59e0b;--ent-purple:#a78bfa;}</style><script src='search-index.js' defer></script><script>
 document.addEventListener('DOMContentLoaded',function(){
   var box=document.getElementById('cf-search'),
       out=document.getElementById('cf-search-results');
@@ -158,4 +187,4 @@ document.addEventListener('DOMContentLoaded',function(){
     window.addEventListener('pagehide',save);
   });
 })();
-</script></head><body><div class='shell'><aside class='nav'><div class='brand'>std-doc Single-Host Daemon &amp; Multiplayer Edition</div><div class='cf-search-box'><input id='cf-search' type='search' placeholder='Search…' autocomplete='off' spellcheck='false'><div id='cf-search-results'></div></div><a class='root' href='index.html'>&#9672; index</a><ul class='nav-tree d0'><li><a class='' href='single-host-daemon.html'><span class='nn'>1</span><span class='nt'>Single-Host Daemon</span></a><ul class='nav-tree d1'><li><a class='' href='daemon-quickstart.html'><span class='nn'>1.1</span><span class='nt'>Single-Host Daemon Quickstart</span></a></li><li><a class='' href='embedding-host.html'><span class='nn'>1.2</span><span class='nt'>Embedding go/pkg/stddocserve</span></a></li></ul></li><li><a class='active onpath' href='multiplayer-edition.html'><span class='nn'>2</span><span class='nt'>Multiplayer Edition</span></a><ul class='nav-tree d1'><li><a class='' href='multiplayer-overview.html'><span class='nn'>2.1</span><span class='nt'>Multiplayer Edition: Architecture &amp; Boundaries</span><span class='s b-live'>LIVE</span></a></li><li><a class='' href='multiplayer-quickstart.html'><span class='nn'>2.2</span><span class='nt'>How to Use Multiplayer Edition</span></a></li><li><a class='' href='rbac-and-security.html'><span class='nn'>2.3</span><span class='nt'>RBAC Roles &amp; Cryptographic Security Model</span></a></li></ul></li></ul></aside><main class='wrap'><nav class='crumb'><a href='index.html'>&#9672;</a> <span class='sep'>&rsaquo;</span> <span class='here'>2 Multiplayer Edition</span></nav><h1 id='cf-multiplayer-edition' data-cf-anchor='n=multiplayer-edition'><span class='h1num'>2</span>Multiplayer Edition</h1><style>:root{--ent-accent:#22d3ee;--ent-green:#10b981;--ent-red:#ef4444;--ent-amber:#f59e0b;--ent-purple:#a78bfa;}</style><div class='badges'></div><h2>Descend</h2><div class='grid'><a class='card' href='multiplayer-overview.html'><h3><span class='cnum'>2.1</span>Multiplayer Edition: Architecture &amp; Boundaries</h3><p class='ct'>signed peer-to-peer living documents with honest layer separation</p></a><a class='card' href='multiplayer-quickstart.html'><h3><span class='cnum'>2.2</span>How to Use Multiplayer Edition</h3><p class='ct'></p></a><a class='card' href='rbac-and-security.html'><h3><span class='cnum'>2.3</span>RBAC Roles &amp; Cryptographic Security Model</h3><p class='ct'></p></a></div><div class='footer'>Derived from source.json &middot; std-doc v2 &middot; JSON canonical, HTML rendered</div></main></div></body></html>
+</script></head><body><nav class='cf-suite-bar' aria-label='Documentation suite'><a class='cf-sb-brand' href='../self-doc/index.html'>std-doc</a><div class='cf-sb-links'><a class='cf-sb-link' href='../self-doc/index.html'>Top Entrance</a><a class='cf-sb-link' href='../meet-std-doc/index.html'>First-Run Tour</a><a class='cf-sb-link' href='../codraw-demo/index.html'>Co-Draw Demo</a><a class='cf-sb-link' href='../visual-dictionary/walkthrough.html'>Visual Dictionary</a><a class='cf-sb-link active' href='../multiplayer-quickstart/index.html' aria-current='page'>Multiplayer Docs</a><a class='cf-sb-link' href='../../'>Host Hub</a></div></nav><div class='shell topnav-shell'><header class='topnav'><a class='brand' href='index.html'>std-doc Single-Host Daemon &amp; Multiplayer Edition</a><nav class='topnav-links'><a class='tn-link' href='index.html'>&#9672; index</a><a class='tn-link active' href='multiplayer-edition.html'>Multiplayer Edition</a><a class='tn-link' href='single-host-daemon.html'>Single-Host Daemon</a></nav><div class='cf-search-box'><input id='cf-search' type='search' placeholder='Search…' autocomplete='off' spellcheck='false'><div id='cf-search-results'></div></div></header><main class='wrap'><nav class='crumb'><a href='index.html'>&#9672;</a> <span class='sep'>&rsaquo;</span> <span class='here'>1 Multiplayer Edition</span></nav><h1 id='cf-multiplayer-edition' data-cf-anchor='n=multiplayer-edition'><span class='h1num'>1</span>Multiplayer Edition</h1><div class='badges'></div><h2>Descend</h2><div class='grid'><a class='card' href='multiplayer-overview.html'><h3><span class='cnum'>1.1</span>Multiplayer Edition — Architecture, Workflows &amp; RBAC</h3><p class='ct'>signed peer-to-peer living documents with live presence, D2 diagrams, and tabbed views</p></a><a class='card' href='multiplayer-quickstart.html'><h3><span class='cnum'>1.2</span>2 · Multiplayer Operator Runbook</h3><p class='ct'>step-by-step host and peer checklist for signed P2P collaboration</p></a><a class='card' href='rbac-and-security.html'><h3><span class='cnum'>1.3</span>3 · RBAC &amp; Security Model</h3><p class='ct'>Ed25519 capability invites, zero-secret relay proofs, and persistent 4-role RBAC</p></a></div><div class='footer'>Derived from source.json &middot; std-doc v2 &middot; JSON canonical, HTML rendered</div></main></div></body></html>

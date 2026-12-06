@@ -1,0 +1,14 @@
+{
+  "name": "reference",
+  "label": "Three-Column Reference",
+  "category": "documentation",
+  "description": "250px left navigation tree, flexible main column, and sticky 232px right On-This-Page table of contents.",
+  "shell_class": "shell reference-shell",
+  "nav_mode": "sidebar",
+  "supports": ["sidebar_nav", "search_box", "breadcrumb", "toc_aside"],
+  "css": ".shell.reference-shell{grid-template-columns:250px minmax(0,1fr) 232px;max-width:1560px;gap:0 34px}\n.reference-shell .wrap{max-width:none;min-width:0;padding-top:22px}\n.otp{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 36px);overflow-y:auto;padding:20px 0 28px;font-size:.72rem;line-height:1.5}\n.otp-head{font-size:.58rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--text-faint);margin-bottom:.7rem}\n.otp-list{list-style:none;margin:0 0 1.5rem;padding:0;border-left:1px solid var(--border)}\n.otp-list li{margin:0}\n.otp-list a{display:block;padding:.3rem 0 .3rem .8rem;margin-left:-1px;border-left:1px solid transparent;color:var(--text-dim);text-decoration:none}\n.otp-list a:hover{color:var(--glow);border-left-color:var(--glow);text-decoration:none}\n.otp-meta{border-top:1px solid var(--border);padding-top:.9rem}\n.otp-meta dt{font-size:.55rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text-faint);margin-top:.7rem}\n.otp-meta dd{margin:.15rem 0 0;color:var(--text-dim)}\n@media(max-width:1200px){.shell.reference-shell{grid-template-columns:250px minmax(0,1fr)}.otp{display:none}}\n@media(max-width:920px){.shell.reference-shell{grid-template-columns:minmax(0,1fr);gap:0}.reference-shell .wrap{min-width:0;width:100%;max-width:100vw;overflow-x:clip;padding:18px 16px 64px}}\n@media (forced-colors: active){.otp-list a:hover{outline:1px solid Highlight}}\n@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}\n@media print{.otp,.nav,.crumb{display:none}.shell.reference-shell{display:block}}",
+  "script": "",
+  "node_shell": [],
+  "index_shell": [],
+  "after_main": [{"slot": "toc_aside"}]
+}

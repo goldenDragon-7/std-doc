@@ -4,3 +4,7 @@
  --red:oklch(0.48 0.18 24);--purple:oklch(0.45 0.15 292);--lavender:oklch(0.54 0.13 292);--gold:oklch(0.50 0.13 84);
  --text:oklch(0.20 0.015 65);--text-2:oklch(0.32 0.018 65);--text-dim:oklch(0.45 0.018 65);--text-faint:oklch(0.56 0.014 65);
  --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;--sans:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}

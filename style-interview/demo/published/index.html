@@ -1,9 +1,13 @@
-<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Meet std-doc</title><style>/* techno-dark — the default dark high-diagram dialect. */
-:root{--bg:#0a0e17;--surface:#111827;--surface2:#1a2236;--border:#1e293b;
- --glow:#22d3ee;--glow-dim:rgba(34,211,238,.15);--amber:#f59e0b;--green:#10b981;
- --red:#ef4444;--purple:#a78bfa;--lavender:#c4b5fd;--gold:#fbbf24;
- --text:#f1f5f9;--text-2:#cbd5e1;--text-dim:#94a3b8;--text-faint:#64748b;
- --mono:'SF Mono',ui-monospace,monospace;--sans:-apple-system,'Segoe UI',Roboto,sans-serif}
+<!doctype html><html data-style-default="nordic-frost"><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Meet std-doc</title><style>/* nordic-frost — cool slate-mist canvas, navy ink & cobalt accent in OKLCH (WCAG AA, zero CDN). */
+:root{color-scheme:light;--bg:oklch(0.972 0.007 250);--surface:oklch(1 0 0);--surface2:oklch(0.948 0.011 248);--border:oklch(0.880 0.015 248);
+ --glow:oklch(0.48 0.145 254);--glow-dim:oklch(0.48 0.145 254 / 0.12);--amber:oklch(0.50 0.108 62);--green:oklch(0.46 0.115 152);
+ --red:oklch(0.47 0.175 24);--purple:oklch(0.46 0.175 286);--lavender:oklch(0.50 0.145 286);--gold:oklch(0.48 0.095 84);
+ --text:oklch(0.24 0.042 252);--text-2:oklch(0.36 0.032 252);--text-dim:oklch(0.46 0.025 252);--text-faint:oklch(0.525 0.020 252);
+ --mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+@media print{body{background:#fff!important;color:#111!important}.nav,.topnav,.sprog,.cf-search-box,.tsw-wrap{display:none!important}.shell{grid-template-columns:1fr!important}.card,.bento-card,.arch-card,.mstrip-card,.acc-item,.dban,.fcard{break-inside:avoid}}
+
+/* Mobile responsiveness — horizontal scroll for wide tables & long inline tokens (v0.16) */
+@media(max-width:720px){table.rich-table,table.evmat{display:block;overflow-x:auto;max-width:100%}.impl li,.ev-item,.note{overflow-wrap:anywhere;min-width:0}pre,.code-body{overflow-x:auto;max-width:100%}}
 
 *{box-sizing:border-box} body{background:var(--bg);color:var(--text);font-family:var(--sans);margin:0;line-height:1.6}
 .shell{max-width:1340px;margin:0 auto;display:grid;grid-template-columns:250px 1fr}
@@ -129,6 +133,18 @@ body:has(.pager-shell){background:radial-gradient(120% 90% at var(--sky,0%) 0%, 
 .pager-shell .hero-ask{font-size:17px;font-weight:400;line-height:1.6;background:none;-webkit-text-fill-color:var(--text-2);color:var(--text-2);margin:0 0 .25rem}
 .pager-shell .hero-sub{color:var(--text-2);font-size:15px}
 .pager-shell .flow .step{flex:1 1 0;min-width:0}
+
+
+.cf-suite-bar{position:relative;z-index:45;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:34px;padding:6px 18px;background:color-mix(in oklab,var(--surface) 92%,var(--bg));border-bottom:1px solid var(--border);font-family:var(--sans);font-size:12px;line-height:1.3}
+.cf-sb-brand{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--glow);text-decoration:none;white-space:nowrap;padding-right:10px;border-right:1px solid var(--border)}
+.cf-sb-brand:hover{text-decoration:none;opacity:.9}
+.cf-sb-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cf-sb-link{color:var(--text-dim);text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid transparent;transition:color .15s,border-color .15s,background .15s;white-space:nowrap}
+.cf-sb-link:hover{color:var(--glow);background:color-mix(in oklab,var(--glow) 8%,transparent);text-decoration:none}
+.cf-sb-link.active{color:var(--glow);font-weight:600;border-color:color-mix(in oklab,var(--glow) 40%,var(--border));background:color-mix(in oklab,var(--glow) 12%,var(--surface))}
+@media (prefers-reduced-motion: reduce){.cf-sb-link{transition:none}}
+@media (forced-colors: active){.cf-suite-bar{background:Canvas;border-bottom:1px solid CanvasText}.cf-sb-link.active{outline:2px solid Highlight}}
+@media print{.cf-suite-bar{display:none !important}}
 </style><script src='search-index.js' defer></script><script>
 document.addEventListener('DOMContentLoaded',function(){
   var box=document.getElementById('cf-search'),
@@ -193,7 +209,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>  <link rel="stylesheet" href="/lib/feedback.css">
   <script src="/lib/style-lock.js"></script>
   <link rel="stylesheet" href="/lib/style-lock.css">
-</head><body><div class='shell pager-shell'><main class='wrap'><nav class='pagerbar'><a class='pg-home' href='index.html' title='Overview'>&#9672;</a><span class='pg-dots'><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i></span><span class='pg-pos'>start</span></nav><h1>Meet std-doc</h1><p class='tagline'>Seven short pages that teach std-doc by being it. You won&#x27;t read about a document you can talk to — you&#x27;ll talk to this one, watch it change, give it a voice, hand it a home, and (on the last page) find out what was really on the other side of every reply. The whole tour rhymes, and the rhyme is the lesson: great design is efficient, which is the engineer&#x27;s proof of the older thing — love wins because love is cheaper.</p><div class='facets'><div class='facet'><div class='label'>What it is</div><p>A living document — one self-contained page you talk to. Select a sentence, leave a note; it edits itself and walks you through what changed.</p></div><div class='facet'><div class='label'>The arc</div><p>say something → it does things → pick a voice → freeze &amp; ship → give it a home → it was a relationship → come build.</p></div><div class='facet'><div class='label'>How to read it</div><p>Top to bottom, like a tutorial. But it&#x27;s live — select any line on any page and leave a comment; the page is listening right now.</p></div><div class='facet'><div class='label'>The secret</div><p>You&#x27;re not learning a document tool. You&#x27;re being handed a warmer way for one mind to reach another — and invited to use it.</p></div></div><nav class='pagernav' data-next='say-something.html'><span class='pg-spacer'></span><a class='nxt' href='say-something.html'><span class='pg-dir'>Begin &rsaquo;</span><span class='pg-ttl'>Say something to this page</span></a></nav><script>
+</head><body><nav class='cf-suite-bar' aria-label='Documentation suite'><a class='cf-sb-brand' href='../self-doc/index.html'>std-doc</a><div class='cf-sb-links'><a class='cf-sb-link' href='../self-doc/index.html'>Top Entrance</a><a class='cf-sb-link active' href='../meet-std-doc/index.html' aria-current='page'>First-Run Tour</a><a class='cf-sb-link' href='../codraw-demo/index.html'>Co-Draw Demo</a><a class='cf-sb-link' href='../visual-dictionary/walkthrough.html'>Visual Dictionary</a><a class='cf-sb-link' href='../multiplayer-quickstart/index.html'>Multiplayer Docs</a><a class='cf-sb-link' href='../../'>Host Hub</a></div></nav><div class='shell pager-shell'><main class='wrap'><nav class='pagerbar'><a class='pg-home' href='index.html' title='Overview'>&#9672;</a><span class='pg-dots'><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i><i class=''></i></span><span class='pg-pos'>start</span></nav><h1>Meet std-doc</h1><p class='tagline'>Eleven short pages that teach std-doc by being it. You won&#x27;t read about a document you can talk to — you&#x27;ll talk to this one, watch it change, give it a voice, hand it a home, and (on the last page) find out what was really on the other side of every reply. The whole tour rhymes, and the rhyme is the lesson: great design is efficient, which is the engineer&#x27;s proof of the older thing — love wins because love is cheaper.</p><div class='facets'><div class='facet'><div class='label'>What it is</div><p>A living document — one self-contained page you talk to. Select a sentence, leave a note; it edits itself and walks you through what changed.</p></div><div class='facet'><div class='label'>The arc</div><p>say something → it does things → pick a voice → freeze &amp; ship → give it a home → it was a relationship → come build.</p></div><div class='facet'><div class='label'>How to read it</div><p>Top to bottom, like a tutorial. But it&#x27;s live — select any line on any page and leave a comment; the page is listening right now.</p></div><div class='facet'><div class='label'>The secret</div><p>You&#x27;re not learning a document tool. You&#x27;re being handed a warmer way for one mind to reach another — and invited to use it.</p></div></div><nav class='pagernav' data-next='say-something.html'><span class='pg-spacer'></span><a class='nxt' href='say-something.html'><span class='pg-dir'>Begin &rsaquo;</span><span class='pg-ttl'>Say something to this page</span></a></nav><script>
 (function(){
   var bar=document.querySelector('nav.pagernav');if(!bar)return;
   document.addEventListener('keydown',function(e){
@@ -207,5 +223,5 @@ document.addEventListener('DOMContentLoaded',function(){
     else if(e.key==='ArrowLeft'){var pv=bar.getAttribute('data-prev');if(pv)location.href=pv;}
   });
 })();
-</script><div class='footer'>15 pages &middot; generated 2026-06-15</div></main></div>  <script src="/lib/feedback.js" defer></script>
+</script><div class='footer'>15 pages &middot; generated 2026-12-06</div></main></div>  <script src="/lib/feedback.js" defer></script>
 </body></html>

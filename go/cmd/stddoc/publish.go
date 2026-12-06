@@ -14,9 +14,9 @@ import (
 // cmdPublish renders a source.json doc-tree into an output directory, byte for
 // byte as the Python reference does.
 //
-//	stddoc publish <source.json> <out-dir> [--style <name>] [--plugins <dir>]
+//	stddoc publish <source.json> <out-dir> [--style <name>] [--layout <name>] [--plugins <dir>]
 func cmdPublish(args []string) error {
-	var src, out, style, plugins, overlay string
+	var src, out, style, layout, plugins, overlay string
 	noLint := false
 	rest := []string{}
 	for i := 0; i < len(args); i++ {
@@ -26,6 +26,12 @@ func cmdPublish(args []string) error {
 				return fmt.Errorf("--style needs a value")
 			}
 			style = args[i+1]
+			i++
+		case "--layout":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--layout needs a value")
+			}
+			layout = args[i+1]
 			i++
 		case "--plugins":
 			if i+1 >= len(args) {
@@ -46,7 +52,7 @@ func cmdPublish(args []string) error {
 		}
 	}
 	if len(rest) < 2 {
-		return fmt.Errorf("usage: stddoc publish <source.json> <out-dir> [--style <name>] [--plugins <dir>] [--overlay <css-file>] [--no-lint]")
+		return fmt.Errorf("usage: stddoc publish <source.json> <out-dir> [--style <name>] [--layout <name>] [--plugins <dir>] [--overlay <css-file>] [--no-lint]")
 	}
 	src, out = rest[0], rest[1]
 
@@ -55,6 +61,11 @@ func cmdPublish(args []string) error {
 	// set a persistent default style without passing --style every time.
 	if style == "" {
 		style = os.Getenv("STDDOC_STYLE")
+	}
+
+	// Layout precedence: --layout flag > STDDOC_LAYOUT env > doc.layout.
+	if layout == "" {
+		layout = os.Getenv("STDDOC_LAYOUT")
 	}
 
 	// Overlay precedence mirrors --style exactly: --overlay flag > STDDOC_OVERLAY_CSS
@@ -89,6 +100,9 @@ func cmdPublish(args []string) error {
 	doc, err := wire.ParseOrderedJSON(data)
 	if err != nil {
 		return fmt.Errorf("parse %s: %w", src, err)
+	}
+	if layout != "" {
+		doc.Set("layout", layout)
 	}
 
 	// Lint-or-die (default-on): a malformed source.json aborts publish loudly

@@ -163,10 +163,16 @@ func assignBandAnchorIDs(blocks []streamBlock, slug string) {
 }
 
 // renderBlocks walks the stream and renders each via the registry boundary.
+// Uses ctx.Registry when set (allowing wrapped registries such as anchor
+// injection in LayoutDef mode) while keeping reg as the fallback.
 func renderBlocks(blocks []streamBlock, ctx *template.Ctx, reg *registry.Registry) string {
+	var dispatch template.Registry = reg
+	if ctx != nil && ctx.Registry != nil {
+		dispatch = ctx.Registry
+	}
 	var b strings.Builder
 	for _, sb := range blocks {
-		s, _ := reg.Render(sb.Type, sb.Data, ctx)
+		s, _ := dispatch.Render(sb.Type, sb.Data, ctx)
 		b.WriteString(s)
 	}
 	return b.String()

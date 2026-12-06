@@ -18,6 +18,13 @@ func getOr(n *wire.OrderedMap, key, def string) string {
 	return def
 }
 
+func renderSearchBox() string {
+	return "<div class='cf-search-box'>" +
+		"<input id='cf-search' type='search' placeholder='Search…' " +
+		"autocomplete='off' spellcheck='false'>" +
+		"<div id='cf-search-results'></div></div>"
+}
+
 // renderNav renders the left sidebar. current is the current node's slug; when
 // isIndex is true the index page is current (Python's current=None).
 func renderNav(doc *wire.OrderedMap, current string, isIndex bool) string {
@@ -34,10 +41,7 @@ func renderNav(doc *wire.OrderedMap, current string, isIndex bool) string {
 	var h strings.Builder
 	h.WriteString("<aside class='nav'>")
 	h.WriteString("<div class='brand'>" + esc(getOr(doc, "title", "Doc")) + "</div>")
-	h.WriteString("<div class='cf-search-box'>" +
-		"<input id='cf-search' type='search' placeholder='Search…' " +
-		"autocomplete='off' spellcheck='false'>" +
-		"<div id='cf-search-results'></div></div>")
+	h.WriteString(renderSearchBox())
 	ra := ""
 	if isIndex {
 		ra = " active"
@@ -105,10 +109,7 @@ func renderTopNav(doc *wire.OrderedMap, current string, isIndex bool) string {
 			esc(navLabel(str(n, "title"))) + "</a>")
 	}
 	h.WriteString("</nav>")
-	h.WriteString("<div class='cf-search-box'>" +
-		"<input id='cf-search' type='search' placeholder='Search…' " +
-		"autocomplete='off' spellcheck='false'>" +
-		"<div id='cf-search-results'></div></div>")
+	h.WriteString(renderSearchBox())
 	h.WriteString("</header>")
 	return h.String()
 }

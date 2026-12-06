@@ -1,0 +1,14 @@
+{
+  "name": "hero",
+  "label": "Hero Editorial",
+  "category": "editorial",
+  "description": "Magazine-style gradient headline with centered prose column and no sidebar.",
+  "shell_class": "shell hero-shell",
+  "nav_mode": "none",
+  "supports": ["breadcrumb"],
+  "css": ".shell.hero-shell{grid-template-columns:1fr;max-width:1000px;margin:0 auto}\n.hero-shell .wrap{max-width:860px;margin:0 auto;padding-top:8px}\nbody:has(.hero-shell){background:radial-gradient(130% 80% at 50% 0%, var(--surface2) 0%, var(--bg) 55%)}\n.hero-shell h1{font-size:2.6rem;line-height:1.1;margin:.2em 0 .3em;background:linear-gradient(90deg,var(--text),var(--glow));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.hero-shell .tagline{font-size:1.15rem;color:var(--text-2)}\n@media (forced-colors: active){.hero-shell h1{-webkit-text-fill-color:CanvasText;background:none}}\n@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}\n@media print{.crumb{display:none}.shell.hero-shell{max-width:none}}",
+  "script": "",
+  "node_shell": [],
+  "index_shell": [],
+  "after_main": []
+}

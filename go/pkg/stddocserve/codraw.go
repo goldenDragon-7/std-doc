@@ -42,12 +42,35 @@ func (h *Host) boardFeedbackPath(m *Mount, boardID string) string {
 	return filepath.Join(h.boardDir(m), sanitizeBoardID(boardID)+"-feedback.jsonl")
 }
 
-func seedBoardSceneLocked(path string) error {
-	if _, err := os.Stat(path); err == nil {
+func seedBoardSceneLocked(scenePath string, m *Mount, boardID string) error {
+	if _, err := os.Stat(scenePath); err == nil {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(scenePath), 0o755); err != nil {
 		return err
+	}
+	if m != nil && m.Dir != "" {
+		safeID := sanitizeBoardID(boardID)
+		candidates := []string{
+			filepath.Join(m.Dir, "feedback", "canvas-"+safeID+"-scene.json"),
+			filepath.Join(m.Dir, "codraw", safeID+".json"),
+			filepath.Join(m.Dir, "feedback", safeID+".json"),
+		}
+		for _, cand := range candidates {
+			raw, err := os.ReadFile(cand)
+			if err != nil {
+				continue
+			}
+			var parsed map[string]any
+			if err := json.Unmarshal(raw, &parsed); err != nil || parsed == nil {
+				continue
+			}
+			tmp := fmt.Sprintf("%s.seed.tmp.%d", scenePath, time.Now().UnixNano())
+			if err := os.WriteFile(tmp, raw, 0o644); err != nil {
+				return err
+			}
+			return os.Rename(tmp, scenePath)
+		}
 	}
 	empty := map[string]any{
 		"type":     "excalidraw",
@@ -63,7 +86,7 @@ func seedBoardSceneLocked(path string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, b, 0o644)
+	return os.WriteFile(scenePath, b, 0o644)
 }
 
 func readBoardScene(path string) (map[string]any, error) {
@@ -114,7 +137,7 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 	feedbackPath := h.boardFeedbackPath(m, boardID)
 
 	h.boardMu.Lock()
-	seedErr := seedBoardSceneLocked(scenePath)
+	seedErr := seedBoardSceneLocked(scenePath, m, boardID)
 	h.boardMu.Unlock()
 	if seedErr != nil {
 		h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": seedErr.Error()})
@@ -202,6 +225,22 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 		rel := strings.TrimPrefix(boardRest, "/")
 		if rel == "" {
 			rel = "index.html"
+		}
+		if rel == "index.html" && h.basePrefix != "" {
+			raw, err := os.ReadFile(filepath.Join(codrawRoot, "index.html"))
+			if err != nil {
+				http.Error(w, "404 codraw index unavailable", http.StatusNotFound)
+				return
+			}
+			body := []byte(strings.ReplaceAll(string(raw), `"/vendor/`, `"`+h.basePrefix+`/vendor/`))
+			h.commonHeaders(w)
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
+			w.WriteHeader(http.StatusOK)
+			if r.Method != http.MethodHead {
+				_, _ = w.Write(body)
+			}
+			return
 		}
 		h.serveStaticFile(w, r, codrawRoot, rel, false, "")
 		return

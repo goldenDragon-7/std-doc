@@ -237,19 +237,25 @@ func renderIndexPager(doc *wire.OrderedMap, styleRoot string, lib *library.Libra
 			h.WriteString("</div>")
 		}
 	}
-	seq := pagerPages(doc)
-	if len(seq) > 1 {
-		nxt := seq[1]
-		h.WriteString("<nav class='pagernav' data-next='" + esc(nxt.href) + "'>" +
-			"<span class='pg-spacer'></span>" +
-			"<a class='nxt' href='" + esc(nxt.href) + "'>" +
-			"<span class='pg-dir'>Begin &rsaquo;</span>" +
-			"<span class='pg-ttl'>" + esc(nxt.label) + "</span></a></nav>")
-		h.WriteString("<script>" + pagerKeysJS + "</script>")
-	}
+	h.WriteString(renderIndexPagerNav(doc))
 	all := list(doc, "_all")
 	h.WriteString("<div class='footer'>" + itoa(len(all)) + " pages &middot; generated " +
 		esc(get(doc, "generated_date")) + "</div>")
 	h.WriteString("</main></div></body></html>")
 	return h.String()
+}
+
+// renderIndexPagerNav emits the cover's Begin -> first-page nav card.
+func renderIndexPagerNav(doc *wire.OrderedMap) string {
+	seq := pagerPages(doc)
+	if len(seq) <= 1 {
+		return ""
+	}
+	nxt := seq[1]
+	return "<nav class='pagernav' data-next='" + esc(nxt.href) + "'>" +
+		"<span class='pg-spacer'></span>" +
+		"<a class='nxt' href='" + esc(nxt.href) + "'>" +
+		"<span class='pg-dir'>Begin &rsaquo;</span>" +
+		"<span class='pg-ttl'>" + esc(nxt.label) + "</span></a></nav>" +
+		"<script>" + pagerKeysJS + "</script>"
 }

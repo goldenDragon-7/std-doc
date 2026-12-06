@@ -63,16 +63,25 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 
+	case p == "/favicon.ico":
+		w.WriteHeader(http.StatusNoContent)
+		return
+
 	case p == "/health":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
+		}
+		libSource := "embedded"
+		if h.cfg.LibDir != "" {
+			libSource = "disk"
 		}
 		h.writeJSON(w, http.StatusOK, map[string]any{
 			"status":      "ok",
 			"service":     "stddoc-host",
 			"mounts":      len(h.List()),
 			"base_prefix": h.basePrefix,
+			"lib_source":  libSource,
 		})
 		return
 
@@ -81,11 +90,43 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
-		if h.cfg.LibDir == "" {
-			http.Error(w, "404 lib dir not configured", http.StatusNotFound)
+		rel := strings.TrimPrefix(p, "/lib/")
+		if h.cfg.LibDir != "" {
+			cleaned := filepath.Clean("/" + strings.ReplaceAll(rel, "\\", "/"))
+			cleaned = strings.TrimPrefix(cleaned, string(filepath.Separator))
+			if cleaned != "" && cleaned != "." && !strings.HasPrefix(cleaned, "..") {
+				if fi, err := os.Stat(filepath.Join(h.cfg.LibDir, cleaned)); err == nil && !fi.IsDir() {
+					h.serveStaticFile(w, r, h.cfg.LibDir, rel, false, "")
+					return
+				}
+			}
+		}
+		if h.serveEmbeddedLib(w, r, rel) {
 			return
 		}
-		h.serveStaticFile(w, r, h.cfg.LibDir, strings.TrimPrefix(p, "/lib/"), false, "")
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+
+	case strings.HasPrefix(p, "/vendor/"):
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			return
+		}
+		if h.cfg.LibDir == "" {
+			http.Error(w, "404 codraw vendor dir not configured", http.StatusNotFound)
+			return
+		}
+		vendorRoot := filepath.Join(h.cfg.LibDir, "codraw", "vendor")
+		rel := strings.TrimPrefix(p, "/vendor/")
+		// Excalidraw's bundled codraw-bundle.js resolves dynamic locale chunks
+		// relative to /vendor/ (e.g. /vendor/locales/en-*.js), while the vendored
+		// locale files live under excalidraw-0.18.1/locales/.
+		if strings.HasPrefix(rel, "locales/") {
+			if _, err := os.Stat(filepath.Join(vendorRoot, filepath.FromSlash(rel))); os.IsNotExist(err) {
+				vendorRoot = filepath.Join(vendorRoot, "excalidraw-0.18.1")
+			}
+		}
+		h.serveStaticFile(w, r, vendorRoot, rel, false, "")
 		return
 
 	case strings.HasPrefix(p, "/api/v1/"):
@@ -203,6 +244,10 @@ func (h *Host) handleAPI(w http.ResponseWriter, r *http.Request) {
 			"count":   len(entries),
 			"entries": entries,
 		})
+		return
+
+	case p == "/api/v1/events":
+		h.handleAllEvents(w, r)
 		return
 
 	case strings.HasPrefix(p, "/api/v1/events/"):

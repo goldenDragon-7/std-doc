@@ -67,6 +67,15 @@ type Ctx struct {
 	// Kept separate from RichText and RichTextCode so all 91 legacy conformance
 	// goldens stay 100% byte-identical. Falls back to Esc when nil.
 	RichInline func(string) string
+	// SanitizeHTML parses and re-serializes bounded author markup (such as
+	// inline SVG inside figure-frame) against html_whitelist.json, failing
+	// loudly on any disallowed element or attribute. Falls back to Esc when nil
+	// so untrusted HTML is never emitted without a sanitizer gate.
+	SanitizeHTML func(string) (string, error)
+	// Slots holds engine-computed trusted HTML fragments keyed by slot name.
+	// The `{"slot": "<name>"}` op reads ONLY from this map and never reads
+	// untrusted user data.
+	Slots map[string]string
 	// Doc is the whole source doc-tree (compose/evidence may consult it).
 	Doc any
 }
@@ -324,6 +333,13 @@ func renderNode(node any, env []Frame, ctx *Ctx) (string, error) {
 		return "", terr("node must be a string or a dict, got %#v", node)
 	}
 
+	if slotName, ok := m["slot"]; ok {
+		if ctx == nil || ctx.Slots == nil {
+			return "", nil
+		}
+		return ctx.Slots[asStr(slotName)], nil
+	}
+
 	if path, ok := m["esc"]; ok {
 		v := resolve(asStr(path), env)
 		if v == nil {
@@ -382,6 +398,26 @@ func renderNode(node any, env []Frame, ctx *Ctx) (string, error) {
 			return ctx.Esc(v), nil
 		}
 		return ctx.RichInline(wire.PyStr(v)), nil
+	}
+
+	// safe_html: bounded author HTML/SVG validated and re-serialized through the
+	// core sanitizer policy (html_whitelist.json). Fails loudly on disallowed
+	// tags/attributes; falls back to Esc when no sanitizer is attached to ctx.
+	if path, ok := m["safe_html"]; ok {
+		v := resolve(asStr(path), env)
+		if v == nil {
+			if def, ok := m["default"]; ok {
+				v = def
+			}
+		}
+		s := wire.PyStr(v)
+		if strings.TrimSpace(s) == "" {
+			return "", nil
+		}
+		if ctx.SanitizeHTML == nil {
+			return ctx.Esc(v), nil
+		}
+		return ctx.SanitizeHTML(s)
 	}
 
 	if path, ok := m["anchor"]; ok {

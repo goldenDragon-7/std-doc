@@ -78,7 +78,12 @@ func reachabilityScan(v any, reg *registry.Registry, reached map[*wire.OrderedMa
 	case *wire.OrderedMap:
 		if tv, ok := x.Get("type"); ok {
 			if ts, ok2 := tv.(string); ok2 && ts != "" && reg.Has(ts) {
-				if !reached[x] {
+				// Inline text atoms (text/strong/soft/kbd) carry a "text" field.
+				// Data descriptors like filter-table column specs ({"label":"Name","type":"text"})
+				// reuse the word "text" as a data-type tag rather than an inline atom block.
+				isInlineAtom := ts == "text" || ts == "strong" || ts == "soft" || ts == "kbd"
+				_, hasText := x.Get("text")
+				if !reached[x] && (!isInlineAtom || hasText) {
 					*out = append(*out, reachabilityOrphan{node: x, typ: ts})
 					return // the rest of this subtree is fallout, not a new finding
 				}

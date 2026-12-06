@@ -1,0 +1,41 @@
+{
+  "name": "guide",
+  "label": "Full-Bleed Hero & Sticky Guide",
+  "category": "documentation",
+  "description": "Sticky top nav above a full-bleed branded hero header, paired with a 265px sticky left chapter TOC alongside wide reading content.",
+  "shell_class": "shell guide-shell",
+  "nav_mode": "top-nav",
+  "supports": ["top_nav", "search_box", "breadcrumb", "header_blocks", "toc_nav"],
+  "css": ".topnav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:11px 24px;margin:0 auto;max-width:1360px;background:color-mix(in oklab,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}\n.topnav .brand{font-weight:700;color:var(--text);font-size:15px}\n.topnav .brand:hover{text-decoration:none;color:var(--glow)}\n.topnav-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}\n.topnav .tn-link{color:var(--text-faint);font-size:13.5px}\n.topnav .tn-link:hover{color:var(--glow);text-decoration:none}\n.topnav .tn-link.active{color:var(--glow);font-weight:600}\n.topnav .cf-search-box{margin-left:auto;position:relative;min-width:180px}\n.shell.guide-shell{display:block;max-width:none;margin:0}\n.guide-hero{width:100%;background:radial-gradient(120% 100% at 15% 0%,color-mix(in oklab,var(--glow) 16%,var(--surface2)) 0%,var(--surface) 55%,var(--bg) 100%);border-bottom:1px solid var(--border);padding:26px 24px 28px}\n.guide-hero-inner{max-width:1360px;margin:0 auto}\n.guide-hero h1{font-size:2.35rem;line-height:1.15;margin:6px 0 8px}\n.guide-meta{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}\n.guide-pill{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in oklab,var(--glow) 40%,var(--border));background:color-mix(in oklab,var(--glow) 10%,var(--surface));color:var(--glow)}\n.guide-pill-dim{color:var(--text-dim);border-color:var(--border);background:var(--surface2)}\n.guide-hero-blocks{margin-top:16px}\n.guide-body-grid{max-width:1360px;margin:0 auto;padding:24px 24px 72px;display:grid;grid-template-columns:265px minmax(0,1fr);gap:32px;align-items:start}\n.guide-sidebar{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;padding-right:10px}\n.guide-toc-head{font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);margin:14px 0 8px}\n.guide-toc-head:first-child{margin-top:0}\n.guide-toc-list,.guide-toc-pages{list-style:none;margin:0 0 12px;padding:0;border-left:1px solid var(--border)}\n.guide-toc-list a,.guide-toc-pages a{display:block;padding:4px 0 4px 12px;margin-left:-1px;border-left:2px solid transparent;font-size:13px;color:var(--text-dim);text-decoration:none}\n.guide-toc-list a:hover,.guide-toc-pages a:hover,.guide-toc-pages a.active{color:var(--glow);border-left-color:var(--glow);background:color-mix(in oklab,var(--glow) 8%,transparent);text-decoration:none}\n.guide-content{max-width:none;margin:0;padding:0}\n.guide-content>.badges:first-child{display:none}\n@media(max-width:960px){.guide-body-grid{grid-template-columns:1fr}.guide-sidebar{position:static;max-height:none}}\n@media (forced-colors: active){.topnav{background:Canvas;border-bottom:1px solid CanvasText}.guide-hero{background:Canvas;border-bottom:1px solid CanvasText}.guide-pill{border:1px solid CanvasText;color:CanvasText}}\n@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}\n@media print{.topnav,.crumb,.guide-sidebar{display:none}.guide-body-grid{grid-template-columns:1fr}.guide-hero{background:none;border-bottom:1px solid #999}}",
+  "script": "",
+  "node_shell": [
+    "<div class='shell guide-shell'>",
+    {"slot": "top_nav"},
+    "<header class='guide-hero'><div class='guide-hero-inner'>",
+    {"slot": "breadcrumb"},
+    {"slot": "title_block"},
+    {"if": {"or": [{"truthy": "page_status"}, {"truthy": "page_updated"}]}, "then": ["<div class='guide-meta'>", {"if": {"truthy": "page_status"}, "then": ["<span class='guide-pill'>", {"esc": "page_status"}, "</span>"]}, {"if": {"truthy": "page_updated"}, "then": ["<span class='guide-pill guide-pill-dim'>Updated ", {"esc": "page_updated"}, "</span>"]}, "</div>"]},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<div class='guide-hero-blocks'>", {"slot": "header_blocks"}, "</div>"]},
+    "</div></header>",
+    "<div class='guide-body-grid'>",
+    {"if": {"truthy": "has_toc_nav"}, "then": ["<aside class='guide-sidebar'>", {"slot": "toc_nav"}, "</aside>"]},
+    "<main class='wrap guide-content'>",
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div></div>"
+  ],
+  "index_shell": [
+    "<div class='shell guide-shell'>",
+    {"slot": "top_nav"},
+    "<header class='guide-hero'><div class='guide-hero-inner'>",
+    {"slot": "title_block"},
+    "</div></header>",
+    "<div class='guide-body-grid'>",
+    {"if": {"truthy": "has_toc_nav"}, "then": ["<aside class='guide-sidebar'>", {"slot": "toc_nav"}, "</aside>"]},
+    "<main class='wrap guide-content'>",
+    {"slot": "body"},
+    {"slot": "footer"},
+    "</main></div></div>"
+  ],
+  "after_main": []
+}

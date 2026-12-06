@@ -1,6 +1,13 @@
 {
   "title": "std-doc Layer-2 Canonical Templates Showcase",
-  "generated_date": "2026-12-03",
+  "layout": "top-nav",
+  "generated_date": "2026-12-05",
+  "groups": [
+    "Decisions & Strategy",
+    "Architecture & Systems",
+    "Operations & Guides",
+    "Analytics & Evaluation"
+  ],
   "palette": {
     "accent": {"label": "Accent", "color": "#22d3ee"},
     "green": {"label": "Good", "color": "#10b981"},
@@ -9,18 +16,42 @@
     "purple": {"label": "Question", "color": "#a78bfa"}
   },
   "root": {
-    "summary": "All eight canonical Layer-2 page templates assembled strictly via data in page_templates.json using classic and modern native Web UI primitives."
+    "summary": "All sixteen canonical Layer-2 page templates assembled strictly via data in page_templates.json using classic and modern zero-CDN native Web UI primitives."
   },
   "nodes": [
     {
       "slug": "decision-board",
+      "group": "Decisions & Strategy",
       "title": "Decision Board",
       "template": "decision-board",
+      "banner": {
+        "variant": "hero",
+        "eyebrow": "QUARTERLY STANDARDS REVIEW",
+        "title": "Zero-CDN Publishing Decision Board",
+        "subtitle": "Structured governance board assembling KPIs, readiness gauges, color-coded rulings, and inline reader decisions with **zero** runtime frameworks.",
+        "pills": [
+          {"label": "16 TEMPLATES", "tone": "green"},
+          {"label": "OFFLINE SAFE", "tone": "glow"}
+        ],
+        "meta": {
+          "Scope": "Document Publishing Engine",
+          "Review Cycle": "Q4 2026",
+          "Status": "`ACTIVE`"
+        }
+      },
       "lede": "Compact decision board assembling KPIs, color-coded cards, and reader questions.",
       "kpis": [
-        {"v": "8", "cls": "g", "l": "Templates"},
-        {"v": "0", "cls": "p", "l": "External CDNs"}
+        {"v": "16", "cls": "g", "l": "Templates"},
+        {"v": "0", "cls": "p", "l": "External CDNs"},
+        {"v": "9", "cls": "go", "l": "Visual Voices"}
       ],
+      "gauges": {
+        "title": "Standard Adoption Readiness",
+        "items": [
+          {"label": "Zero-CDN Freeze", "value": 100, "max": 100, "display": "100%", "sub": "Verified across all pages", "tone": "green"},
+          {"label": "WCAG AA Contrast", "value": 98, "max": 100, "display": "98%", "sub": "All OKLCH palettes audited", "tone": "glow"}
+        ]
+      },
       "sections": [
         {
           "n": "01",
@@ -42,8 +73,23 @@
     },
     {
       "slug": "rfc-decision",
+      "group": "Decisions & Strategy",
       "title": "RFC Decision: Derived Search Indexing",
       "template": "rfc-decision",
+      "banner": {
+        "variant": "memo",
+        "eyebrow": "RFC-014",
+        "title": "AST-Derived Search Indexing",
+        "subtitle": "Eliminate manual field allowlists by walking `templates.json` AST nodes automatically at publish time.",
+        "pills": [
+          {"label": "RECOMMENDED", "tone": "green"},
+          {"label": "BACKWARD COMPATIBLE", "tone": "purple"}
+        ],
+        "meta": {
+          "Author": "Core Platform Team",
+          "Target Release": "`v0.16.0`"
+        }
+      },
       "context": "Replace static field whitelists in search indexing with AST-derived key discovery from templates.json so every new primitive is searchable on day one.",
       "metrics": [
         {"label": "Coverage", "value": "100%", "delta": "AST-derived", "tone": "green", "pct": 100},
@@ -53,6 +99,26 @@
         {"eyebrow": "OPTION A", "title": "Derive from TemplatesJSON", "metric": "Recommended", "tone": "green", "span": "wide", "body": "Walk `templates.json` ops (`esc`, `rich`, `richcode`, `richinline`) in HTML text context."},
         {"eyebrow": "OPTION B", "title": "Maintain Static Key List", "metric": "Rejected", "tone": "red", "body": "Reintroduces silent drift every time a primitive is added."}
       ],
+      "pros_cons": {
+        "left": {
+          "title": "Static Allowlist (Status Quo)",
+          "pill": "High Drift",
+          "items": [
+            "Every new primitive requires a second edit in search.go",
+            "Silent search blind spots whenever a field name is omitted",
+            "Duplicates knowledge already encoded in templates.json"
+          ]
+        },
+        "right": {
+          "title": "AST-Derived Indexer (Option A)",
+          "pill": "Zero Drift",
+          "items": [
+            "Single source of truth derived directly from templates.json",
+            "Automatically indexes all 17 net-new Layer-1 primitives",
+            "Excludes HTML attribute tokens so layout metadata never pollutes search"
+          ]
+        }
+      },
       "tradeoffs": [
         {"summary": "Exclude structural layout keys", "badge": "Pinned", "open": true, "body": "Attribute-context operands (`align`, `gap`, `variant`, `w`) are excluded so layout noise never pollutes search."},
         {"summary": "Include mermaid and ascii diagram text", "badge": "Decided", "body": "Author-written diagram source stays searchable so file names and symbols are findable."}
@@ -60,6 +126,17 @@
       "evidence": [
         {"claim": "All text-bearing primitives indexed automatically", "level": "MEASURED", "command": "go test ./internal/core -run TestSearch", "verdict": "PASS"}
       ],
+      "sources": {
+        "title": "Design References & Sign-Off",
+        "items": [
+          {"n": "[1]", "title": "Search Schema Derivation Implementation", "source": "`go/internal/core/search.go`", "level": "MEASURED", "note": "Verified on all **16** Layer-2 templates and **91** primitives."},
+          {"n": "[2]", "title": "Derived Search Regression Suite", "source": "`go/internal/core/search_derived_test.go`", "level": "CITED", "note": "Covers structural exclusion and diagram token retention."}
+        ],
+        "signoffs": [
+          {"role": "Principal Engineer", "label": "Architecture Approval"},
+          {"role": "Quality Lead", "label": "Regression Sign-Off"}
+        ]
+      },
       "decision": {
         "id": "rfc-14",
         "prompt": "Approve Option A (AST-derived search indexing)?",
@@ -71,14 +148,301 @@
       }
     },
     {
+      "slug": "executive-brief",
+      "group": "Decisions & Strategy",
+      "title": "Executive Brief: Edge Compute Consolidation",
+      "template": "executive-brief",
+      "banner": {
+        "variant": "hero",
+        "eyebrow": "BOARD BRIEFING · FY26 H2",
+        "title": "Regional Edge Compute Consolidation",
+        "subtitle": "Consolidating three legacy caching tiers into a single stateless edge tier lowers **p99 latency by 41%** while cutting annual infrastructure spend by `$1.4M`.",
+        "pills": [
+          {"label": "GO RECOMMENDED", "tone": "green"},
+          {"label": "PAYBACK 4.2 MO", "tone": "glow"},
+          {"label": "LOW RISK", "tone": "purple"}
+        ],
+        "meta": {
+          "Sponsor": "VP Platform Engineering",
+          "Decision Window": "December 2026",
+          "Capital Ask": "`$480K` one-time migration"
+        }
+      },
+      "verdict": {
+        "kind": "green",
+        "label": "RECOMMENDATION",
+        "verdict": "Approve Phase 1 rollout across North America and EU edge clusters in Q1.",
+        "text": "Shadow-traffic verification across 14 days confirmed zero error-rate regression and 38% lower tail memory utilization under peak load."
+      },
+      "takeaways": {
+        "title": "Executive Takeaways",
+        "cards": [
+          {"eyebrow": "PERFORMANCE", "title": "Tail Latency Reduction", "metric": "-41% p99", "span": "wide", "tone": "green", "body": "Eliminating the double-hop origin proxy removes `38 ms` median overhead on cache misses."},
+          {"eyebrow": "FINANCE", "title": "Annualized Run-Rate Savings", "metric": "$1.42M / yr", "tone": "purple", "body": "Decommissioning **42** dedicated mid-tier instances funds migration within one quarter."},
+          {"eyebrow": "RESILIENCE", "title": "Failover Isolation", "metric": "99.99%", "tone": "amber", "body": "Stateless regional cells drain cleanly in under `45s` during rolling upgrades."}
+        ]
+      },
+      "kpis": [
+        {"label": "Annual Savings", "value": "$1.42M", "delta": "+18% vs plan", "tone": "green", "pct": 92, "note": "Audited by FinOps"},
+        {"label": "Migration Cost", "value": "$480K", "delta": "Fixed cap", "tone": "purple", "pct": 64, "note": "Engineering + dual-run"},
+        {"label": "p99 Latency", "value": "54 ms", "delta": "-38 ms", "tone": "green", "pct": 88, "note": "Measured in shadow run"},
+        {"label": "Rollout Risk", "value": "Low", "delta": "Canary gated", "tone": "amber", "pct": 25, "note": "Instant DNS rollback"}
+      ],
+      "gauges": {
+        "title": "Program Readiness Score",
+        "subtitle": "Weighted composite across **4** launch gates.",
+        "value": 91,
+        "max": 100,
+        "display": "91%",
+        "center_label": "READY",
+        "tone": "green",
+        "breakdown": [
+          {"title": "Shadow Load Benchmark", "note": "14-day replay at `2.0x` peak QPS passed.", "tone": "green"},
+          {"title": "Security & TLS Audit", "note": "Zero high findings; mTLS rotation verified.", "tone": "glow"},
+          {"title": "Runbook & On-Call Drill", "note": "Two game-days completed; APAC drill scheduled.", "tone": "amber"}
+        ]
+      },
+      "diagram": {
+        "dtype": "architecture",
+        "label": "Consolidated Edge Request Path",
+        "d2": "direction: right\nclient: Edge Client\nedge: Unified Edge Cell\ncache: NVMe Read Cache\norigin: Core Origin\nclient -> edge: TLS 1.3\nedge -> cache: Hit (84%)\nedge -> origin: Miss (16%)"
+      },
+      "bars": {
+        "title": "Regional Latency After Consolidation",
+        "subtitle": "Measured **p99 response time** in milliseconds (lower is better).",
+        "mode": "meter",
+        "bars": [
+          {"label": "US-East", "value": 42, "max": 120, "display": "42 ms", "meta": "Baseline `78 ms`", "tone": "green"},
+          {"label": "EU-Central", "value": 51, "max": 120, "display": "51 ms", "meta": "Baseline `89 ms`", "tone": "green"},
+          {"label": "AP-Northeast", "value": 68, "max": 120, "display": "68 ms", "meta": "Baseline `112 ms`", "tone": "glow"}
+        ],
+        "table": {
+          "columns": ["Region", "Baseline p99", "Consolidated p99", "Delta"],
+          "rows": [
+            ["US-East", "78 ms", "42 ms", "-46%"],
+            ["EU-Central", "89 ms", "51 ms", "-43%"],
+            ["AP-Northeast", "112 ms", "68 ms", "-39%"]
+          ]
+        }
+      },
+      "stacked": {
+        "title": "Projected Annual Cost Allocation",
+        "subtitle": "Share of total `$2.1M` post-consolidation compute budget.",
+        "segments": [
+          {"label": "Edge Compute", "pct": 52, "display": "52%", "tone": "glow", "note": "Stateless worker pool"},
+          {"label": "Origin Storage", "pct": 31, "display": "31%", "tone": "purple", "note": "Primary replicated DB"},
+          {"label": "Observability", "pct": 17, "display": "17%", "tone": "green", "note": "Traces and metrics"}
+        ]
+      },
+      "tabs": {
+        "id": "exec-brief-tabs",
+        "tabs": [
+          {
+            "label": "Financial Summary",
+            "content": [
+              {"type": "prose", "text": "Dual-run costs peak in February at $85K and drop to zero once mid-tier nodes decommission at the end of Q1."},
+              {"type": "slide-drawer", "id": "exec-fin-drawer", "trigger": "Inspect Cost Model Assumptions", "side": "right", "title": "FinOps Cost Model", "subtitle": "Based on trailing 90-day metered billing.", "body": "Includes **15% reserve buffer** for peak holiday egress and zero assumed spot-instance discounts."}
+            ]
+          },
+          {
+            "label": "Visual Theme Preview",
+            "content": [
+              {"type": "prose", "text": "Preview this briefing across all nine built-in OKLCH and classic voices without reloading the page."},
+              {"type": "theme-switcher", "label": "Document Voice"}
+            ]
+          }
+        ]
+      },
+      "roadmap": [
+        {"num": "Q1", "title": "North America Canary", "desc": "Shift 10% -> 50% -> 100% of US traffic behind automated rollback monitors.", "timing": "Jan - Feb", "kind": "green"},
+        {"num": "Q2", "title": "EU Cutover & Mid-Tier Retirement", "desc": "Migrate EU edge cells and decommission legacy mid-tier proxies.", "timing": "Mar - Apr", "kind": "accent"},
+        {"num": "Q3", "title": "APAC Expansion", "desc": "Enable Tokyo and Sydney stateless cells with local NVMe cache.", "timing": "May - Jun", "kind": "purple"}
+      ],
+      "risks": [
+        {"summary": "Cold-cache origin spike during regional failover", "badge": "Mitigated", "open": true, "body": "Pre-warming job hydrates top **10,000** hot keys via `cache-seed` before DNS weight changes."},
+        {"summary": "TLS certificate skew on legacy mobile clients", "badge": "Monitored", "body": "Dual RSA/ECDSA chain stays active through Q2; telemetry tracks handshake failures below `0.002%`."}
+      ],
+      "sources": {
+        "title": "Supporting Briefs & Approvals",
+        "items": [
+          {"n": "[1]", "title": "14-Day Shadow Load Benchmark Report", "source": "Performance Lab · Run `#2026-11-409`", "level": "MEASURED", "note": "Validated across **4.2B** replayed requests."},
+          {"n": "[2]", "title": "FY26 Infrastructure Cost Model", "source": "Cloud FinOps Ledger · Sheet `FY26-EDGE`", "level": "CALCULATED", "note": "Uses committed-use pricing effective Jan 1."}
+        ],
+        "signoffs": [
+          {"role": "VP Platform", "label": "Technical Sponsor"},
+          {"role": "VP Finance", "label": "Budget Approval"}
+        ]
+      },
+      "approval": {
+        "id": "exec-brief-go",
+        "prompt": "Approve Phase 1 funding ($480K) and Q1 rollout schedule?",
+        "control": "radio",
+        "choices": [
+          {"value": "approve", "label": "Approve Phase 1 rollout"},
+          {"value": "defer", "label": "Defer pending APAC drill"}
+        ]
+      }
+    },
+    {
+      "slug": "comparison-matrix",
+      "group": "Decisions & Strategy",
+      "title": "Comparison Matrix: Embedded Storage Engines",
+      "template": "comparison-matrix",
+      "summary": "Side-by-side technical evaluation of three embedded storage engines for single-binary local document state.",
+      "kpis": [
+        {"label": "Candidates", "value": "3", "delta": "Benchmarked", "tone": "purple", "pct": 100, "note": "Identical hardware"},
+        {"label": "Criteria", "value": "5", "delta": "Weighted", "tone": "green", "pct": 100, "note": "Zero-cgo priority"},
+        {"label": "Workload", "value": "50K ops/s", "delta": "90% read", "tone": "amber", "pct": 85, "note": "Local SSD"}
+      ],
+      "matrix": {
+        "columns": ["Pure-Go B+Tree", "Log-Structured LSM", "CGO SQL Engine"],
+        "rows": [
+          {
+            "label": "Zero-CGO Cross-Compile",
+            "cells": [
+              {"text": "Native pure Go", "verdict": "have"},
+              {"text": "Native pure Go", "verdict": "have"},
+              {"text": "Requires C toolchain", "verdict": "miss"}
+            ]
+          },
+          {
+            "label": "Point-Read p99",
+            "cells": [
+              {"text": "0.18 ms", "verdict": "have"},
+              {"text": "0.42 ms", "verdict": "part"},
+              {"text": "0.24 ms", "verdict": "have"}
+            ]
+          },
+          {
+            "label": "Write Amplification",
+            "cells": [
+              {"text": "Moderate on random writes", "verdict": "part"},
+              {"text": "Low sequential append", "verdict": "have"},
+              {"text": "WAL checkpoint tuned", "verdict": "have"}
+            ]
+          },
+          {
+            "label": "Single-File Backup",
+            "cells": [
+              {"text": "Atomic snapshot copy", "verdict": "have"},
+              {"text": "Multi-SST directory", "verdict": "part"},
+              {"text": "Online backup API", "verdict": "have"}
+            ]
+          }
+        ]
+      },
+      "legend": [
+        {"kind": "green", "label": "Meets bar natively"},
+        {"kind": "gold", "label": "Partial / requires tuning"},
+        {"kind": "red", "label": "Violates hard constraint"}
+      ],
+      "heat": {
+        "caption": "Benchmark Score Heatmap (0-100)",
+        "legend": [
+          {"tone": "green", "label": "Strong (>= 85)"},
+          {"tone": "amber", "label": "Acceptable (65-84)"},
+          {"tone": "red", "label": "Weak (< 65)"}
+        ],
+        "columns": ["Pure-Go B+Tree", "Log-Structured LSM", "CGO SQL Engine"],
+        "rows": [
+          {
+            "label": "Build Portability",
+            "cells": [
+              {"text": "Strong", "tone": "green", "glyph": "✓", "num": "98"},
+              {"text": "Strong", "tone": "green", "glyph": "✓", "num": "96"},
+              {"text": "Blocked", "tone": "red", "glyph": "✗", "num": "40"}
+            ]
+          },
+          {
+            "label": "Read Throughput",
+            "cells": [
+              {"text": "Strong", "tone": "green", "glyph": "✓", "num": "94"},
+              {"text": "Moderate", "tone": "amber", "glyph": "◐", "num": "76"},
+              {"text": "Strong", "tone": "green", "glyph": "✓", "num": "91"}
+            ]
+          },
+          {
+            "label": "Operational Simplicity",
+            "cells": [
+              {"text": "Strong", "tone": "green", "glyph": "✓", "num": "95"},
+              {"text": "Moderate", "tone": "amber", "glyph": "◐", "num": "72"},
+              {"text": "Moderate", "tone": "amber", "glyph": "◐", "num": "78"}
+            ]
+          }
+        ]
+      },
+      "pros_cons": {
+        "left": {
+          "title": "Tradeoffs of Pure-Go B+Tree",
+          "pill": "Watchouts",
+          "items": [
+            "Single writer lock limits sustained multi-threaded bulk ingest",
+            "No ad-hoc SQL query planner without an application index layer"
+          ]
+        },
+        "right": {
+          "title": "Strengths of Pure-Go B+Tree",
+          "pill": "Decisive Wins",
+          "items": [
+            "Zero CGO preserves single-command macOS and Linux release builds",
+            "Memory-mapped pages yield sub-millisecond reads for document trees",
+            "Single file simplifies atomic snapshots and offline portability"
+          ]
+        }
+      },
+      "options": [
+        {"eyebrow": "WINNER", "title": "Pure-Go B+Tree", "metric": "95 / 100", "span": "wide", "tone": "green", "body": "Best fit for read-heavy local metadata with **zero CGO** and atomic single-file backups."},
+        {"eyebrow": "RUNNER-UP", "title": "Log-Structured LSM", "metric": "81 / 100", "tone": "purple", "body": "Strong write throughput, but multi-file compaction adds operational overhead."},
+        {"eyebrow": "DISQUALIFIED", "title": "CGO SQL Engine", "metric": "69 / 100", "tone": "red", "body": "Violates the pure-Go cross-compilation boundary (`CGO_ENABLED=0`)."}
+      ],
+      "decision_flow": {
+        "dtype": "flowchart",
+        "label": "Engine Selection Gate",
+        "d2": "direction: right\ncgo: Pure Go Required?\nread: Read-Heavy (>80%)?\nbtree: Select B+Tree\nlsm: Select LSM\nsql: Consider SQL\ncgo -> read: Yes\ncgo -> sql: No\nread -> btree: Yes\nread -> lsm: No"
+      },
+      "verdict": {
+        "kind": "green",
+        "label": "SELECTED ENGINE",
+        "verdict": "Adopt Pure-Go B+Tree for local state storage.",
+        "text": "Satisfies the zero-CGO portability invariant while delivering the fastest point-read tail latency and single-file snapshots."
+      },
+      "sources": {
+        "title": "Benchmark Provenance",
+        "items": [
+          {"n": "[1]", "title": "Local Storage Microbenchmark Suite", "source": "`bench/storage_bench_test.go`", "level": "MEASURED", "note": "Executed on NVMe SSD with **50,000** records per run."}
+        ]
+      },
+      "decision": {
+        "id": "cmp-storage-pick",
+        "prompt": "Confirm Pure-Go B+Tree as the canonical local storage engine?",
+        "control": "radio",
+        "choices": [
+          {"value": "btree", "label": "Confirm Pure-Go B+Tree"},
+          {"value": "lsm", "label": "Re-evaluate LSM for write bursts"}
+        ]
+      }
+    },
+    {
       "slug": "architecture-review",
+      "group": "Architecture & Systems",
       "title": "Architecture Review: std-doc Engine",
       "template": "architecture-review",
       "overview": "Review of the declarative primitive renderer, Layer-2 template assembler, and freeze security gate.",
       "kpis": [
         {"label": "Golden Pages", "value": "91 / 91", "delta": "Byte-identical", "tone": "green", "pct": 100},
-        {"label": "Primitives", "value": "74", "delta": "+10 modern", "tone": "purple", "pct": 100}
+        {"label": "Primitives", "value": "91", "delta": "+17 visual", "tone": "purple", "pct": 100}
       ],
+      "pipeline": [
+        {"label": "Parse JSON", "state": "done", "note": "Ordered wire map"},
+        {"label": "Expand Layer-2", "state": "done", "note": "16 page templates"},
+        {"label": "Render AST", "state": "done", "note": "91 primitives"},
+        {"label": "Freeze Gate", "state": "active", "note": "Zero external refs"}
+      ],
+      "diagram": {
+        "dtype": "architecture",
+        "label": "Publishing Pipeline Data Flow",
+        "d2": "direction: right\nsrc: source.json\nexpand: Layer-2 Assembler\nrender: Layer-1 Renderer\ngate: Freeze Security Gate\nhtml: Frozen HTML Bundle\nsrc -> expand -> render -> gate -> html"
+      },
       "components": [
         {
           "layer": "LAYER 1",
@@ -109,103 +473,293 @@
       ],
       "history": [
         {
-          "version": "v0.15.0",
-          "date": "2026-12-03",
-          "summary": "Modern native Web UI and 8 Layer-2 templates.",
+          "version": "v0.16.0",
+          "date": "2026-12-05",
+          "summary": "Visual language expansion: 6 OKLCH styles, 17 new primitives, and 16 Layer-2 templates.",
           "entries": [
-            {"kind": "added", "text": "Opt-in `richinline` op and OKLCH voices (`editorial-ink`, `studio-slate`)."}
+            {"kind": "added", "text": "Opt-in `richinline` op and 4 new OKLCH voices (`nordic-frost`, `executive-ivory`, `obsidian-signal`, `lumen-indigo`)."}
           ]
         }
       ]
     },
     {
-      "slug": "runbook",
-      "title": "Runbook: Freeze Gate Remediation",
-      "template": "runbook",
-      "severity": {
-        "lead": "Freeze Gate Violation (A0-3)",
-        "body": "Published HTML contains an external asset reference and cannot be frozen until remediated."
-      },
-      "summary": "Step-by-step operator procedure to locate and eliminate external CDN references before shipping a frozen bundle.",
-      "kpis": [
-        {"label": "Target Leaks", "value": "0", "delta": "Hard gate", "tone": "green", "pct": 100},
-        {"label": "MTTR", "value": "<5m", "delta": "Deterministic", "tone": "amber", "pct": 85}
-      ],
-      "steps": [
-        {"summary": "1. Run stddoc freeze to list offending URLs", "badge": "Diagnose", "open": true, "body": "Execute `stddoc freeze <dir>` and inspect every reported filename and external ref."},
-        {"summary": "2. Replace remote assets with inline or native primitives", "badge": "Remediate", "body": "Swap external scripts or web fonts for **zero-CDN** native HTML/CSS primitives and system fonts."},
-        {"summary": "3. Re-publish and re-verify freeze gate", "badge": "Verify", "body": "Confirm exit code `0` and zero external refs."}
-      ],
-      "config_diff": {
-        "title": "Remove external stylesheet link",
-        "file": "source.json",
-        "mode": "unified",
-        "rows": [
-          {"op": "del", "line": "12", "text": "\"style\": \"https://cdn.example.com/theme.css\""},
-          {"op": "add", "line": "12", "text": "\"style\": \"studio-slate\""}
+      "slug": "system-atlas",
+      "group": "Architecture & Systems",
+      "title": "System Atlas: Distributed Build Platform",
+      "template": "system-atlas",
+      "jump_nav": {
+        "label": "Atlas Map",
+        "links": [
+          {"href": "#atlas-top", "label": "Topology"},
+          {"href": "#fig-mesh", "label": "Mesh Diagram"},
+          {"href": "#tg-atlas-subsystems-0", "label": "Subsystems"}
         ]
       },
-      "signoff": {
-        "id": "rb-signoff",
-        "prompt": "Did stddoc freeze exit 0 after remediation?",
+      "overview": "End-to-end architectural atlas mapping ingress control, build execution workers, artifact storage, and verification telemetry across all environments.",
+      "kpis": [
+        {"label": "Subsystems", "value": "6", "delta": "All live", "tone": "green", "pct": 100, "note": "Zero orphan owners"},
+        {"label": "Build Regions", "value": "3", "delta": "Active-active", "tone": "purple", "pct": 100, "note": "US / EU / AP"},
+        {"label": "Median Build", "value": "48 s", "delta": "-19% QoQ", "tone": "green", "pct": 84, "note": "Warm artifact cache"}
+      ],
+      "pipeline": [
+        {"label": "Webhook Ingest", "state": "done", "note": "HMAC verified"},
+        {"label": "Graph Scheduler", "state": "done", "note": "DAG partitioning"},
+        {"label": "Sandboxed Runners", "state": "active", "note": "Hermetic containers"},
+        {"label": "CAS Artifact Store", "state": "done", "note": "SHA-256 content-addressed"}
+      ],
+      "topology": {
+        "title": "Platform Layer Stack",
+        "tiers": [
+          {
+            "label": "Control Plane",
+            "tone": "glow",
+            "connector": "gRPC over mTLS (signed work leases)",
+            "nodes": [
+              {"name": "API Gateway", "status": "LIVE", "tone": "green", "body": "Authenticates webhooks and serves **read-only** build graphs.", "tags": ["mtls", "stateless"]},
+              {"name": "DAG Scheduler", "status": "LIVE", "tone": "purple", "body": "Assigns build shards with deterministic `cache-key` hashing.", "tags": ["scheduler", "raft"]}
+            ]
+          },
+          {
+            "label": "Execution Plane",
+            "tone": "purple",
+            "connector": "Content-addressed blob streaming",
+            "nodes": [
+              {"name": "Linux Runner Pool", "status": "LIVE", "tone": "green", "body": "Ephemeral microVMs recycled after every build step.", "tags": ["arm64", "x86_64"]},
+              {"name": "Artifact Verifier", "status": "LIVE", "tone": "amber", "body": "Attests provenance envelopes before release promotion.", "tags": ["slsa", "sha256"]}
+            ]
+          },
+          {
+            "label": "Storage Plane",
+            "tone": "green",
+            "nodes": [
+              {"name": "Content-Addressed Store", "status": "LIVE", "tone": "green", "body": "Immutable object storage deduplicated across all repositories.", "tags": ["cas", "s3-api"]}
+            ]
+          }
+        ]
+      },
+      "estate_matrix": {
+        "columns": ["US-East", "EU-Central", "AP-East"],
+        "groups": [
+          {
+            "label": "Core Services",
+            "rows": [
+              {"label": "API Gateway", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "LIVE"}]},
+              {"label": "DAG Scheduler", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "PARTIAL"}]},
+              {"label": "Artifact Verifier", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "WIP"}]}
+            ]
+          }
+        ]
+      },
+      "diagrams": [
+        {
+          "era": "SECTION 01",
+          "title": "Control-to-Worker Lease Handshake",
+          "desc": "How work leases flow from scheduler to ephemeral microVMs with cryptographic provenance.",
+          "diagram": {
+            "dtype": "architecture",
+            "label": "Lease Dispatch Topology",
+            "d2": "direction: right\ngw: API Gateway\nsched: DAG Scheduler\nvm: Ephemeral Runner\ncas: CAS Blob Store\ngw -> sched: Enqueue DAG\nsched -> vm: Signed Lease\nvm -> cas: Upload Digest\nvm -> sched: Attestation Receipt"
+          },
+          "figure": {
+            "id": "fig-mesh",
+            "badge": "INLINE VECTOR",
+            "caption": "Hermetic **sandbox boundary** isolating build execution from control credentials.",
+            "alt": "Diagram showing control plane separated from sandboxed worker by lease boundary",
+            "zoomable": true,
+            "svg": "<svg viewBox='0 0 380 86' xmlns='http://www.w3.org/2000/svg'><rect x='10' y='18' width='104' height='50' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='62' y='47' text-anchor='middle' fill='currentColor' font-size='12'>Control Plane</text><line x1='114' y1='43' x2='156' y2='43' stroke='currentColor' stroke-width='1.8'/><line x1='164' y1='10' x2='164' y2='76' stroke='currentColor' stroke-width='1.5' stroke-dasharray='4 4'/><line x1='172' y1='43' x2='214' y2='43' stroke='currentColor' stroke-width='1.8'/><rect x='214' y='18' width='154' height='50' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='291' y='47' text-anchor='middle' fill='currentColor' font-size='12'>Hermetic Runner VM</text></svg>"
+          },
+          "callout": {
+            "kind": "accent",
+            "lead": "Zero long-lived runner secrets.",
+            "body": "Each lease token expires in 15 minutes and scopes write permission to a single artifact digest prefix."
+          }
+        }
+      ],
+      "schemas": [
+        {
+          "name": "build_control",
+          "kind": "accent",
+          "desc": "Authoritative job queue and lease ledger.",
+          "tables": [
+            {"name": "build_runs", "note": "Immutable run metadata and git commit SHA"},
+            {"name": "work_leases", "note": "Short-lived worker claim tokens"}
+          ]
+        },
+        {
+          "name": "artifact_index",
+          "kind": "purple",
+          "desc": "Content-addressed blob inventory and provenance records.",
+          "tables": [
+            {"name": "blob_digests", "note": "SHA-256 manifest and retention policy"},
+            {"name": "attestations", "note": "Signed verification transcripts"}
+          ]
+        }
+      ],
+      "subsystems_tabs": {
+        "id": "atlas-subsystems",
+        "tabs": [
+          {
+            "label": "Scheduler Contract",
+            "content": [
+              {"type": "prose", "text": "The DAG scheduler enforces idempotent lease renewal and automatically requeues preempted shards within 10 seconds."}
+            ]
+          },
+          {
+            "label": "Cache Eviction Policy",
+            "content": [
+              {"type": "prose", "text": "Blobs follow LRU eviction with a 30-day pin floor for tagged release builds."}
+            ]
+          }
+        ]
+      },
+      "glossary": [
+        {
+          "id": "atlas-cas",
+          "lead": "Key term:",
+          "trigger": "CAS Digest",
+          "title": "Content-Addressed Storage Digest",
+          "body": "Every build output is keyed by the `SHA-256` hash of its canonical inputs and bytecode.",
+          "hint": "Click outside or press Esc to close."
+        }
+      ],
+      "decision": {
+        "id": "atlas-ap-promotion",
+        "prompt": "Promote AP-East Artifact Verifier from WIP to LIVE in Q1?",
         "control": "radio",
         "choices": [
-          {"value": "pass", "label": "Verified exit 0"},
-          {"value": "escalate", "label": "Still blocked — escalate"}
+          {"value": "promote", "label": "Approve Q1 promotion"},
+          {"value": "hold", "label": "Hold until shadow parity reaches 100%"}
         ]
       }
     },
     {
-      "slug": "status-report",
-      "title": "Status Report: Wave W-001",
-      "template": "status-report",
-      "room": "std-doc-w001",
-      "room_status": "Wave W-001 Active",
-      "peers": [
-        {"name": "Alex Rivera", "initials": "AR", "role": "Owner", "state": "active", "tone": "amber"},
-        {"name": "Maya Chen", "initials": "MC", "role": "Lead", "state": "reviewing", "tone": "purple"},
-        {"name": "Sam Patel", "initials": "SP", "role": "UI Lane", "state": "active", "tone": "green"}
+      "slug": "product-prd",
+      "group": "Architecture & Systems",
+      "title": "Product PRD: Offline Bundle Exporter",
+      "template": "product-prd",
+      "banner": {
+        "variant": "memo",
+        "eyebrow": "PRD-204 · READY FOR SIGN-OFF",
+        "title": "Self-Contained Offline Bundle Exporter",
+        "subtitle": "Enable readers to export any multi-page workspace into a **single verified offline folder** with zero external network dependencies.",
+        "pills": [
+          {"label": "P0 LAUNCH", "tone": "green"},
+          {"label": "ZERO CDN", "tone": "glow"}
+        ],
+        "meta": {
+          "Product Owner": "Elena Brooks",
+          "Eng Lead": "Marcus Vance",
+          "Target": "`v0.16.0`"
+        }
+      },
+      "scope": "Deliver a deterministic one-command export workflow that packages rendered HTML pages, local search indexes, and inline vector assets into an air-gapped folder verified by the freeze security gate.",
+      "kpis": [
+        {"label": "Export Time", "value": "< 2.0 s", "delta": "50-page doc", "tone": "green", "pct": 94, "note": "Local CPU bound"},
+        {"label": "External Refs", "value": "0", "delta": "Hard block", "tone": "green", "pct": 100, "note": "Verified by gate"},
+        {"label": "Bundle Size", "value": "< 1.5 MB", "delta": "No web fonts", "tone": "purple", "pct": 80, "note": "Uncompressed"}
       ],
-      "summary": "Modern native UI library expansion, 8 canonical Layer-2 templates, OKLCH styles, and structural debt sweep.",
-      "metrics": [
-        {"label": "New Primitives", "value": "10", "delta": "Zero CDN", "tone": "green", "pct": 100},
-        {"label": "Layer-2 Templates", "value": "8", "delta": "1 -> 8", "tone": "purple", "pct": 100},
-        {"label": "OKLCH Voices", "value": "2", "delta": "WCAG AA", "tone": "amber", "pct": 100}
-      ],
-      "highlights": [
-        {"eyebrow": "DELIVERED", "title": "Native Interactive Primitives", "metric": "10", "tone": "green", "body": "Includes `accordion`, `popover-note`, `dialog-detail`, `bento-grid`, and `presence-bar`."},
-        {"eyebrow": "DEBT CLOSED", "title": "Derived Search & Lint", "metric": "3 issues", "tone": "purple", "body": "Closes `#14`, `#21`, and `ARM 2.c` with positive controls."}
-      ],
-      "changes": [
+      "critical_notice": {
+        "pin": "HARD INVARIANT",
+        "lead": "Never ship an unverified export.",
+        "body": "If the freeze security scanner detects any remote script, stylesheet, image, or CSS url reference, export must fail loudly with a non-zero exit code."
+      },
+      "flow_diagram": {
+        "dtype": "flowchart",
+        "label": "Export & Freeze Verification Flow",
+        "d2": "direction: right\nauthor: source.json\npub: Publish HTML\nscan: Freeze Scanner\nok: Signed Offline Bundle\nfail: Non-Zero Exit + Report\nauthor -> pub -> scan\nscan -> ok: 0 leaks\nscan -> fail: >= 1 leak"
+      },
+      "requirement_groups": [
         {
-          "version": "W-001",
-          "date": "2026-12-03",
-          "summary": "Wave W-001 implementation batch.",
-          "entries": [
-            {"kind": "added", "text": "Derived search indexing over `lib.TemplatesJSON`."},
-            {"kind": "fixed", "text": "Tabs reveal ladder extended to 24 with CSS-derived lint threshold."}
-          ]
+          "era": "REQ GROUP 01",
+          "title": "Deterministic Bundle Assembly",
+          "desc": "Byte-reproducible output across macOS and Linux workstations.",
+          "callout": {
+            "kind": "accent",
+            "lead": "Canonical sorting guarantees clean diffs.",
+            "body": "All generated navigation links, CSS rules, and search-index entries must emit in stable deterministic order."
+          },
+          "evidence_rows": [
+            {"claim": "Identical source produces identical SHA-256 bundle hash", "level": "MEASURED", "command": "stddoc publish source.json out-a && stddoc publish source.json out-b", "verdict": "PASS"},
+            {"claim": "Zero external asset requests under freeze gate", "level": "MEASURED", "command": "stddoc freeze out-a", "verdict": "PASS"}
+          ],
+          "table": {
+            "columns": ["Req ID", "Requirement", "Priority", "Status"],
+            "groups": [
+              {
+                "name": "Core Exporter Requirements",
+                "rows": [
+                  ["REQ-101", "Inline theme CSS and local search-index.js", "P0", {"text": "Ready", "tone": "green"}],
+                  ["REQ-102", "Preserve interactive details, tabs, and filter-table offline", "P0", {"text": "Ready", "tone": "green"}],
+                  ["REQ-103", "Emit machine-readable leak manifest on gate failure", "P1", {"text": "Ready", "tone": "purple"}]
+                ]
+              }
+            ]
+          }
         }
       ],
-      "question": {
-        "id": "sr-q1",
-        "prompt": "Ready to hand off W-001 to independent verifier?",
+      "acceptance": {
+        "id": "prd-204-accept",
+        "title": "Launch Acceptance Criteria",
+        "interactive": true,
+        "groups": [
+          {
+            "title": "Security & Portability",
+            "tone": "green",
+            "open": true,
+            "summary_note": "3 / 3 passed",
+            "items": [
+              {"id": "AC-1", "status": "pass", "title": "Offline bundle opens directly via `file://` with zero console errors", "meta": "Verified in Chromium and Safari", "evidence": "Zero blocked network requests in DevTools."},
+              {"id": "AC-2", "status": "pass", "title": "Freeze gate blocks `https://` assets loudly", "meta": "Positive control tested", "evidence": "Returns exit code 1 with file and line diagnostics."},
+              {"id": "AC-3", "status": "pass", "title": "Search index works offline without an HTTP server", "meta": "Uses `search-index.js`", "evidence": "Instant client-side query match confirmed."}
+            ]
+          }
+        ]
+      },
+      "sources": {
+        "title": "PRD References & Sign-Off",
+        "items": [
+          {"n": "[1]", "title": "Freeze Security Gate Specification", "source": "`go/internal/gate/`", "level": "CITED", "note": "Defines allowlisted local asset patterns."}
+        ],
+        "signoffs": [
+          {"role": "Product Manager", "label": "Scope Sign-Off"},
+          {"role": "Engineering Lead", "label": "Delivery Sign-Off"}
+        ]
+      },
+      "approval": {
+        "id": "prd-204-go",
+        "prompt": "Sign off PRD-204 for general availability?",
         "control": "radio",
         "choices": [
-          {"value": "ready", "label": "Yes — dispatch verifier"},
-          {"value": "hold", "label": "Hold for extra polish"}
+          {"value": "ship", "label": "Approve for GA"},
+          {"value": "revise", "label": "Request scope adjustments"}
         ]
       }
     },
     {
       "slug": "detective-findings",
+      "group": "Architecture & Systems",
       "title": "Detective Findings: Silent Cell & Tab Loss",
       "template": "detective-findings",
       "summary": "Forensic trace of silent table cell drops (ARM 2.c) and tab reveal ceiling truncation (#21).",
+      "verdict": {
+        "kind": "green",
+        "label": "ROOT CAUSE RESOLVED",
+        "verdict": "Both silent content-loss defects closed with positive-control regression gates.",
+        "text": "Render-time blank cell counting and CSS-derived tab-ceiling linting now catch authoring shape mismatches loudly before publish."
+      },
       "evidence": [
         {"claim": "Bare-string decisionmatrix cells render empty <td>s", "level": "MEASURED", "command": "go test ./internal/core -run TestRenderGateREDOnEmptySurvivingCells", "verdict": "PASS"},
         {"claim": "Tabs > 24 warn via CSS-derived ceiling", "level": "MEASURED", "command": "go test ./internal/core -run TestTabsLadder", "verdict": "PASS"}
       ],
+      "trace": {
+        "title": "Forensic Investigation Timeline",
+        "events": [
+          {"time": "10:12", "kind": "human", "title": "Reported blank cells in rendered matrix", "meta": "field-report"},
+          {"time": "10:19", "kind": "auto", "title": "Reproduced empty `<td>` survival on bare-string cell input", "body": "Confirmed row-level check saw 4 cells present even though all 4 held empty text."},
+          {"time": "10:34", "kind": "gate", "title": "Added **ARM 2.c** blank-cell count comparison gate", "quote": "Only blank cells in excess of authored blanks trigger an error."},
+          {"time": "10:48", "kind": "milestone", "title": "Certified RED and GREEN arms under `-race`"}
+        ]
+      },
       "findings": [
         {"summary": "Finding 1: ARM 2.c catches surviving empty <td> cells", "badge": "ERROR GATE", "open": true, "body": "Compares rendered blank `<td>` count against deliberately authored blank cells so intentional blanks stay clean."},
         {"summary": "Finding 2: #21 CSS-derived reveal ceiling prevents drift", "badge": "WARN GATE", "body": "Parses max `nth-of-type(N)` from `primitive_css.json` instead of hardcoding a constant."}
@@ -228,10 +782,87 @@
       }
     },
     {
+      "slug": "runbook",
+      "group": "Operations & Guides",
+      "title": "Runbook: Freeze Gate Remediation",
+      "template": "runbook",
+      "severity": {
+        "lead": "Freeze Gate Violation (A0-3)",
+        "body": "Published HTML contains an external asset reference and cannot be frozen until remediated."
+      },
+      "summary": "Step-by-step operator procedure to locate and eliminate external CDN references before shipping a frozen bundle.",
+      "kpis": [
+        {"label": "Target Leaks", "value": "0", "delta": "Hard gate", "tone": "green", "pct": 100},
+        {"label": "MTTR", "value": "<5m", "delta": "Deterministic", "tone": "amber", "pct": 85}
+      ],
+      "steps": [
+        {"summary": "1. Run stddoc freeze to list offending URLs", "badge": "Diagnose", "open": true, "body": "Execute `stddoc freeze <dir>` and inspect every reported filename and external ref."},
+        {"summary": "2. Replace remote assets with inline or native primitives", "badge": "Remediate", "body": "Swap external scripts or web fonts for **zero-CDN** native HTML/CSS primitives and system fonts."},
+        {"summary": "3. Re-publish and re-verify freeze gate", "badge": "Verify", "body": "Confirm exit code `0` and zero external refs."}
+      ],
+      "checklist": {
+        "id": "rb-freeze-chk",
+        "title": "Post-Remediation Verification",
+        "interactive": true,
+        "groups": [
+          {
+            "title": "Gate Checks",
+            "tone": "green",
+            "open": true,
+            "summary_note": "2 / 2 required",
+            "items": [
+              {"id": "FRZ-1", "status": "pass", "title": "No remote `<script src>` or `<link href>` tags remain", "meta": "Checked by `stddoc freeze`", "evidence": "external-ref leaks (must be 0): 0"},
+              {"id": "FRZ-2", "status": "pass", "title": "All pages re-published cleanly from canonical `source.json`", "meta": "Zero hand edits", "evidence": "`stddoc lint` reported clean."}
+            ]
+          }
+        ]
+      },
+      "config_diff": {
+        "title": "Remove external stylesheet link",
+        "file": "source.json",
+        "mode": "unified",
+        "rows": [
+          {"op": "del", "line": "12", "text": "\"style\": \"https://cdn.example.com/theme.css\""},
+          {"op": "add", "line": "12", "text": "\"style\": \"studio-slate\""}
+        ]
+      },
+      "signoff": {
+        "id": "rb-signoff",
+        "prompt": "Did stddoc freeze exit 0 after remediation?",
+        "control": "radio",
+        "choices": [
+          {"value": "pass", "label": "Verified exit 0"},
+          {"value": "escalate", "label": "Still blocked — escalate"}
+        ]
+      }
+    },
+    {
       "slug": "onboarding-tour",
+      "group": "Operations & Guides",
       "title": "Onboarding Tour: Building in std-doc",
       "template": "onboarding-tour",
       "welcome": "Welcome to std-doc — a zero-CDN, JSON-canonical publishing engine for living documents.",
+      "quick_tasks": {
+        "title": "First-Hour Quick Tasks",
+        "groups": [
+          {
+            "title": "Local Setup",
+            "tone": "glow",
+            "links": [
+              {"label": "Run the 91-page golden conformance suite", "href": "#onboarding-stops", "badge": "30 sec"},
+              {"label": "Inspect available primitives and templates", "href": "#onboarding-stops", "badge": "CLI"}
+            ]
+          },
+          {
+            "title": "First Contribution",
+            "tone": "green",
+            "links": [
+              {"label": "Author a Layer-2 templated document", "href": "#onboarding-stops", "badge": "JSON"},
+              {"label": "Verify zero external refs with freeze", "href": "#onboarding-stops", "badge": "Gate"}
+            ]
+          }
+        ]
+      },
       "system": {
         "layer": "CORE",
         "name": "std-doc Publish Pipeline",
@@ -267,12 +898,135 @@
       }
     },
     {
+      "slug": "user-guide",
+      "group": "Operations & Guides",
+      "title": "User Guide: Living Document Publishing",
+      "template": "user-guide",
+      "banner": {
+        "variant": "hero",
+        "eyebrow": "AUTHORING HANDBOOK",
+        "title": "Living Document Publishing Guide",
+        "subtitle": "Author clean JSON documents once and publish **interactive, themeable, offline-safe** HTML sites with zero external dependencies.",
+        "pills": [
+          {"label": "BEGINNER FRIENDLY", "tone": "green"},
+          {"label": "ZERO CDN", "tone": "glow"}
+        ],
+        "meta": {
+          "Reading Time": "6 minutes",
+          "CLI Version": "`v0.16.0`"
+        }
+      },
+      "jump_nav": {
+        "label": "Guide Sections",
+        "links": [
+          {"href": "#fig-workflow", "label": "Workflow"},
+          {"href": "#acl-guide-verify", "label": "Checklist"},
+          {"href": "#guide-troubleshooting", "label": "Troubleshooting"}
+        ]
+      },
+      "quick_tasks": {
+        "title": "How Do I…?",
+        "groups": [
+          {
+            "title": "Authoring",
+            "tone": "glow",
+            "links": [
+              {"label": "Pick a Layer-2 page template", "href": "#fig-workflow", "badge": "16 Types"},
+              {"label": "Preview with a new OKLCH voice", "href": "#acl-guide-verify", "badge": "9 Styles"}
+            ]
+          },
+          {
+            "title": "Verification",
+            "tone": "green",
+            "links": [
+              {"label": "Lint source JSON before publishing", "href": "#acl-guide-verify", "badge": "Lint"},
+              {"label": "Freeze a bundle for offline sharing", "href": "#acl-guide-verify", "badge": "Freeze"}
+            ]
+          }
+        ]
+      },
+      "concepts": {
+        "title": "Core Concepts",
+        "cards": [
+          {"eyebrow": "CONCEPT 1", "title": "Canonical Source JSON", "metric": "Single File", "tone": "green", "body": "Every page, metric, diagram, and decision control lives in structured `source.json`."},
+          {"eyebrow": "CONCEPT 2", "title": "Layer-2 Templates", "metric": "16 Canonical", "tone": "purple", "body": "Supply domain data fields and let `page_templates.json` assemble the visual layout."},
+          {"eyebrow": "CONCEPT 3", "title": "Offline Freeze Gate", "metric": "0 Leaks", "tone": "amber", "body": "Automated verification ensures every exported bundle works with no network access."}
+        ]
+      },
+      "overview_diagram": {
+        "dtype": "flowchart",
+        "label": "Four-Move Authoring Loop",
+        "d2": "direction: right\nedit: 1. Edit source.json\nlint: 2. stddoc lint\npub: 3. stddoc publish\nfreeze: 4. stddoc freeze\nedit -> lint -> pub -> freeze"
+      },
+      "chapters": [
+        {
+          "era": "CHAPTER 01",
+          "title": "Create and Publish Your First Document",
+          "desc": "Go from a structured JSON file to a styled HTML bundle in three commands.",
+          "howto": {
+            "label": "RECIPE",
+            "title": "Publish with Nordic Frost Voice",
+            "intro": "Place your source.json file in a clean workspace directory.",
+            "steps": [
+              "Validate schema and rendered HTML health with stddoc lint source.json.",
+              "Generate pages with stddoc publish source.json published --style nordic-frost.",
+              "Verify zero external references with stddoc freeze published."
+            ]
+          },
+          "figure": {
+            "id": "fig-workflow",
+            "badge": "WORKFLOW DIAGRAM",
+            "caption": "Every edit flows one way from **source.json** to frozen HTML pages.",
+            "alt": "Flow diagram from source JSON through publish to frozen HTML",
+            "zoomable": true,
+            "svg": "<svg viewBox='0 0 360 72' xmlns='http://www.w3.org/2000/svg'><rect x='8' y='14' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='54' y='40' text-anchor='middle' fill='currentColor' font-size='12'>source.json</text><path d='M104 36h26' stroke='currentColor' stroke-width='1.8'/><rect x='134' y='14' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='180' y='40' text-anchor='middle' fill='currentColor' font-size='12'>stddoc CLI</text><path d='M230 36h26' stroke='currentColor' stroke-width='1.8'/><rect x='260' y='14' width='92' height='44' rx='8' fill='none' stroke='currentColor' stroke-width='1.8'/><text x='306' y='40' text-anchor='middle' fill='currentColor' font-size='12'>Frozen HTML</text></svg>"
+          },
+          "callout": {
+            "kind": "green",
+            "lead": "Never edit generated HTML by hand.",
+            "body": "Generated pages are completely reproducible from JSON. Re-running publish refreshes every page and search index atomically."
+          },
+          "checklist": {
+            "id": "guide-verify",
+            "title": "Pre-Share Author Checklist",
+            "interactive": true,
+            "groups": [
+              {
+                "title": "Quality Checks",
+                "tone": "green",
+                "open": true,
+                "summary_note": "2 / 2 items",
+                "items": [
+                  {"id": "UG-1", "status": "pass", "title": "Static and rendered lint return `clean` with 0 warnings", "meta": "Catches missing keys and empty cells"},
+                  {"id": "UG-2", "status": "pass", "title": "Offline freeze check reports **0** external-ref leaks", "meta": "Guarantees portable viewing"}
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "troubleshooting": [
+        {"summary": "Why did lint report a missing required field on my template?", "badge": "Schema", "open": true, "body": "Each Layer-2 template declares required top-level keys in `page_templates.json` so omissions fail loudly instead of rendering blank sections."},
+        {"summary": "Why did a backtick appear literally in prose?", "badge": "Formatting", "body": "Classic `prose` blocks preserve literal text for golden compatibility; use `richinline`-enabled primitives for inline `code` formatting."}
+      ],
+      "feedback": {
+        "id": "guide-helpful",
+        "prompt": "Did this guide get your first document published cleanly?",
+        "control": "radio",
+        "choices": [
+          {"value": "yes", "label": "Yes — published and freeze-verified"},
+          {"value": "more", "label": "Need an example for custom diagrams"}
+        ]
+      }
+    },
+    {
       "slug": "release-dossier",
-      "title": "Release Dossier: v0.15.0",
+      "group": "Operations & Guides",
+      "title": "Release Dossier: v0.16.0",
       "template": "release-dossier",
-      "version": "v0.15.0 — Modern Web UI, Single-Host Daemon & Multiplayer",
-      "summary": "Zero-CDN modern primitive library, 8 canonical Layer-2 templates, 2 OKLCH voices, single-host daemon, and closed debt (#14, #21, ARM 2.c).",
-      "room": "release-v0-15-0",
+      "version": "v0.16.0 — Visual Language, 6 OKLCH Voices & 16 Layer-2 Templates",
+      "summary": "Zero-CDN visual language upgrade with 17 net-new primitives, 16 canonical Layer-2 templates, 6 OKLCH styles, and 91/91 golden conformance intact.",
+      "room": "release-v0-16-0",
       "room_status": "Pre-release verification",
       "reviewers": [
         {"name": "Maya Chen", "initials": "MC", "role": "Release Lead", "state": "reviewing", "tone": "purple"},
@@ -282,18 +1036,42 @@
         {"label": "Golden SHA-1", "value": "d4be48da", "delta": "91/91 intact", "tone": "green", "pct": 100},
         {"label": "Freeze Leaks", "value": "0", "delta": "A0-3 PASS", "tone": "green", "pct": 100}
       ],
+      "gauges": {
+        "title": "Release Gate Coverage",
+        "items": [
+          {"label": "Golden Proofs", "value": 100, "max": 100, "display": "91/91", "sub": "Byte-identical SHA-1", "tone": "green"},
+          {"label": "Layer-2 Templates", "value": 100, "max": 100, "display": "16/16", "sub": "All lint + freeze clean", "tone": "purple"}
+        ]
+      },
       "evidence": [
         {"claim": "All 91 legacy conformance pages remain byte-identical", "level": "MEASURED", "command": "bash conformance/run_go.sh", "verdict": "PASS"},
-        {"claim": "All 8 Layer-2 templates publish with 0 lint errors and 0 freeze leaks", "level": "MEASURED", "command": "stddoc lint examples/layer2-templates/source.json && stddoc freeze examples/layer2-templates/published", "verdict": "PASS"}
+        {"claim": "All 16 Layer-2 templates publish with 0 lint errors and 0 freeze leaks", "level": "MEASURED", "command": "stddoc lint examples/layer2-templates/source.json && stddoc freeze examples/layer2-templates/published", "verdict": "PASS"}
       ],
+      "checklist": {
+        "id": "rel-gate-chk",
+        "title": "Certification Checklist",
+        "interactive": true,
+        "groups": [
+          {
+            "title": "Release Gates",
+            "tone": "green",
+            "open": true,
+            "summary_note": "2 / 2 certified",
+            "items": [
+              {"id": "REL-1", "status": "pass", "title": "Go race test suite passes across `core` and `cmd/stddoc`", "meta": "`go test -count=1 -race`", "evidence": "Zero data races and zero failures."},
+              {"id": "REL-2", "status": "pass", "title": "Zero empty containers across all **16** showcase pages", "meta": "HTML structural audit", "evidence": "Verified every primitive container populated."}
+            ]
+          }
+        ]
+      },
       "changelog": [
         {
-          "version": "v0.15.0",
-          "date": "2026-12-03",
-          "summary": "Wave W-001 release milestone.",
+          "version": "v0.16.0",
+          "date": "2026-12-05",
+          "summary": "Visual Language & 16-Template Layer-2 milestone.",
           "entries": [
-            {"kind": "added", "text": "10 native HTML/CSS Layer-1 primitives and 7 new Layer-2 templates."},
-            {"kind": "added", "text": "Opt-in `richinline` op and OKLCH styles (`editorial-ink`, `studio-slate`)."},
+            {"kind": "added", "text": "17 net-new Layer-1 data visualization and editorial primitives."},
+            {"kind": "added", "text": "8 new canonical Layer-2 page templates (total **16**) and 4 new OKLCH voices."},
             {"kind": "fixed", "text": "Derived search indexing (#14), 24-tab ladder with CSS-derived warn (#21), and ARM 2.c empty cell lint."}
           ]
         }
@@ -303,17 +1081,363 @@
         "file": "go/stddoc-lib/",
         "mode": "unified",
         "rows": [
-          {"op": "del", "line": "1", "text": "templates: 64 primitives · 1 page template · 3 styles"},
-          {"op": "add", "line": "1", "text": "templates: 74 primitives · 8 page templates · 5 styles (incl. 2 OKLCH)"}
+          {"op": "del", "line": "1", "text": "templates: 74 primitives · 8 page templates · 5 styles"},
+          {"op": "add", "line": "1", "text": "templates: 91 primitives · 16 page templates · 9 styles (incl. 6 OKLCH)"}
         ]
       },
       "approval": {
         "id": "rel-ship",
-        "prompt": "Certify Wave W-001 for commit and merge?",
+        "prompt": "Certify v0.16.0 release package for tag and publish?",
         "control": "radio",
         "choices": [
           {"value": "ship", "label": "Certify PASS"},
           {"value": "block", "label": "BLOCK — findings attached"}
+        ]
+      }
+    },
+    {
+      "slug": "status-report",
+      "group": "Analytics & Evaluation",
+      "title": "Status Report: Wave W-001",
+      "template": "status-report",
+      "room": "std-doc-w001",
+      "room_status": "Wave W-001 Active",
+      "peers": [
+        {"name": "Alex Rivera", "initials": "AR", "role": "Owner", "state": "active", "tone": "amber"},
+        {"name": "Maya Chen", "initials": "MC", "role": "Lead", "state": "reviewing", "tone": "purple"},
+        {"name": "Sam Patel", "initials": "SP", "role": "UI Lane", "state": "active", "tone": "green"}
+      ],
+      "summary": "Modern native UI library expansion, 16 canonical Layer-2 templates, OKLCH styles, and structural debt sweep.",
+      "metrics": [
+        {"label": "New Primitives", "value": "17", "delta": "Zero CDN", "tone": "green", "pct": 100},
+        {"label": "Layer-2 Templates", "value": "16", "delta": "8 -> 16", "tone": "purple", "pct": 100},
+        {"label": "OKLCH Voices", "value": "6", "delta": "WCAG AA", "tone": "amber", "pct": 100}
+      ],
+      "bars": {
+        "title": "Track Completion Progress",
+        "subtitle": "Delivery status across all **3** parallel build tracks.",
+        "mode": "progress",
+        "bars": [
+          {"label": "Track 1: OKLCH Voices", "value": 100, "max": 100, "display": "100%", "meta": "4 new styles + 9-voice lock", "tone": "green"},
+          {"label": "Track 2: Layer-1 Primitives", "value": 100, "max": 100, "display": "100%", "meta": "17 net-new primitives", "tone": "green"},
+          {"label": "Track 3: Layer-2 Templates", "value": 100, "max": 100, "display": "100%", "meta": "16 canonical templates", "tone": "purple"}
+        ]
+      },
+      "highlights": [
+        {"eyebrow": "DELIVERED", "title": "Native Interactive Primitives", "metric": "17", "tone": "green", "body": "Includes `radial-gauge`, `filter-table`, `audit-checklist`, `scorecard`, and `layer-stack`."},
+        {"eyebrow": "DEBT CLOSED", "title": "Derived Search & Lint", "metric": "3 issues", "tone": "purple", "body": "Closes `#14`, `#21`, and `ARM 2.c` with positive controls."}
+      ],
+      "scorecard": {
+        "columns": ["Build", "Lint", "Freeze"],
+        "groups": [
+          {
+            "label": "Delivery Tracks",
+            "rows": [
+              {"label": "OKLCH Styles", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "LIVE"}]},
+              {"label": "Layer-1 Primitives", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "LIVE"}]},
+              {"label": "Layer-2 Templates", "cells": [{"status": "LIVE"}, {"status": "LIVE"}, {"status": "LIVE"}]}
+            ]
+          }
+        ]
+      },
+      "changes": [
+        {
+          "version": "W-001",
+          "date": "2026-12-05",
+          "summary": "Wave W-001 implementation batch.",
+          "entries": [
+            {"kind": "added", "text": "Derived search indexing over `lib.TemplatesJSON`."},
+            {"kind": "fixed", "text": "Tabs reveal ladder extended to 24 with CSS-derived lint threshold."}
+          ]
+        }
+      ],
+      "question": {
+        "id": "sr-q1",
+        "prompt": "Ready to hand off W-001 to independent verifier?",
+        "control": "radio",
+        "choices": [
+          {"value": "ready", "label": "Yes — dispatch verifier"},
+          {"value": "hold", "label": "Hold for extra polish"}
+        ]
+      }
+    },
+    {
+      "slug": "data-explorer",
+      "group": "Analytics & Evaluation",
+      "title": "Data Explorer: Service Telemetry Catalog",
+      "template": "data-explorer",
+      "summary": "Interactive faceted inventory of production microservices with real-time client-side filtering, column sorting, and remediation buckets.",
+      "kpis": [
+        {"label": "Indexed Services", "value": "6", "delta": "100% tagged", "tone": "green", "pct": 100, "note": "Live registry"},
+        {"label": "SLO Compliant", "value": "5 / 6", "delta": "83.3%", "tone": "amber", "pct": 83, "note": "1 watchlist service"},
+        {"label": "Median p99", "value": "34 ms", "delta": "-6 ms WoW", "tone": "green", "pct": 90, "note": "All regions"}
+      ],
+      "disclosure": {
+        "kind": "gold",
+        "lead": "Snapshot Window Disclosure",
+        "body": "Latency and error budgets reflect the trailing 7-day rolling window ending 2026-12-05 00:00 UTC. Burst tests are excluded from baseline SLO calculations."
+      },
+      "tabs": {
+        "id": "explorer-view-tabs",
+        "tabs": [
+          {
+            "label": "SLO Methodology",
+            "content": [
+              {"type": "prose", "text": "Every service reports p99 latency and 5xx ratio at the regional ingress load balancer. Services exceeding 50 ms p99 move to the Optimization bucket."}
+            ]
+          },
+          {
+            "label": "Facet Definitions",
+            "content": [
+              {"type": "prose", "text": "Facets group services by operational tier: Core (synchronous request path), Edge (caching and routing), and Batch (asynchronous workers)."}
+            ]
+          }
+        ]
+      },
+      "catalog": {
+        "id": "svc-catalog",
+        "caption": "Production Service Inventory (Search, Filter by Tier, Click Headers to Sort)",
+        "placeholder": "Filter by service name, owner, or note…",
+        "facets": ["Core", "Edge", "Batch"],
+        "columns": [
+          {"label": "Service", "type": "text", "sortable": true},
+          {"label": "Tier", "type": "text", "sortable": true},
+          {"label": "p99 Latency", "type": "number", "sortable": true},
+          {"label": "Availability", "type": "number", "sortable": true},
+          {"label": "Status Note", "sortable": false}
+        ],
+        "rows": [
+          {"facet": "Core", "cells": [{"text": "**auth-gateway**", "tone": "green"}, {"text": "Core"}, {"text": "14 ms", "value": "14"}, {"text": "99.99%", "value": "99.99"}, {"text": "Token cache hit rate `98.4%`"}]},
+          {"facet": "Core", "cells": [{"text": "**billing-ledger**", "tone": "green"}, {"text": "Core"}, {"text": "29 ms", "value": "29"}, {"text": "99.98%", "value": "99.98"}, {"text": "Zero deadlocks in trailing 30d"}]},
+          {"facet": "Edge", "cells": [{"text": "**cdn-router**", "tone": "green"}, {"text": "Edge"}, {"text": "11 ms", "value": "11"}, {"text": "99.99%", "value": "99.99"}, {"text": "Anycast failover verified"}]},
+          {"facet": "Edge", "cells": [{"text": "**media-resize**", "tone": "amber"}, {"text": "Edge"}, {"text": "64 ms", "value": "64"}, {"text": "99.91%", "value": "99.91"}, {"text": "Watchlist: AVIF encoder CPU spike"}]},
+          {"facet": "Batch", "cells": [{"text": "**index-compactor**", "tone": "glow"}, {"text": "Batch"}, {"text": "41 ms", "value": "41"}, {"text": "99.95%", "value": "99.95"}, {"text": "Scheduled off-peak compaction"}]},
+          {"facet": "Batch", "cells": [{"text": "**export-worker**", "tone": "green"}, {"text": "Batch"}, {"text": "38 ms", "value": "38"}, {"text": "99.97%", "value": "99.97"}, {"text": "Queue lag under `2s`"}]}
+        ]
+      },
+      "buckets": {
+        "id": "svc-buckets",
+        "title": "Action Buckets",
+        "interactive": true,
+        "groups": [
+          {
+            "title": "SLO Triage Buckets",
+            "tone": "amber",
+            "open": true,
+            "summary_note": "1 watchlist · 5 healthy",
+            "items": [
+              {"id": "BKT-1", "status": "partial", "title": "`media-resize` exceeds `50 ms` p99 budget during AVIF bursts", "meta": "Owner: Media Edge Team", "evidence": "Profiled 64 ms p99; SIMD patch queued."},
+              {"id": "BKT-2", "status": "pass", "title": "Core request path (`auth-gateway`, `billing-ledger`) within error budget", "meta": "Owner: Core Reliability", "evidence": "Both services >= 99.98% availability."}
+            ]
+          }
+        ]
+      },
+      "recommendations": {
+        "title": "Recommended Next Actions",
+        "cards": [
+          {"eyebrow": "PRIORITY 1", "title": "Enable SIMD AVIF Path", "metric": "-28 ms est.", "tone": "amber", "body": "Rolls `media-resize` back inside the `50 ms` SLO without adding nodes."},
+          {"eyebrow": "PRIORITY 2", "title": "Automate Weekly Snapshot", "metric": "Zero toil", "tone": "green", "body": "Publish this catalog automatically every Monday from live metrics export."}
+        ]
+      },
+      "decision": {
+        "id": "de-prioritize",
+        "prompt": "Prioritize the media-resize SIMD optimization for next sprint?",
+        "control": "radio",
+        "choices": [
+          {"value": "yes", "label": "Yes — assign to next sprint"},
+          {"value": "monitor", "label": "Continue monitoring one more week"}
+        ]
+      }
+    },
+    {
+      "slug": "audit-scorecard",
+      "group": "Analytics & Evaluation",
+      "title": "Audit Scorecard: Q4 Platform Reliability",
+      "template": "audit-scorecard",
+      "verdict": {
+        "kind": "green",
+        "label": "COMPOSITE GRADE: A-",
+        "verdict": "Platform passes 23 of 24 quarterly reliability controls with zero critical gaps.",
+        "text": "One partial control (automated chaos failover in secondary region) has an active remediation plan due before Q1 freeze."
+      },
+      "headline_metrics": [
+        {"label": "Controls Passed", "value": "23 / 24", "delta": "+3 QoQ", "tone": "green", "pct": 96, "note": "Independent audit"},
+        {"label": "Critical Gaps", "value": "0", "delta": "Clean", "tone": "green", "pct": 100, "note": "Zero P0 findings"},
+        {"label": "Composite Score", "value": "94 / 100", "delta": "+4 pts", "tone": "purple", "pct": 94, "note": "Grade A-"},
+        {"label": "Remediation SLA", "value": "14 days", "delta": "On track", "tone": "amber", "pct": 80, "note": "1 open item"}
+      ],
+      "reconciliation": {
+        "kind": "accent",
+        "lead": "Denominator Reconciliation",
+        "body": "Total scope covers 24 production controls across 4 domains. Two deprecated legacy controls were retired in Q3 with auditor sign-off."
+      },
+      "gauges": {
+        "title": "Domain Readiness Gauges",
+        "items": [
+          {"label": "Security", "value": 100, "max": 100, "display": "100%", "sub": "6 / 6 controls", "tone": "green"},
+          {"label": "Resilience", "value": 86, "max": 100, "display": "86%", "sub": "6 / 7 controls", "tone": "amber"},
+          {"label": "Observability", "value": 96, "max": 100, "display": "96%", "sub": "6 / 6 controls", "tone": "glow"},
+          {"label": "Release Hygiene", "value": 95, "max": 100, "display": "95%", "sub": "5 / 5 controls", "tone": "purple"}
+        ]
+      },
+      "bars": {
+        "title": "Control Attainment by Domain",
+        "subtitle": "Weighted rubric scores out of **100**.",
+        "mode": "progress",
+        "bars": [
+          {"label": "Security & Isolation", "value": 100, "max": 100, "display": "100", "meta": "Zero external leaks", "tone": "green"},
+          {"label": "Observability & SLOs", "value": 96, "max": 100, "display": "96", "meta": "All golden signals live", "tone": "glow"},
+          {"label": "Release Determinism", "value": 95, "max": 100, "display": "95", "meta": "Signed reproducible builds", "tone": "purple"},
+          {"label": "Regional Resilience", "value": 86, "max": 100, "display": "86", "meta": "Secondary chaos drill pending", "tone": "amber"}
+        ]
+      },
+      "scorecard": {
+        "caption": "Q4 Reliability Audit Rubric",
+        "bands": ["Baseline (B)", "Target (A)"],
+        "rows": [
+          {"criterion": "**Security & Freeze**", "weight": "30%", "descriptions": ["Static dependency scan on CI", "Zero external runtime fetches verified by `gate.Enforce`"], "grade": "A", "tone": "green"},
+          {"criterion": "**Observability**", "weight": "25%", "descriptions": ["Basic error rate alerts", "End-to-end trace correlation and **burn-rate** SLO paging"], "grade": "A", "tone": "glow"},
+          {"criterion": "**Release Hygiene**", "weight": "25%", "descriptions": ["Tagged release artifacts", "Reproducible builds with non-author attestation"], "grade": "A", "tone": "purple"},
+          {"criterion": "**Regional Failover**", "weight": "20%", "descriptions": ["Documented manual failover", "Automated quarterly chaos drill in secondary region"], "grade": "B+", "tone": "amber"}
+        ],
+        "summary": {"label": "Weighted Composite", "grade": "A-", "tone": "green", "note": "Exceeds quarterly reliability target of **90 / 100**."}
+      },
+      "audit_log": {
+        "id": "q4-audit-log",
+        "caption": "Sampled Audit Evidence Records",
+        "placeholder": "Search control ID or evidence…",
+        "facets": ["Security", "Resilience", "Release"],
+        "columns": [
+          {"label": "Control", "type": "text", "sortable": true},
+          {"label": "Domain", "type": "text", "sortable": true},
+          {"label": "Result", "type": "text", "sortable": true},
+          {"label": "Evidence Summary", "sortable": false}
+        ],
+        "rows": [
+          {"facet": "Security", "cells": [{"text": "`SEC-04`"}, {"text": "Security"}, {"text": "PASS", "tone": "green"}, {"text": "Zero external asset refs across **100%** of bundles."}]},
+          {"facet": "Release", "cells": [{"text": "`REL-09`"}, {"text": "Release"}, {"text": "PASS", "tone": "green"}, {"text": "Dual-build hash comparison matched byte-for-byte."}]},
+          {"facet": "Resilience", "cells": [{"text": "`RES-12`"}, {"text": "Resilience"}, {"text": "PARTIAL", "tone": "amber"}, {"text": "Primary region drill passed; secondary drill scheduled Dec 18."}]}
+        ]
+      },
+      "checklist": {
+        "id": "audit-q4-chk",
+        "title": "Auditor Verification Sign-Off",
+        "interactive": true,
+        "groups": [
+          {
+            "title": "Mandatory Controls",
+            "tone": "green",
+            "open": true,
+            "summary_note": "2 pass · 1 partial",
+            "items": [
+              {"id": "SEC-04", "status": "pass", "title": "Offline freeze gate enforced on all public releases", "meta": "Automated CI + local check", "evidence": "0 violations in Q4."},
+              {"id": "REL-09", "status": "pass", "title": "Non-author verification attached to every release tag", "meta": "Signed manifest", "evidence": "100% tag coverage."},
+              {"id": "RES-12", "status": "partial", "title": "Automated secondary-region chaos failover drill", "meta": "Due 2026-12-18", "evidence": "Runbook verified; live drill scheduled."}
+            ]
+          }
+        ]
+      },
+      "decision": {
+        "id": "audit-q4-certify",
+        "prompt": "Accept Q4 Audit Scorecard (Grade A-) with RES-12 tracked to Dec 18?",
+        "control": "radio",
+        "choices": [
+          {"value": "accept", "label": "Accept scorecard and close Q4 audit"},
+          {"value": "reopen", "label": "Keep audit open until RES-12 completes"}
+        ]
+      }
+    },
+    {
+      "slug": "experiment-ablation",
+      "group": "Analytics & Evaluation",
+      "title": "Experiment & Ablation: Hybrid Reranker v3",
+      "template": "experiment-ablation",
+      "badges": {
+        "badges": {
+          "Experiment": "EXP-418",
+          "Eval Set": "2,400 queries",
+          "Confidence": "99% CI"
+        },
+        "status": "LIVE"
+      },
+      "hypothesis": "Adding a lightweight lexical-plus-semantic reciprocal rank fusion step improves top-5 retrieval precision by at least +6.0 points while keeping p95 query latency under 45 milliseconds.",
+      "controls": [
+        {"label": "Eval Queries", "value": "2,400", "delta": "Stratified", "tone": "purple", "pct": 100, "note": "Frozen gold set"},
+        {"label": "Precision@5", "value": "88.4%", "delta": "+7.8 pts", "tone": "green", "pct": 88, "note": "Exceeds +6.0 target"},
+        {"label": "p95 Latency", "value": "37 ms", "delta": "+5 ms", "tone": "green", "pct": 82, "note": "Within 45 ms cap"},
+        {"label": "Zero-Result Rate", "value": "1.1%", "delta": "-2.4 pts", "tone": "green", "pct": 95, "note": "Fewer misses"}
+      ],
+      "population_split": {
+        "title": "Evaluation Corpus Stratification",
+        "subtitle": "Balanced across **2,400** anonymized benchmark queries.",
+        "segments": [
+          {"label": "Exact Identifier", "pct": 38, "display": "38%", "tone": "glow", "note": "Symbols and error codes"},
+          {"label": "Conceptual Prose", "pct": 44, "display": "44%", "tone": "purple", "note": "Natural-language questions"},
+          {"label": "Multi-Hop Synthesis", "pct": 18, "display": "18%", "tone": "green", "note": "Cross-document lookups"}
+        ]
+      },
+      "funnel_diagram": {
+        "dtype": "flowchart",
+        "label": "Hybrid Retrieval Ablation Pipeline",
+        "d2": "direction: right\nq: Query Input\nfts: BM25 Top-50\nvec: Dense Top-50\nrrf: Reciprocal Rank Fusion\ntop5: Final Top-5\nq -> fts -> rrf\nq -> vec -> rrf\nrrf -> top5"
+      },
+      "gauges": {
+        "title": "Primary Success Criteria",
+        "items": [
+          {"label": "Precision@5", "value": 88, "max": 100, "display": "88.4%", "sub": "Target >= 86.0%", "tone": "green"},
+          {"label": "Latency Headroom", "value": 82, "max": 100, "display": "37 ms", "sub": "Budget 45 ms", "tone": "glow"}
+        ]
+      },
+      "metric_bars": {
+        "title": "Precision@5 by Ablation Variant",
+        "subtitle": "Measured on identical **2,400-query** frozen benchmark.",
+        "mode": "progress",
+        "bars": [
+          {"label": "V0: Lexical BM25 Only", "value": 80.6, "max": 100, "display": "80.6%", "meta": "Baseline (`21 ms` p95)", "tone": "dim"},
+          {"label": "V1: Dense Vector Only", "value": 82.1, "max": 100, "display": "82.1%", "meta": "Weak on exact IDs (`34 ms`)", "tone": "amber"},
+          {"label": "V2: Weighted Sum", "value": 85.9, "max": 100, "display": "85.9%", "meta": "Sensitive to score scale (`38 ms`)", "tone": "purple"},
+          {"label": "V3: Reciprocal Rank Fusion", "value": 88.4, "max": 100, "display": "88.4%", "meta": "Scale-free winner (`37 ms`)", "tone": "green"}
+        ]
+      },
+      "formula": {
+        "label": "Reciprocal Rank Fusion Score",
+        "result": "RRF(d)",
+        "numerator": "1",
+        "denominator": "k + rank_lex(d)  +  k + rank_vec(d)",
+        "plain_numerator": "Rank-Invariant Weight",
+        "plain_denominator": "Smoothing Constant (k = 60) + Lane Position",
+        "terms": [
+          {"symbol": "k = 60", "meaning": "Damps top-rank outliers so neither lane dominates (`k=60` standard)", "tone": "purple"},
+          {"symbol": "rank_lex", "meaning": "1-based rank from **BM25** lexical index", "tone": "glow"},
+          {"symbol": "rank_vec", "meaning": "1-based rank from **dense embedding** index", "tone": "green"}
+        ]
+      },
+      "variants": {
+        "columns": ["Variant", "Precision@5", "Recall@20", "p95 Latency", "Verdict"],
+        "groups": [
+          {
+            "name": "Ablation Matrix",
+            "rows": [
+              ["V0: Lexical BM25 Only", "80.6%", "86.2%", "21 ms", {"text": "Baseline", "tone": "dim"}],
+              ["V1: Dense Vector Only", "82.1%", "90.4%", "34 ms", {"text": "Mixed", "tone": "amber"}],
+              ["V2: Linear Score Sum", "85.9%", "92.8%", "38 ms", {"text": "Brittle", "tone": "purple"}],
+              ["V3: Hybrid RRF (k=60)", "88.4%", "95.1%", "37 ms", {"text": "Promote", "tone": "green"}]
+            ]
+          }
+        ]
+      },
+      "caveat": {
+        "kind": "gold",
+        "lead": "Graceful Offline Degradation Requirement",
+        "body": "When the embedding service is unavailable, V3 must fall back transparently to V0 lexical BM25 with a surfaced warning rather than blocking search queries."
+      },
+      "promotion": {
+        "id": "exp-418-promote",
+        "prompt": "Promote Variant V3 (Hybrid RRF, k=60) to default search ranker?",
+        "control": "radio",
+        "choices": [
+          {"value": "promote", "label": "Promote V3 to production default"},
+          {"value": "ab", "label": "Run 10% live shadow traffic first"}
         ]
       }
     }

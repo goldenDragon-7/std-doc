@@ -405,6 +405,7 @@
 }
 
 /* ---------------- Inline selection popup ---------------- */
+.cf-popup-shell,
 .cf-selection-popup {
   position: absolute;
   z-index: 2147483642;
@@ -412,12 +413,14 @@
   pointer-events: none;
   transition: opacity 0.1s ease;
 }
+.cf-popup-shell.cf-visible,
 .cf-selection-popup.cf-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
 /* ---------------- Comment editor ---------------- */
+.cf-editor-shell,
 .cf-editor {
   position: fixed;
   z-index: 2147483643;
@@ -432,6 +435,7 @@
   transform: translateY(4px);
   transition: opacity 0.12s ease, transform 0.12s ease;
 }
+.cf-editor-shell.cf-visible,
 .cf-editor.cf-visible {
   opacity: 1;
   pointer-events: auto;
@@ -448,6 +452,7 @@
   font-style: italic;
 }
 .cf-editor-quote.cf-comment-general { font-style: normal; color: var(--glow, #b14000); font-weight: 600; font-size: 11px; letter-spacing: 0.4px; text-transform: uppercase; }
+.cf-editor-shell textarea,
 .cf-editor textarea {
   width: 100%;
   font-family: inherit;
@@ -457,6 +462,7 @@
   padding: 8px 10px;
   resize: vertical;
 }
+.cf-editor-shell textarea:focus,
 .cf-editor textarea:focus { outline: none; border-color: var(--glow, #b14000); }
 .cf-editor-actions {
   display: flex;

@@ -55,9 +55,21 @@ func TestExampleLibrary_CoversAllTemplatesAndAllPrimitivesInTheWild(t *testing.T
 		t.Fatalf("expected 98 derived primitives, got %d", len(expectedPrims))
 	}
 
-	expectedLayouts := lib.LayoutNames()
-	if len(expectedLayouts) != 11 {
-		t.Fatalf("expected 11 installed JSON layout templates, got %d (%v)", len(expectedLayouts), expectedLayouts)
+	allDefs, err := ListLayouts(lib)
+	if err != nil {
+		t.Fatalf("ListLayouts: %v", err)
+	}
+	var expectedLayouts, echoLayouts []string
+	for _, d := range allDefs {
+		if d.Category == "pager-echo" {
+			echoLayouts = append(echoLayouts, d.Name)
+		} else {
+			expectedLayouts = append(expectedLayouts, d.Name)
+		}
+	}
+	if len(expectedLayouts) != 11 || len(echoLayouts) != 3 {
+		t.Fatalf("expected 11 standalone + 3 pager-echo layouts, got %d standalone (%v) + %d pager-echo (%v)",
+			len(expectedLayouts), expectedLayouts, len(echoLayouts), echoLayouts)
 	}
 
 	seenLayouts := map[string]bool{}
@@ -116,6 +128,29 @@ func TestExampleLibrary_CoversAllTemplatesAndAllPrimitivesInTheWild(t *testing.T
 	}
 	if len(missingLayouts) > 0 {
 		t.Errorf("JSON layout templates missing from ex-* examples: %v", missingLayouts)
+	}
+
+	// Verify all 3 pager-echo templates are exercised in the First-Run Tour.
+	tourRaw, err := os.ReadFile(filepath.Join(repoRoot(t), "style-interview", "demo", "source.json"))
+	if err != nil {
+		t.Fatalf("read style-interview/demo/source.json: %v", err)
+	}
+	tourDoc, err := wire.ParseOrderedJSON(tourRaw)
+	if err != nil {
+		t.Fatalf("parse style-interview/demo/source.json: %v", err)
+	}
+	seenEcho := map[string]bool{}
+	for _, nv := range list(tourDoc, "nodes") {
+		if n, ok := omap(nv); ok {
+			if l := str(n, "layout"); l != "" {
+				seenEcho[l] = true
+			}
+		}
+	}
+	for _, e := range echoLayouts {
+		if !seenEcho[e] {
+			t.Errorf("pager-echo layout %q is not exercised by any stop in style-interview/demo/source.json", e)
+		}
 	}
 
 	var missingPrims []string

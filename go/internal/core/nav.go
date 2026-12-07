@@ -88,6 +88,23 @@ func renderNavLevel(roots []any, current string, isIndex bool, onPath map[string
 // the left aside: brand, the top-level pages as inline links, and the SAME search
 // box the sidebar carries (id cf-search) — so full-text search keeps working with
 // no left rail. This is the top-nav mode's chrome; content flows full-width below.
+// navNodeHref returns the published HTML filename for node n. When the document
+// is a pager (which omits synthetic group landing pages), a group node resolves
+// to its first real child page instead of a 404 <group>.html link.
+func navNodeHref(n, doc *wire.OrderedMap) string {
+	skipGroups := doc != nil && (isPager(doc) || resolveLayout(nil, doc) == "pager")
+	if skipGroups && truthy(get(n, "is_group")) {
+		for _, cv := range list(n, "children") {
+			c, _ := omap(cv)
+			if c != nil && !truthy(get(c, "is_group")) {
+				return str(c, "slug") + ".html"
+			}
+		}
+		return "index.html"
+	}
+	return str(n, "slug") + ".html"
+}
+
 func renderTopNav(doc *wire.OrderedMap, current string, isIndex bool) string {
 	roots := buildTree(doc)
 	var h strings.Builder
@@ -105,7 +122,7 @@ func renderTopNav(doc *wire.OrderedMap, current string, isIndex bool) string {
 		if !isIndex && str(n, "slug") == current {
 			cls += " active"
 		}
-		h.WriteString("<a class='" + cls + "' href='" + esc(str(n, "slug")) + ".html'>" +
+		h.WriteString("<a class='" + cls + "' href='" + esc(navNodeHref(n, doc)) + "'>" +
 			esc(navLabel(str(n, "title"))) + "</a>")
 	}
 	h.WriteString("</nav>")
@@ -115,11 +132,15 @@ func renderTopNav(doc *wire.OrderedMap, current string, isIndex bool) string {
 }
 
 func renderBreadcrumb(n *wire.OrderedMap) string {
+	return renderBreadcrumbForDoc(n, nil)
+}
+
+func renderBreadcrumbForDoc(n, doc *wire.OrderedMap) string {
 	crumbs := []string{"<a href='index.html'>&#9672;</a>"}
 	anc := ancestors(n)
 	for i := len(anc) - 1; i >= 0; i-- {
 		a := anc[i]
-		crumbs = append(crumbs, "<a href='"+esc(str(a, "slug"))+".html'>"+
+		crumbs = append(crumbs, "<a href='"+esc(navNodeHref(a, doc))+"'>"+
 			esc(get(a, "_number"))+" "+esc(navLabel(str(a, "title")))+"</a>")
 	}
 	crumbs = append(crumbs, "<span class='here'>"+esc(get(n, "_number"))+" "+

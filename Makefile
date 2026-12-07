@@ -7,7 +7,8 @@
 #
 #   make build     local binary at go/stddoc (current platform)
 #   make release   cross-compiled .tar.gz artifacts for the launch platforms
-#   make verify    conformance gate + a smoke publish against a real artifact
+#   make verify    conformance gate + smoke publish + First-Run Tour Chrome harness
+#   make test-tour deterministic real-Chrome First-Run Tour integration harness
 #   make dist      pruned public source bundle (git archive HEAD, minus internals)
 #   make sign      codesign + notarize the darwin binaries (needs signing creds)
 #   make serve-kit launch single-host daemon with all 5 connected doc kits & open
@@ -27,7 +28,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION)
 # (no glibc/musl linkage); cross-compiled entirely from one host, no Windows box.
 PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 
-.PHONY: build release verify sign clean version dist check-floor serve-kit
+.PHONY: build release verify test-tour sign clean version dist check-floor serve-kit
 
 # Internal-only paths pruned from the public source bundle (make dist).
 #
@@ -105,11 +106,16 @@ check-floor:
 	bash scripts/check-provisional-gates.sh
 	cd $(MODULE_DIR) && $(GO) test ./internal/core ./internal/template ./internal/gate ./internal/palette ./internal/sanitize ./internal/wire
 
-# Prove a real artifact works: conformance gate, then extract one tarball to a
-# clean dir and publish from it (lib must travel correctly).
+# Prove a real artifact works: conformance gate, extract one tarball to a
+# clean dir and smoke-publish from it, and walk the entire First-Run Tour in
+# real headless Chrome (including red-arm self-test against a dead-end stop).
 verify: build
 	bash conformance/run_go.sh
 	@$(MAKE) --no-print-directory _smoke
+	@$(MAKE) --no-print-directory test-tour
+
+test-tour: build
+	node scripts/test-first-run-tour.mjs --bin $(MODULE_DIR)/stddoc --lib $(LIB_DIR) --self-test
 
 _smoke:
 	@set -e; \

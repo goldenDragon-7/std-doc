@@ -261,10 +261,24 @@ func renderNodeWithLayout(n, doc *wire.OrderedMap, reg *registry.Registry, style
 		titleBlock += "<p class='tagline'>" + richText(str(n, "tagline")) + "</p>"
 	}
 
-	breadcrumbHTML := renderBreadcrumb(n)
+	breadcrumbHTML := renderBreadcrumbForDoc(n, doc)
 	pagerTopHTML := renderPagerTop(doc, slug, false)
 	pagerNavHTML := renderPagerNav(doc, slug)
 	footerHTML := "<div class='footer'>Derived from source.json &middot; std-doc v2 &middot; JSON canonical, HTML rendered</div>"
+	// Pager-spine preservation: when a doc-level pager tour overrides a single
+	// stop into another layout (e.g. tabbed, split, atlas, guide), preserve the
+	// tour's top progress bar (pagerbar) and bottom Back/Next + Arrow-key bar
+	// (pagernav) so a guided tour can never dead-end on a shapeshifted stop.
+	docIsPager := isPager(doc) || resolveLayout(nil, doc) == "pager"
+	if docIsPager && def.NavMode != "pager" {
+		baseCSS += "\n" + pagerBarNavCSS
+		if !astHasSlot(def.NodeShell, "pager_top") {
+			breadcrumbHTML = pagerTopHTML + breadcrumbHTML
+		}
+		if !astHasSlot(def.NodeShell, "pager_nav") {
+			footerHTML = pagerNavHTML + footerHTML
+		}
+	}
 	scriptTag := ""
 	if def.Script != "" {
 		scriptTag = "<script>" + def.Script + "</script>"
@@ -403,6 +417,11 @@ func renderOnThisPage(n *wire.OrderedMap, nblocks []streamBlock) string {
 
 func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string, lib *library.Library) string {
 	if isPager(doc) {
+		if r, _ := get(doc, "root").(*wire.OrderedMap); r != nil && len(list(r, "blocks")) > 0 {
+			if def, ok, err := LoadLayout(lib, "pager"); ok && err == nil {
+				return renderIndexWithLayout(doc, reg, styleRoot, lib, def)
+			}
+		}
 		return renderIndexPager(doc, styleRoot, lib)
 	}
 	if resolved := resolveLayout(nil, doc); resolved != "" {

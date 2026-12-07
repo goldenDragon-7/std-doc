@@ -183,7 +183,7 @@
 
   function insideOurUI(el) {
     if (!el || !el.closest) return false;
-    return !!el.closest("#claude-feedback-root, .cf-editor, .cf-selection-popup, .cf-tour-bar, .cf-toast");
+    return !!el.closest("#claude-feedback-root, #cf-editor, #cf-selection-popup, #cf-elem-popup, .cf-editor, .cf-selection-popup, .cf-tour-bar, .cf-toast");
   }
 
   function stableSelector(el) {
@@ -273,17 +273,17 @@
       '    </div>',
       '  </div>',
       '</div>',
-      // text-selection popup
-      '<div id="cf-selection-popup" class="cf-selection-popup">',
+      // text-selection popup (cf-selection-popup class is toggled only while visible so pager ArrowLeft/ArrowRight keys stay active)
+      '<div id="cf-selection-popup" class="cf-popup-shell">',
       '  <button id="cf-popup-comment" class="cf-btn-primary cf-btn-small">💬 comment <kbd class="cf-kbd-hint">C</kbd></button>',
       '</div>',
       // element-selection popup
-      '<div id="cf-elem-popup" class="cf-selection-popup">',
+      '<div id="cf-elem-popup" class="cf-popup-shell">',
       '  <button id="cf-elem-popup-comment" class="cf-btn-primary cf-btn-small">💬 comment</button>',
       '  <button id="cf-elem-popup-clear"   class="cf-btn cf-btn-small">clear</button>',
       '</div>',
-      // editor
-      '<div id="cf-editor" class="cf-editor" role="dialog" aria-label="Comment editor">',
+      // editor (cf-editor class is toggled only while visible so pager ArrowLeft/ArrowRight keys stay active)
+      '<div id="cf-editor" class="cf-editor-shell" role="dialog" aria-label="Comment editor">',
       '  <div class="cf-editor-quote" id="cf-editor-quote"></div>',
       '  <textarea id="cf-editor-text" placeholder="your comment or question…" rows="3"></textarea>',
       '  <div class="cf-editor-actions">',
@@ -386,7 +386,7 @@
     const rect = range.getBoundingClientRect();
     popup.style.top = (window.scrollY + rect.bottom + 6) + "px";
     popup.style.left = (window.scrollX + rect.left + rect.width / 2 - 50) + "px";
-    popup.classList.add("cf-visible");
+    popup.classList.add("cf-selection-popup", "cf-visible");
     // SNAPSHOT the relevant state immediately — don't rely on live selection later
     const anchorEl = findCommentableAncestor(range.startContainer);
     S.savedTextSelection = {
@@ -397,7 +397,7 @@
   }
 
   function hideTextPopup() {
-    $("cf-selection-popup").classList.remove("cf-visible");
+    $("cf-selection-popup").classList.remove("cf-selection-popup", "cf-visible");
   }
 
   // ---------------- Element selection ----------------
@@ -469,10 +469,10 @@
     const r = nearEl.getBoundingClientRect();
     popup.style.top = (window.scrollY + r.bottom + 6) + "px";
     popup.style.left = (window.scrollX + r.left + Math.min(r.width / 2, 120)) + "px";
-    popup.classList.add("cf-visible");
+    popup.classList.add("cf-selection-popup", "cf-visible");
   }
   function hideElemPopup() {
-    $("cf-elem-popup").classList.remove("cf-visible");
+    $("cf-elem-popup").classList.remove("cf-selection-popup", "cf-visible");
   }
 
   // ---------------- Comment editor ----------------
@@ -489,7 +489,7 @@
       anchor: S.savedTextSelection.anchor,
     };
     positionEditor(S.savedTextSelection.range.getBoundingClientRect());
-    editor.classList.add("cf-visible");
+    editor.classList.add("cf-editor", "cf-visible");
     hideTextPopup();
     setTimeout(() => $("cf-editor-text").focus(), 50);
   }
@@ -508,7 +508,7 @@
       elements,
     };
     positionEditor(S.selectedElements[S.selectedElements.length - 1].getBoundingClientRect());
-    editor.classList.add("cf-visible");
+    editor.classList.add("cf-editor", "cf-visible");
     hideElemPopup();
     setTimeout(() => $("cf-editor-text").focus(), 50);
   }
@@ -522,7 +522,7 @@
     // The editor is position: fixed → viewport coords, NO scrollY
     editor.style.top = Math.max(12, window.innerHeight / 2 - 100) + "px";
     editor.style.left = Math.max(12, window.innerWidth / 2 - 160) + "px";
-    editor.classList.add("cf-visible");
+    editor.classList.add("cf-editor", "cf-visible");
     setTimeout(() => $("cf-editor-text").focus(), 50);
   }
 
@@ -545,7 +545,7 @@
 
   function closeEditor() {
     const editor = $("cf-editor");
-    editor.classList.remove("cf-visible");
+    editor.classList.remove("cf-editor", "cf-visible");
     $("cf-editor-text").value = "";
     editor._payload = null;
     // If changes arrived while they were mid-comment, the auto-reload was held;

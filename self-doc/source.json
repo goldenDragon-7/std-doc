@@ -91,7 +91,7 @@
       {
         "type": "doc-banner",
         "variant": "hero",
-        "eyebrow": "std-doc · v0.16 Living Document Framework",
+        "eyebrow": "std-doc · v0.17 Living Document Framework",
         "title": "One Top Entrance to the Entire std-doc Space",
         "subtitle": "Self-contained HTML living documents you can talk to, sketch inside, restyle live across 9 voices, and freeze offline with zero CDNs.",
         "pills": [
@@ -100,7 +100,7 @@
             "tone": "glow"
           },
           {
-            "label": "11 JSON Templates",
+            "label": "14 JSON Templates",
             "tone": "purple"
           },
           {
@@ -117,7 +117,7 @@
           }
         ],
         "meta": {
-          "Top Entrance": "`/d/self-doc/` (all 82 pages connected via top Suite Bar)",
+          "Top Entrance": "`/d/self-doc/` (all 83 pages connected via top Suite Bar)",
           "One-Command Launch": "`make serve-kit` (`scripts/serve-kit.sh`)",
           "Pluggable Layouts": "`go/stddoc-lib/layouts/*.json` (0 Go rebuilds)"
         }
@@ -137,7 +137,7 @@
               {
                 "label": "First-Run Tour — Meet std-doc",
                 "href": "../meet-std-doc/index.html",
-                "badge": "11 Stops"
+                "badge": "12 Stops"
               },
               {
                 "label": "Co-Draw Live Studio (Excalidraw)",
@@ -209,15 +209,15 @@
           },
           {
             "label": "Pluggable JSON Templates",
-            "value": "11",
-            "delta": "5 workspaces + 6 editorial",
+            "value": "14",
+            "delta": "11 standalone + 3 pager-echo",
             "tone": "purple",
             "pct": 100,
             "note": "`layouts/*.json` (0 Go rebuilds)"
           },
           {
             "label": "Connected Pages",
-            "value": "82",
+            "value": "83",
             "delta": "5 sibling spaces · 0 orphans",
             "tone": "glow",
             "pct": 100,
@@ -276,7 +276,7 @@
                 "engine": "d2",
                 "theme": 0,
                 "label": "std-doc Connected Ecosystem — Single Top Entrance to All Five Spaces (In-Process D2 SVG)",
-                "d2": "direction: down\nentrance: \"Top Entrance (/d/self-doc/) · Dashboard Portal\" {\n  style.border-radius: 8\n}\nspaces: \"Five Connected Living Spaces (82 Pages · Zero Orphans)\" {\n  grid-columns: 5\n  grid-gap: 18\n  tour: \"1. First-Run Tour\\n/d/meet-std-doc/ · 12p\"\n  codraw: \"2. Co-Draw Studio\\n/d/codraw-demo/ · 5p\"\n  dict: \"3. Visual Dictionary\\n/d/visual-dictionary/ · 25p\"\n  mp: \"4. Multiplayer Docs\\n/d/multiplayer-quickstart/ · 8p\"\n  ref: \"5. Engine Handbook\\n/d/self-doc/ · 25 chapters\"\n}\nhost: \"go/pkg/stddocserve · 127.0.0.1:33333 · 1 SSE Socket · Read-Only Overlay · Embedded Client Fallback\" {\n  style.border-radius: 8\n}\nentrance -> spaces: \"Choose Your Door · Top Suite Bar\"\nspaces -> host: \"single-host daemon (make serve-kit)\"\n"
+                "d2": "direction: down\nentrance: \"Top Entrance (/d/self-doc/) · Dashboard Portal\" {\n  style.border-radius: 8\n}\nspaces: \"Five Connected Living Spaces (83 Pages · Zero Orphans)\" {\n  grid-columns: 5\n  grid-gap: 18\n  tour: \"1. First-Run Tour\\n/d/meet-std-doc/ · 13p\"\n  codraw: \"2. Co-Draw Studio\\n/d/codraw-demo/ · 5p\"\n  dict: \"3. Visual Dictionary\\n/d/visual-dictionary/ · 25p\"\n  mp: \"4. Multiplayer Docs\\n/d/multiplayer-quickstart/ · 8p\"\n  ref: \"5. Engine Handbook\\n/d/self-doc/ · 25 chapters\"\n}\nhost: \"go/pkg/stddocserve · 127.0.0.1:33333 · 1 SSE Socket · Read-Only Overlay · Embedded Client Fallback\" {\n  style.border-radius: 8\n}\nentrance -> spaces: \"Choose Your Door · Top Suite Bar\"\nspaces -> host: \"single-host daemon (make serve-kit)\"\n"
               }
             ]
           },
@@ -657,14 +657,14 @@
                   {
                     "title": "Pluggable Everything",
                     "eyebrow": "DATA NOT CODE",
-                    "metric": "98 · 11 · 9",
+                    "metric": "98 · 14 · 9",
                     "body": "Primitives (`templates.json`), Page Layout Templates (`layouts/*.json`), and Visual Styles (`styles/*.css`) all load from disk with zero Go recompilation.",
                     "tone": "amber"
                   },
                   {
                     "title": "Honest Browser Verification",
                     "eyebrow": "MIT LICENSE",
-                    "metric": "82 / 82",
+                    "metric": "83 / 83",
                     "span": "wide",
                     "body": "Open it in a real browser — every release is gated by real headless Chrome multi-tab E2E, 91 byte-identical conformance goldens, and offline freeze.",
                     "tone": "green"
@@ -702,7 +702,7 @@
                       },
                       {
                         "id": "SUITE",
-                        "title": "All 82 pages across 5 spaces reachable from Top Entrance with 0 broken links",
+                        "title": "All 83 pages across 5 spaces reachable from Top Entrance with 0 broken links",
                         "status": "pass",
                         "meta": "2,459/2,459 links verified in Chrome"
                       }

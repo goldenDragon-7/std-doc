@@ -46,6 +46,28 @@ body:has(.pager-shell){background:radial-gradient(120% 90% at var(--sky,0%) 0%, 
 .pager-shell .flow .step{flex:1 1 0;min-width:0}
 `
 
+// pagerBarNavCSS styles only .pagerbar and .pagernav (without narrowing the
+// outer shell width), used when a doc-level pager tour overrides an individual
+// stop into another layout (tabbed, split, atlas, etc.) so the tour's top
+// progress indicator and bottom Back/Next bar stay intact.
+const pagerBarNavCSS = `
+.pagerbar{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding-bottom:13px;border-bottom:1px solid var(--border)}
+.pagerbar a.pg-home{font-size:15px;color:var(--text-faint)}.pagerbar a.pg-home:hover{color:var(--glow);text-decoration:none}
+.pagerbar .pg-dots{display:flex;gap:7px;flex:1;justify-content:center}
+.pagerbar .pg-dots i{width:7px;height:7px;border-radius:50%;background:var(--border);display:block;transition:background .2s,box-shadow .2s}
+.pagerbar .pg-dots i.on{background:var(--glow);box-shadow:0 0 9px var(--glow)}
+.pagerbar .pg-pos{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-faint);white-space:nowrap}
+.pagernav{display:flex;gap:14px;margin:48px 0 0;padding-top:24px;border-top:1px solid var(--border)}
+.pagernav a{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;padding:15px 18px;border:1px solid var(--border);border-radius:13px;background:var(--surface);transition:border-color .15s,transform .15s,box-shadow .15s}
+.pagernav a:hover{border-color:var(--glow);transform:translateY(-1px);box-shadow:0 6px 22px -12px var(--glow);text-decoration:none}
+.pagernav a.nxt{text-align:right;align-items:flex-end}
+.pagernav .pg-spacer{flex:1 1 0}
+.pagernav .pg-dir{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint)}
+.pagernav .pg-ttl{font-size:14.5px;color:var(--glow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media(max-width:560px){.pagernav{flex-direction:column}}
+@media print{.pagerbar,.pagernav{display:none}}
+`
+
 const pagerKeysJS = `
 (function(){
   var bar=document.querySelector('nav.pagernav');if(!bar)return;

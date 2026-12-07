@@ -1,0 +1,40 @@
+{
+  "name": "pager-atlas",
+  "label": "Pager Echo — Wide Architecture Stage",
+  "category": "pager-echo",
+  "description": "Echo template for guided pager tours: keeps the serene pager sky, gradient title, progress dots, and Back/Next navigation while opening a wide diagram-first stage with calm right-rail notes.",
+  "shell_class": "shell pager-shell pager-atlas-shell",
+  "nav_mode": "pager",
+  "supports": ["pager_top", "pager_nav", "header_blocks", "aside_blocks"],
+  "css": ".shell.pager-shell.pager-atlas-shell{grid-template-columns:1fr;max-width:1240px;margin:0 auto}\n.pager-atlas-shell .wrap{max-width:1180px;padding-top:18px}\n.pagerbar{display:flex;align-items:center;gap:14px;margin:0 0 26px;padding-bottom:13px;border-bottom:1px solid var(--border)}\n.pagerbar a.pg-home{font-size:15px;color:var(--text-faint)}.pagerbar a.pg-home:hover{color:var(--glow);text-decoration:none}\n.pagerbar .pg-dots{display:flex;gap:7px;flex:1;justify-content:center}\n.pagerbar .pg-dots i{width:7px;height:7px;border-radius:50%;background:var(--border);display:block;transition:background .2s,box-shadow .2s}\n.pagerbar .pg-dots i.on{background:var(--glow);box-shadow:0 0 9px var(--glow)}\n.pagerbar .pg-pos{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-faint);white-space:nowrap}\n.pagernav{display:flex;gap:14px;margin:56px 0 0;padding-top:24px;border-top:1px solid var(--border)}\n.pagernav a{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;padding:15px 18px;border:1px solid var(--border);border-radius:13px;background:var(--surface);transition:border-color .15s,transform .15s,box-shadow .15s}\n.pagernav a:hover{border-color:var(--glow);transform:translateY(-1px);box-shadow:0 6px 22px -12px var(--glow);text-decoration:none}\n.pagernav a.nxt{text-align:right;align-items:flex-end}\n.pagernav .pg-spacer{flex:1 1 0}\n.pagernav .pg-dir{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint)}\n.pagernav .pg-ttl{font-size:14.5px;color:var(--glow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}\nbody:has(.pager-shell){background:radial-gradient(120% 90% at var(--sky,0%) 0%, var(--surface2) 0%, var(--bg) 60%)}\n.pager-shell{--accent:var(--glow)}\n.pager-shell h1{background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.pager-shell .pagerbar .pg-home{color:var(--accent)}\n.pager-shell .pagerbar .pg-dots i.on{background:var(--accent);box-shadow:0 0 9px var(--accent)}\n.pager-shell .hero .hero-ask{font-size:17px;font-weight:400;line-height:1.6;letter-spacing:0;text-shadow:none;background:none;-webkit-text-fill-color:var(--text-2);color:var(--text-2);margin:0 0 .35rem}\n.pager-shell .hero .hero-sub{color:var(--text-dim);font-size:14.5px;max-width:76ch}\n.patlas-header{margin:12px 0 20px}\n.patlas-stage{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}\n.patlas-stage.patlas-with-rail{grid-template-columns:minmax(0,1fr) 300px}\n.patlas-canvas{min-width:0}\n.patlas-canvas .diagram-svg svg,.patlas-canvas .fframe-svg svg{max-width:100%;height:auto}\n.patlas-rail{position:sticky;top:52px;max-height:calc(100vh - 76px);overflow-y:auto;background:color-mix(in oklab,var(--surface) 88%,transparent);border:1px solid var(--border);border-radius:13px;padding:15px 16px}\n.patlas-rail>:first-child{margin-top:0}\n.patlas-rail>:last-child{margin-bottom:0}\n@media(max-width:1040px){.patlas-stage.patlas-with-rail{grid-template-columns:1fr}.patlas-rail{position:static;max-height:none}}\n@media(max-width:560px){.pagernav{flex-direction:column}}\n@media (prefers-reduced-motion: reduce){.pagerbar .pg-dots i,.pagernav a{transition:none}}\n@media (forced-colors: active){.pager-shell h1{-webkit-text-fill-color:CanvasText;background:none}.pagernav a{border:1px solid LinkText}.patlas-rail{border:1px solid CanvasText}}\n@media print{.pagerbar,.pagernav{display:none}.patlas-stage.patlas-with-rail{grid-template-columns:1fr}.patlas-rail{position:static;max-height:none}.shell.pager-atlas-shell{max-width:none}}",
+  "script": "",
+  "node_shell": [
+    "<div class='shell pager-shell pager-atlas-shell'>",
+    "<main class='wrap'>",
+    {"slot": "pager_top"},
+    {"slot": "title_block"},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<section class='patlas-header' aria-label='Overview'>", {"slot": "header_blocks"}, "</section>"]},
+    "<div class='patlas-stage",
+    {"if": {"truthy": "has_aside_blocks"}, "then": [" patlas-with-rail"]},
+    "'>",
+    "<div class='patlas-canvas'>",
+    {"slot": "body"},
+    "</div>",
+    {"if": {"truthy": "has_aside_blocks"}, "then": ["<aside class='patlas-rail' aria-label='Architecture notes'>", {"slot": "aside_blocks"}, "</aside>"]},
+    "</div>",
+    {"slot": "pager_nav"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "index_shell": [
+    "<div class='shell pager-shell pager-atlas-shell'>",
+    "<main class='wrap'>",
+    {"slot": "pager_top"},
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "pager_nav"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

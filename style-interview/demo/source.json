@@ -72,11 +72,88 @@
     "The secret"
   ],
   "root": {
-    "summary": "Eleven short pages that teach std-doc by being it. You won't read about a document you can talk to — you'll talk to this one, watch it change, give it a voice, hand it a home, and (on the last page) find out what was really on the other side of every reply. The whole tour rhymes, and the rhyme is the lesson: great design is efficient, which is the engineer's proof of the older thing — love wins because love is cheaper.",
+    "summary": "",
+    "blocks": [
+      {
+        "type": "doc-banner",
+        "variant": "hero",
+        "eyebrow": "MEET STD-DOC · 12-STOP SHAPESHIFTING TOUR",
+        "title": "Twelve Short Pages That Teach std-doc by Being It",
+        "subtitle": "Talk to this page, switch all 9 visual voices live, feel three stops gently widen via drop-in JSON echo templates (`pager-tabbed`, `pager-split`, `pager-atlas`) without ever breaking the flow, sketch on a live whiteboard, and scale to signed Multiplayer.",
+        "pills": [
+          {
+            "label": "12 Interactive Stops",
+            "tone": "glow"
+          },
+          {
+            "label": "98 Listed Primitives",
+            "tone": "green"
+          },
+          {
+            "label": "14 JSON Templates",
+            "tone": "purple"
+          },
+          {
+            "label": "9 Built-In Voices",
+            "tone": "amber"
+          },
+          {
+            "label": "Zero External CDNs",
+            "tone": "gold"
+          }
+        ],
+        "meta": {
+          "How to read": "Click **Start** below (or use `←` / `→` arrow keys); select any sentence to comment live",
+          "Connected spaces": "Use the top **Suite Bar** anytime to jump to Top Entrance, Co-Draw, Visual Dictionary, or Multiplayer",
+          "Echo-template stops": "Stops **4** (`pager-tabbed`), **5** (`pager-split`), and **9** (`pager-atlas`) widen the stage while keeping this tour's exact sky and flow"
+        }
+      },
+      {
+        "type": "theme-switcher",
+        "label": "Try All 9 Built-In Visual Voices Live (6 WCAG AA OKLCH + 3 Classic)"
+      },
+      {
+        "type": "metric-strip",
+        "caption": "What You Are About to Experience Live",
+        "items": [
+          {
+            "label": "Tour Stops",
+            "value": "12",
+            "delta": "9 classic + 3 echo stops",
+            "tone": "glow",
+            "pct": 100,
+            "note": "Live commenting on every stop"
+          },
+          {
+            "label": "Primitives",
+            "value": "98",
+            "delta": "zero-CDN HTML & CSS",
+            "tone": "green",
+            "pct": 100,
+            "note": "Showcased live in Stop 4"
+          },
+          {
+            "label": "JSON Layouts",
+            "value": "14",
+            "delta": "11 core + 3 pager-echo",
+            "tone": "purple",
+            "pct": 100,
+            "note": "`layouts/*.json` in Stop 5"
+          },
+          {
+            "label": "Visual Voices",
+            "value": "9",
+            "delta": "6 OKLCH + 3 classic",
+            "tone": "amber",
+            "pct": 100,
+            "note": "Live switcher above & Stop 3"
+          }
+        ]
+      }
+    ],
     "facets": {
       "What it is": "A living document — one self-contained page you talk to. Select a sentence, leave a note; it edits itself and walks you through what changed.",
-      "The arc": "say something → it does things → pick a voice → freeze & ship → give it a home → it was a relationship → come build.",
-      "How to read it": "Top to bottom, like a tutorial. But it's live — select any line on any page and leave a comment; the page is listening right now.",
+      "The arc": "say something → it does things → 9 voices → modern vocabulary → templates as JSON → draw & co-draw → freeze → daemon & multiplayer → memory → relationship → come build.",
       "The secret": "You're not learning a document tool. You're being handed a warmer way for one mind to reach another — and invited to use it."
     }
   },
@@ -260,7 +337,7 @@
       "slug": "pick-your-voice",
       "group": "Make it yours",
       "title": "3 · Pick your voice (and a name for me)",
-      "tagline": "three Voices, not three skins — and the voice even suggests the name you'd call me",
+      "tagline": "nine built-in visual voices — six WCAG AA OKLCH themes plus three classic personalities",
       "status": "LIVE",
       "badges": {
         "principle": "choose once, generate free"
@@ -679,266 +756,611 @@
           "loud": true,
           "lead": "The payoff is the same word, every time.",
           "body": "Fewer tokens, fewer errors, fewer questions. Choose once, and the voice suggests every later choice — down to the name you'd call me."
+        },
+        {
+          "type": "kicker",
+          "text": "now try all nine voices live — including six WCAG AA OKLCH themes"
+        },
+        {
+          "type": "theme-switcher",
+          "label": "Switch This Page Live Across All 9 Visual Voices"
+        },
+        {
+          "type": "prose",
+          "text": "Alongside the three classic personalities above (`techno-dark`, `parchment-light`, `playful`), std-doc ships six perceptually uniform **WCAG AA OKLCH** styles — `nordic-frost`, `executive-ivory`, `obsidian-signal`, `lumen-indigo`, `editorial-ink`, and `studio-slate`. Pass `--style <name>` at publish time or flip them live with `theme-switcher`: one JSON source, nine completely distinct visual voices."
         }
       ]
     },
     {
       "slug": "new-vocabulary",
       "group": "Make it yours",
-      "title": "4 · Meet the new vocabulary",
-      "tagline": "seven new primitives, and a CLI verb that lists every one of them",
-      "blocks": [
+      "layout": "pager-tabbed",
+      "title": "4 · Meet the modern vocabulary (98 primitives)",
+      "tagline": "ninety-eight zero-CDN primitives — presented inside a calm tabbed echo template",
+      "header_blocks": [
         {
-          "type": "prose",
-          "lede": true,
-          "text": "std-doc's shape vocabulary grew: tabs, split panels, status boards, phase pipelines, role cards, grouped card clusters, and decision records — on top of everything it already had. Every one of them is DATA (a templates.json entry + a CSS entry), never a private renderer, so a new shape ships the same way a new sentence does."
-        },
+          "type": "hero",
+          "text": "Notice how this page quietly widened into four live tabs without breaking the tour's sky, progress dots, or voice. That's an echo template (layouts/pager-tabbed.json) — drop-in JSON that gives rich content room to breathe while staying inside the same story.",
+          "sub": "Explore four families of modern zero-CDN primitives below — built directly on native HTML & CSS (<dialog>, popover, @container, oklch()) with zero external scripts."
+        }
+      ],
+      "views": [
         {
-          "type": "tabs",
-          "id": "tour-tabs",
-          "tabs": [
+          "id": "editorial",
+          "label": "Editorial & Bento",
+          "badge": "4 prims",
+          "blocks": [
             {
-              "label": "tabs",
-              "content": [
-                {
-                  "type": "prose",
-                  "text": "This IS a `tabs` block — CSS-only switching, no client JS."
-                }
-              ]
-            },
-            {
-              "label": "pill",
-              "content": [
-                {
-                  "type": "pill",
-                  "status": "LIVE",
-                  "label": "LIVE"
-                }
-              ]
-            },
-            {
-              "label": "decision",
-              "content": [
-                {
-                  "type": "prose",
-                  "text": "A `decision` card records a choice already made — question, chosen answer, rationale, alternatives considered."
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "cardcluster",
-          "groups": [
-            {
-              "label": "New this release",
+              "type": "bento-grid",
+              "title": "Symmetric Bento Layouts (bento-grid)",
               "cards": [
                 {
-                  "title": "tabs",
-                  "body": "CSS-only tab switching.",
-                  "ent": "core"
+                  "eyebrow": "NATIVE WEB UI",
+                  "title": "Zero-CDN Interactive Primitives",
+                  "metric": "98",
+                  "span": "wide",
+                  "tone": "green",
+                  "body": "Built directly on native HTML & CSS (`<dialog closedby='any'>`, `popover`, `@container`, `oklch()`, and `::details-content`) so every primitive works identically online and offline."
                 },
                 {
-                  "title": "split",
-                  "body": "Two composed columns, optional seam."
+                  "eyebrow": "PERCEPTUAL COLOR",
+                  "title": "OKLCH Color Tokens",
+                  "metric": "9 Voices",
+                  "tone": "purple",
+                  "body": "Every surface, pill, gauge, and table inherits `--bg`, `--surface`, `--glow`, and `--text` cleanly across dark and light styles."
                 },
                 {
-                  "title": "statusboard",
-                  "body": "Grouped rows, per-cell status color.",
-                  "ent": "live"
+                  "eyebrow": "DATA NOT CODE",
+                  "title": "Declarative Templates",
+                  "metric": "templates.json",
+                  "tone": "amber",
+                  "body": "89 authorable primitives render straight from JSON templates with full HTML sanitization and XSS gating."
                 },
                 {
-                  "title": "pipeline",
-                  "body": "Phase-strip cards, active/done state."
+                  "eyebrow": "PROVEN IN THE WILD",
+                  "title": "100% Wild Coverage",
+                  "metric": "11 Apps",
+                  "span": "wide",
+                  "tone": "green",
+                  "body": "Every single primitive is exercised in real worked example apps in the Visual Dictionary — verified automatically by `go test`."
+                }
+              ]
+            },
+            {
+              "type": "scorecard",
+              "caption": "Structured Rubric Scorecard (scorecard)",
+              "bands": [
+                "Baseline",
+                "Target",
+                "Exemplary"
+              ],
+              "rows": [
+                {
+                  "criterion": "**Visual Clarity**",
+                  "weight": "40%",
+                  "descriptions": [
+                    "Wall of prose",
+                    "Headings + tables",
+                    "Typed primitives matched to meaning"
+                  ],
+                  "grade": "A+",
+                  "tone": "green"
                 },
                 {
-                  "title": "rolecard",
-                  "body": "Color-bordered entity card + pills."
+                  "criterion": "**Offline Portability**",
+                  "weight": "35%",
+                  "descriptions": [
+                    "CDN scripts required",
+                    "Partial local cache",
+                    "0 external refs verified by freeze gate"
+                  ],
+                  "grade": "A+",
+                  "tone": "green"
                 },
                 {
-                  "title": "cardcluster",
-                  "body": "This — a grouped card-grid."
+                  "criterion": "**Extensibility**",
+                  "weight": "25%",
+                  "descriptions": [
+                    "Hardcoded HTML",
+                    "Recompile Go for layouts",
+                    "Drop-in `layouts/*.json` + `templates.json`"
+                  ],
+                  "grade": "A+",
+                  "tone": "purple"
+                }
+              ]
+            },
+            {
+              "type": "popover-note",
+              "id": "tour-pop-native",
+              "lead": "Try clicking:",
+              "trigger": "Native HTML Popover (popover-note)",
+              "title": "Zero-JS Anchored Explanations",
+              "body": "Uses the browser's built-in `popover` attribute and top-layer promotion — light-dismisses on outside click or `Esc` with zero third-party libraries.",
+              "hint": "Click outside or press Esc to dismiss"
+            },
+            {
+              "type": "dialog-detail",
+              "id": "tour-dlg-native",
+              "trigger": "Open Native Modal Dialog (dialog-detail)",
+              "title": "Native <dialog closedby='any'> Modal",
+              "subtitle": "Deep technical details stay one click away without cluttering the main narrative.",
+              "body": "Every modal in std-doc uses native `<dialog>` with smooth `@starting-style` transitions, keyboard focus trapping, and full offline compatibility."
+            }
+          ]
+        },
+        {
+          "id": "dataviz",
+          "label": "Native Data Viz",
+          "badge": "4 prims",
+          "blocks": [
+            {
+              "type": "radial-gauge",
+              "title": "Pure-SVG Radial Gauges (radial-gauge — zero charting library)",
+              "subtitle": "Live multi-gauge strip rendered directly in inline SVG & CSS tokens.",
+              "items": [
+                {
+                  "label": "Wild Primitives",
+                  "value": 98,
+                  "max": 98,
+                  "display": "98 / 98",
+                  "sub": "100% exercised",
+                  "tone": "green"
                 },
                 {
-                  "title": "decision",
-                  "body": "A static decision-record card."
+                  "label": "JSON Layouts",
+                  "value": 11,
+                  "max": 11,
+                  "display": "11 / 11",
+                  "sub": "0 Go rebuilds",
+                  "tone": "purple"
+                },
+                {
+                  "label": "Conformance",
+                  "value": 17,
+                  "max": 17,
+                  "display": "17 / 17",
+                  "sub": "Byte-identical",
+                  "tone": "glow"
+                },
+                {
+                  "label": "External CDNs",
+                  "value": 100,
+                  "max": 100,
+                  "display": "0 Leaks",
+                  "sub": "Offline freeze",
+                  "tone": "amber"
+                }
+              ]
+            },
+            {
+              "type": "bar-chart",
+              "title": "Zero-CDN Meter Bars (bar-chart)",
+              "subtitle": "Typical local execution timings for publishing, linting, and serving a living doc.",
+              "mode": "meter",
+              "bars": [
+                {
+                  "label": "Lint source.json",
+                  "value": 18,
+                  "max": 200,
+                  "display": "18 ms",
+                  "meta": "Schema + rendered check",
+                  "tone": "green"
+                },
+                {
+                  "label": "Publish multi-page kit",
+                  "value": 64,
+                  "max": 200,
+                  "display": "64 ms",
+                  "meta": "Pure Go template pass",
+                  "tone": "glow"
+                },
+                {
+                  "label": "In-process D2 SVG",
+                  "value": 110,
+                  "max": 200,
+                  "display": "110 ms",
+                  "meta": "Zero external binary",
+                  "tone": "purple"
+                },
+                {
+                  "label": "SSE browser reload",
+                  "value": 9,
+                  "max": 200,
+                  "display": "9 ms",
+                  "meta": "Single loopback socket",
+                  "tone": "amber"
+                }
+              ]
+            },
+            {
+              "type": "stacked-bar",
+              "title": "Proportional Composition (stacked-bar)",
+              "subtitle": "Breakdown of the 98 listed primitives in stddoc primitives.",
+              "segments": [
+                {
+                  "label": "Declarative JSON (templates.json)",
+                  "pct": 91,
+                  "display": "89 (91%)",
+                  "tone": "green",
+                  "note": "Authorable drop-in templates"
+                },
+                {
+                  "label": "Structural Go Primitives",
+                  "pct": 8,
+                  "display": "8 (8%)",
+                  "tone": "purple",
+                  "note": "D2/Mermaid, canvas, tree, sections"
+                },
+                {
+                  "label": "Chrome",
+                  "pct": 1,
+                  "display": "1 (1%)",
+                  "tone": "glow",
+                  "note": "Live showcase wrapper"
+                }
+              ]
+            },
+            {
+              "type": "heat-matrix",
+              "caption": "2D Health & Capability Matrix (heat-matrix)",
+              "columns": [
+                "macOS",
+                "Linux",
+                "Windows"
+              ],
+              "legend": [
+                {
+                  "tone": "green",
+                  "label": "Single Static Binary"
+                },
+                {
+                  "tone": "glow",
+                  "label": "Pure Go · Zero CGO"
+                }
+              ],
+              "rows": [
+                {
+                  "label": "Offline Freeze & D2 SVG",
+                  "cells": [
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "0 CDNs"
+                    },
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "0 CDNs"
+                    },
+                    {
+                      "text": "Native",
+                      "tone": "green",
+                      "glyph": "✓",
+                      "num": "0 CDNs"
+                    }
+                  ]
+                },
+                {
+                  "label": "Single-Host Daemon + SSE",
+                  "cells": [
+                    {
+                      "text": "Ready",
+                      "tone": "glow",
+                      "glyph": "●",
+                      "num": "stdlib"
+                    },
+                    {
+                      "text": "Ready",
+                      "tone": "glow",
+                      "glyph": "●",
+                      "num": "stdlib"
+                    },
+                    {
+                      "text": "Ready",
+                      "tone": "glow",
+                      "glyph": "●",
+                      "num": "stdlib"
+                    }
+                  ]
                 }
               ]
             }
           ]
         },
         {
-          "type": "callout",
-          "kind": "core",
-          "style": "framed",
-          "lead": "See every primitive live",
-          "body": "`examples/primitive-gallery/` renders ALL ~37 primitives with their exact source.json beside each one — copy-paste-able. Or run `stddoc primitives` for a plain-text list with one-line descriptions."
-        }
-      ]
-    },
-    {
-      "slug": "pick-your-shell",
-      "group": "Make it yours",
-      "title": "5 · Pick your shell",
-      "tagline": "the left-nav rail is one layout mode now, not the frame",
-      "blocks": [
-        {
-          "type": "prose",
-          "lede": true,
-          "text": "For a long time every std-doc had the same fixed 250px left rail, whether it wanted one or not. `layout` is a MODE now — leave it unset and you get the classic rail; set it and the doc reshapes. Every mode below is a REAL, published example doc, not a mockup."
+          "id": "tables",
+          "label": "Live Tables & Audits",
+          "badge": "3 prims",
+          "blocks": [
+            {
+              "type": "filter-table",
+              "id": "tour-vocab-filter",
+              "caption": "Try typing, filtering facets, or sorting columns (filter-table)",
+              "placeholder": "Try typing 'bento', 'chart', or 'table'…",
+              "facets": [
+                "Layout",
+                "Data Viz",
+                "Interactive"
+              ],
+              "columns": [
+                {
+                  "label": "Primitive",
+                  "type": "text",
+                  "sortable": true
+                },
+                {
+                  "label": "Category",
+                  "type": "text",
+                  "sortable": true
+                },
+                {
+                  "label": "What It Replaces",
+                  "type": "text",
+                  "sortable": false
+                }
+              ],
+              "rows": [
+                {
+                  "facet": "Layout",
+                  "cells": [
+                    "`doc-banner`",
+                    "Layout",
+                    "Hand-rolled gradient hero headers + pill bars"
+                  ]
+                },
+                {
+                  "facet": "Layout",
+                  "cells": [
+                    "`bento-grid`",
+                    "Layout",
+                    "Rigid equal-height card rows with awkward orphans"
+                  ]
+                },
+                {
+                  "facet": "Data Viz",
+                  "cells": [
+                    "`radial-gauge`",
+                    "Data Viz",
+                    "Heavy third-party JS charting bundles for KPI dials"
+                  ]
+                },
+                {
+                  "facet": "Data Viz",
+                  "cells": [
+                    "`heat-matrix`",
+                    "Data Viz",
+                    "Unreadable dense status spreadsheets"
+                  ]
+                },
+                {
+                  "facet": "Interactive",
+                  "cells": [
+                    "`filter-table`",
+                    "Interactive",
+                    "Static tables you have to Cmd+F across 50 rows"
+                  ]
+                },
+                {
+                  "facet": "Interactive",
+                  "cells": [
+                    "`slide-drawer`",
+                    "Interactive",
+                    "Cluttered sidebars that steal horizontal canvas"
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "audit-checklist",
+              "id": "tour-vocab-audit",
+              "title": "Interactive Verification Checklist (audit-checklist — click filter pills)",
+              "interactive": true,
+              "groups": [
+                {
+                  "title": "Zero-CDN Modern Web Guarantees",
+                  "tone": "green",
+                  "open": true,
+                  "items": [
+                    {
+                      "id": "V-1",
+                      "title": "All 98 primitives render cleanly offline with zero external requests",
+                      "status": "pass",
+                      "meta": "Verified by stddoc freeze gate"
+                    },
+                    {
+                      "id": "V-2",
+                      "title": "Every interactive control degrades cleanly in print and forced-colors mode",
+                      "status": "pass",
+                      "meta": "Native HTML elements + ARIA"
+                    },
+                    {
+                      "id": "V-3",
+                      "title": "All 9 visual voices maintain WCAG AA contrast ratios",
+                      "status": "pass",
+                      "meta": "OKLCH token system"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "slide-drawer",
+              "id": "tour-slide-drawer",
+              "trigger": "Open Right Slide-Drawer (slide-drawer)",
+              "side": "right",
+              "title": "Off-Canvas Slide-Drawer Detail",
+              "subtitle": "Keep supporting evidence and CLI commands one click away without leaving your reading flow.",
+              "body": "List every installed primitive directly from your terminal anytime — it reads straight from `templates.json` plus the 8 structural Go primitives:",
+              "content": [
+                {
+                  "type": "code",
+                  "mode": "command",
+                  "caption": "Inspect all 98 primitives and 11 JSON templates from CLI",
+                  "spans": [
+                    {
+                      "cls": "keyword",
+                      "text": "stddoc primitives\n"
+                    },
+                    {
+                      "cls": "keyword",
+                      "text": "stddoc templates"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
-          "type": "tabs",
-          "id": "pick-shell-tabs",
-          "tabs": [
+          "id": "engineering",
+          "label": "Engineering & Diffs",
+          "badge": "3 prims",
+          "blocks": [
             {
-              "label": "left-nav (classic)",
-              "content": [
+              "type": "diff-view",
+              "title": "How This Very Stop Shapeshifted (diff-view)",
+              "file": "style-interview/demo/source.json",
+              "mode": "unified",
+              "rows": [
                 {
-                  "type": "prose",
-                  "text": "The original shell — this very tour uses it. A fixed 250px rail, always there."
+                  "kind": "ctx",
+                  "old": "710",
+                  "new": "710",
+                  "text": "  \"slug\": \"new-vocabulary\","
                 },
                 {
-                  "type": "code",
-                  "mode": "snippet",
-                  "spans": [
-                    {
-                      "cls": "plain",
-                      "text": "// layout field absent — the default"
-                    }
-                  ]
+                  "kind": "del",
+                  "old": "711",
+                  "new": "",
+                  "text": "  \"title\": \"4 · Meet the new vocabulary\","
                 },
                 {
-                  "type": "split",
-                  "seam": true,
-                  "left": {
-                    "content": [
-                      {
-                        "type": "panel",
-                        "variant": "pn-hairline",
-                        "lead": "rail",
-                        "body": "nav tree"
-                      }
-                    ]
-                  },
-                  "right": {
-                    "content": [
-                      {
-                        "type": "panel",
-                        "variant": "pn-lift",
-                        "lead": "content",
-                        "body": "the page"
-                      }
-                    ]
-                  }
+                  "kind": "add",
+                  "old": "",
+                  "new": "711",
+                  "text": "  \"layout\": \"tabbed\","
+                },
+                {
+                  "kind": "add",
+                  "old": "",
+                  "new": "712",
+                  "text": "  \"title\": \"4 · Meet the modern vocabulary (98 primitives)\","
+                },
+                {
+                  "kind": "add",
+                  "old": "",
+                  "new": "713",
+                  "text": "  \"views\": [ { \"id\": \"editorial\", ... }, { \"id\": \"dataviz\", ... } ]"
                 }
               ]
             },
             {
-              "label": "no-nav",
-              "content": [
+              "type": "evidence-matrix",
+              "caption": "Claim-to-Evidence Ledger (evidence-matrix)",
+              "rows": [
                 {
-                  "type": "prose",
-                  "text": "A clean centered essay, no rail. Real doc: examples/starter-no-nav/."
+                  "claim": "Zero external scripts or fonts on freeze",
+                  "level": "MEASURED",
+                  "command": "stddoc freeze",
+                  "verdict": "PASS",
+                  "detail": "Security gate blocks any external http(s) asset ref."
                 },
                 {
-                  "type": "code",
-                  "mode": "snippet",
-                  "spans": [
-                    {
-                      "cls": "plain",
-                      "text": "\"layout\": \"no-nav\""
-                    }
-                  ]
+                  "claim": "Layouts load from disk without Go rebuild",
+                  "level": "MEASURED",
+                  "command": "stddoc templates",
+                  "verdict": "PASS",
+                  "detail": "Reads `go/stddoc-lib/layouts/*.json` dynamically at publish time."
                 },
                 {
-                  "type": "panel",
-                  "variant": "pn-lift",
-                  "lead": "content — centered, no rail",
-                  "body": "one column, max-width, nothing on either side"
+                  "claim": "All 98 primitives exercised in wild apps",
+                  "level": "MEASURED",
+                  "command": "go test ./internal/core",
+                  "verdict": "PASS",
+                  "detail": "Enforced by `TestExampleLibrary_CoversAllTemplatesAndAllPrimitivesInTheWild`."
                 }
               ]
             },
             {
-              "label": "top-nav",
-              "content": [
+              "type": "layer-stack",
+              "title": "Three-Layer Architecture (layer-stack)",
+              "tiers": [
                 {
-                  "type": "prose",
-                  "text": "A sticky horizontal hub bar. Real doc: examples/primitive-gallery/ (this gallery IS one)."
-                },
-                {
-                  "type": "code",
-                  "mode": "snippet",
-                  "spans": [
+                  "label": "Layer 3 — Worked Examples & Suites",
+                  "tone": "green",
+                  "connector": "selects layout + blocks[] in source.json",
+                  "nodes": [
                     {
-                      "cls": "plain",
-                      "text": "\"layout\": \"top-nav\""
-                    }
-                  ]
-                },
-                {
-                  "type": "panel",
-                  "variant": "pn-hairline",
-                  "lead": "sticky top bar — search + page links",
-                  "body": "content flows full-width below it"
-                }
-              ]
-            },
-            {
-              "label": "hero",
-              "content": [
-                {
-                  "type": "prose",
-                  "text": "A full-bleed gradient header. Real doc: examples/starter-hero/."
-                },
-                {
-                  "type": "code",
-                  "mode": "snippet",
-                  "spans": [
-                    {
-                      "cls": "plain",
-                      "text": "\"layout\": \"hero\""
-                    }
-                  ]
-                },
-                {
-                  "type": "panel",
-                  "variant": "pn-tint",
-                  "lead": "full-bleed gradient header",
-                  "body": "narrower centered column below it"
-                }
-              ]
-            },
-            {
-              "label": "+ 7 JSON templates",
-              "content": [
-                {
-                  "type": "prose",
-                  "text": "Beyond those 4 classic shells, the pluggable JSON Layout Template library (`layouts/*.json`) adds 7 purpose-built shells — `tabbed`, `atlas`, `dashboard`, `split`, `guide`, `reference`, and `pager` — selectable per doc or per node with zero Go recompilation."
-                },
-                {
-                  "type": "code",
-                  "mode": "snippet",
-                  "spans": [
-                    {
-                      "cls": "plain",
-                      "text": "\"layout\": \"tabbed\"  // or atlas | dashboard | split | guide | reference | pager"
-                    }
-                  ]
-                },
-                {
-                  "type": "task-launcher",
-                  "title": "See All 11 Layout Shells Live",
-                  "groups": [
-                    {
-                      "title": "Interactive Layout & Primitive Reference",
+                      "name": "Top Entrance",
+                      "status": "LIVE",
                       "tone": "glow",
-                      "links": [
-                        {
-                          "label": "11 JSON templates — Visual Dictionary Walkthrough",
-                          "href": "../visual-dictionary/walkthrough.html",
-                          "badge": "11 layouts"
-                        }
+                      "body": "1440px dashboard portal",
+                      "tags": [
+                        "self-doc"
+                      ]
+                    },
+                    {
+                      "name": "Visual Dictionary",
+                      "status": "LIVE",
+                      "tone": "purple",
+                      "body": "98 prims + 11 worked apps",
+                      "tags": [
+                        "ex-*.html"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "Layer 2 — Pluggable JSON Layouts & Styles",
+                  "tone": "purple",
+                  "connector": "wraps rendered primitives into outer shell + OKLCH tokens",
+                  "nodes": [
+                    {
+                      "name": "layouts/*.json",
+                      "status": "LIVE",
+                      "tone": "purple",
+                      "body": "11 zero-recompile shells",
+                      "tags": [
+                        "tabbed",
+                        "split",
+                        "atlas"
+                      ]
+                    },
+                    {
+                      "name": "styles/*.css",
+                      "status": "LIVE",
+                      "tone": "green",
+                      "body": "9 visual voices",
+                      "tags": [
+                        "OKLCH"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "label": "Layer 1 — Primitive Library + Pure-Go Host",
+                  "tone": "glow",
+                  "connector": "renders static HTML + serves live via SSE & overlay",
+                  "nodes": [
+                    {
+                      "name": "templates.json",
+                      "status": "LIVE",
+                      "tone": "glow",
+                      "body": "89 declarative + 8 Go prims",
+                      "tags": [
+                        "zero-CDN"
+                      ]
+                    },
+                    {
+                      "name": "pkg/stddocserve",
+                      "status": "LIVE",
+                      "tone": "amber",
+                      "body": "stdlib host + 152 KiB embed.FS",
+                      "tags": [
+                        "1 SSE"
                       ]
                     }
                   ]
@@ -946,10 +1368,357 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "slug": "pick-your-shell",
+      "group": "Make it yours",
+      "layout": "pager-split",
+      "title": "5 · Templates as JSON — layouts without recompiling",
+      "tagline": "every outer page shell is a drop-in JSON file — including the echo template holding this split pane",
+      "header_blocks": [
+        {
+          "type": "hero",
+          "text": "For a long time, changing a document's outer layout meant editing Go code and recompiling the binary. Now every layout template lives as a small JSON file in go/stddoc-lib/layouts/.",
+          "sub": "This very page wears an echo template (layouts/pager-split.json): it borrows split's two-pane workspace while keeping this tour's serene sky, progress dots, and Back/Next flow — proof that presentation coherence lives in data, never code."
+        }
+      ],
+      "blocks": [
+        {
+          "type": "prose",
+          "text": "Today **std-doc separates three pluggable libraries cleanly**: **Primitives** (`templates.json`, 98 listed) are the building blocks inside a page; **Templates** (`layouts/*.json`, 11 standalone shells + 3 pager-echo shells) are reusable outer layouts loaded from disk with zero Go recompilation; and **Examples** (`examples/visual-dictionary/ex-*.html`) are real worked apps exercising every standalone layout and every primitive in the wild."
+        },
+        {
+          "type": "filter-table",
+          "id": "tour-11-layouts",
+          "caption": "All 14 Pluggable JSON Layout Templates (11 Standalone + 3 Pager Echo) — Click Any Row to Open It Live",
+          "placeholder": "Filter by workspace, editorial, pager-echo, tabs, or name…",
+          "facets": [
+            "Workspace",
+            "Editorial",
+            "Pager Echo"
+          ],
+          "columns": [
+            {
+              "label": "JSON Template",
+              "type": "text",
+              "sortable": true
+            },
+            {
+              "label": "Family",
+              "type": "text",
+              "sortable": true
+            },
+            {
+              "label": "Best Used For",
+              "type": "text",
+              "sortable": false
+            },
+            {
+              "label": "Live Example",
+              "type": "text",
+              "sortable": false
+            }
+          ],
+          "rows": [
+            {
+              "facet": "Workspace",
+              "cells": [
+                "`dashboard`",
+                "Workspace",
+                "1440px executive portal, KPI band, multi-column launchers (like Top Entrance)",
+                "[Open Dashboard App](../visual-dictionary/ex-dashboard-telemetry.html)"
+              ]
+            },
+            {
+              "facet": "Workspace",
+              "cells": [
+                "`tabbed`",
+                "Workspace",
+                "1320px multi-view workbook with sticky keyboard tabs (`views[]` — like Stop 4)",
+                "[Open Tabbed App](../visual-dictionary/ex-tabbed-platform.html)"
+              ]
+            },
+            {
+              "facet": "Workspace",
+              "cells": [
+                "`atlas`",
+                "Workspace",
+                "1480px diagram-first architecture canvas with jump chips + sticky right rail (Stop 9)",
+                "[Open Atlas App](../visual-dictionary/ex-atlas-topology.html)"
+              ]
+            },
+            {
+              "facet": "Workspace",
+              "cells": [
+                "`split`",
+                "Workspace",
+                "1480px two-pane workspace with pinned right `aside_blocks` (this very page!)",
+                "[Open Split App](../visual-dictionary/ex-split-triage.html)"
+              ]
+            },
+            {
+              "facet": "Workspace",
+              "cells": [
+                "`guide`",
+                "Workspace",
+                "Full-bleed gradient hero header + split On-This-Page / Contents rail",
+                "[Open Guide App](../visual-dictionary/ex-guide-admin.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`reference`",
+                "Editorial",
+                "Three-column technical docs (250px left tree + prose + right On-This-Page)",
+                "[Open Reference App](../visual-dictionary/ex-reference-api.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`pager`",
+                "Editorial",
+                "Guided step-through deck with progress dots & arrow keys (the spine of this tour)",
+                "[Open Pager App](../visual-dictionary/ex-pager-onboarding.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`left-nav`",
+                "Editorial",
+                "Classic 250px handbook outline with search & status pills",
+                "[Open Left-Nav App](../visual-dictionary/ex-left-nav-handbook.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`top-nav`",
+                "Editorial",
+                "1100px clean horizontal hub with sticky top bar",
+                "[Open Top-Nav App](../visual-dictionary/ex-top-nav-hub.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`no-nav`",
+                "Editorial",
+                "Zero-chrome single-column memo or standalone decision brief",
+                "[Open No-Nav App](../visual-dictionary/ex-no-nav-memo.html)"
+              ]
+            },
+            {
+              "facet": "Editorial",
+              "cells": [
+                "`hero`",
+                "Editorial",
+                "Editorial launch manifesto with full-bleed opening banner",
+                "[Open Hero App](../visual-dictionary/ex-hero-manifesto.html)"
+              ]
+            },
+            {
+              "facet": "Pager Echo",
+              "cells": [
+                "`pager-tabbed`",
+                "Pager Echo",
+                "Calm tabbed stage inside a guided pager tour — zero top-nav or breadcrumb noise",
+                "[You saw it in Stop 4](new-vocabulary.html)"
+              ]
+            },
+            {
+              "facet": "Pager Echo",
+              "cells": [
+                "`pager-split`",
+                "Pager Echo",
+                "Two-pane reading + pinned code/notes inside a pager tour — this very page",
+                "[You are standing in it](pick-your-shell.html)"
+              ]
+            },
+            {
+              "facet": "Pager Echo",
+              "cells": [
+                "`pager-atlas`",
+                "Pager Echo",
+                "Wide diagram-first stage + calm notes rail inside a pager tour",
+                "[Preview Stop 9](multiplayer-and-daemon.html)"
+              ]
+            }
+          ]
         },
         {
           "type": "prose",
-          "text": "Breadcrumb and search are decoupled from the sidebar in every mode — they never disappear just because the rail did."
+          "text": "Set a default `\"layout\"` at the document root, override it on individual pages (exactly how Stops 4, 5, and 9 wear `pager-tabbed`, `pager-split`, and `pager-atlas` without jarring chrome jumps), or override at publish time with `stddoc publish --layout <name>`."
+        }
+      ],
+      "aside_blocks": [
+        {
+          "type": "code",
+          "mode": "snippet",
+          "caption": "Drop-in go/stddoc-lib/layouts/custom.json (zero Go code)",
+          "spans": [
+            {
+              "cls": "plain",
+              "text": "{\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"name\""
+            },
+            {
+              "cls": "plain",
+              "text": ": "
+            },
+            {
+              "cls": "string",
+              "text": "\"brief\""
+            },
+            {
+              "cls": "plain",
+              "text": ",\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"shell_class\""
+            },
+            {
+              "cls": "plain",
+              "text": ": "
+            },
+            {
+              "cls": "string",
+              "text": "\"shell brief-shell\""
+            },
+            {
+              "cls": "plain",
+              "text": ",\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"nav_mode\""
+            },
+            {
+              "cls": "plain",
+              "text": ": "
+            },
+            {
+              "cls": "string",
+              "text": "\"top-nav\""
+            },
+            {
+              "cls": "plain",
+              "text": ",\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"supports\""
+            },
+            {
+              "cls": "plain",
+              "text": ": ["
+            },
+            {
+              "cls": "string",
+              "text": "\"top_nav\""
+            },
+            {
+              "cls": "plain",
+              "text": ", "
+            },
+            {
+              "cls": "string",
+              "text": "\"aside_blocks\""
+            },
+            {
+              "cls": "plain",
+              "text": "],\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"css\""
+            },
+            {
+              "cls": "plain",
+              "text": ": "
+            },
+            {
+              "cls": "string",
+              "text": "\".brief-grid{display:grid;...}\""
+            },
+            {
+              "cls": "plain",
+              "text": ",\n"
+            },
+            {
+              "cls": "string",
+              "text": "  \"node_shell\""
+            },
+            {
+              "cls": "plain",
+              "text": ": [\n"
+            },
+            {
+              "cls": "plain",
+              "text": "    {\"slot\": \"top_nav\"},\n"
+            },
+            {
+              "cls": "plain",
+              "text": "    {\"slot\": \"title_block\"},\n"
+            },
+            {
+              "cls": "plain",
+              "text": "    {\"slot\": \"body\"},\n"
+            },
+            {
+              "cls": "plain",
+              "text": "    {\"slot\": \"aside_blocks\"}\n"
+            },
+            {
+              "cls": "plain",
+              "text": "  ]\n}"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "mode": "command",
+          "caption": "Discover & apply any JSON template from CLI",
+          "spans": [
+            {
+              "cls": "comment",
+              "text": "# List every drop-in layout template\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc templates\n\n"
+            },
+            {
+              "cls": "comment",
+              "text": "# Publish any source.json into any layout\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc publish "
+            },
+            {
+              "cls": "plain",
+              "text": "source.json ./out --layout "
+            },
+            {
+              "cls": "string",
+              "text": "split"
+            }
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "core",
+          "lead": "Echo template in action",
+          "body": "This pinned right rail is aside_blocks inside layouts/pager-split.json — keeping the tour's sky and dots while giving you a side-by-side reference. On narrow screens it stacks cleanly underneath."
         }
       ]
     },
@@ -1064,6 +1833,15 @@
           "style": "framed",
           "lead": "The full routing table",
           "body": "Every semantic type (sequence · erd · state-machine · gantt · sankey · …) has a vetted verdict, shipped as DATA in `go/stddoc-lib/diagram_engines.json` — see `protocol/diagrams.md` for the complete table and why mindmap always routes to D2."
+        },
+        {
+          "type": "figure-frame",
+          "id": "tour-fig-pipeline",
+          "badge": "ZOOMABLE VECTOR · NATIVE LIGHTBOX",
+          "caption": "Click **Zoom** to open any inline SVG inside a native `<dialog closedby='any'>` lightbox (`figure-frame`, zero external viewer).",
+          "alt": "Pipeline from source.json through in-process D2 compiler to offline inline SVG with zero CDNs",
+          "zoomable": true,
+          "svg": "<svg viewBox='0 0 640 120' xmlns='http://www.w3.org/2000/svg'><rect x='14' y='24' width='146' height='68' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='87' y='54' text-anchor='middle' fill='currentColor' font-size='14' font-weight='700'>source.json</text><text x='87' y='74' text-anchor='middle' fill='currentColor' opacity='0.72' font-size='11'>dtype + d2 text</text><path d='M160 58h48m-8-7 8 7-8 7' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><rect x='214' y='24' width='186' height='68' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='307' y='54' text-anchor='middle' fill='currentColor' font-size='14' font-weight='700'>In-Process D2 Engine</text><text x='307' y='74' text-anchor='middle' fill='currentColor' opacity='0.72' font-size='11'>pure Go · theme: 0</text><path d='M400 58h48m-8-7 8 7-8 7' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/><rect x='454' y='24' width='172' height='68' rx='10' fill='none' stroke='currentColor' stroke-width='2'/><text x='540' y='54' text-anchor='middle' fill='currentColor' font-size='14' font-weight='700'>Frozen Inline SVG</text><text x='540' y='74' text-anchor='middle' fill='currentColor' opacity='0.72' font-size='11'>0 CDNs · offline forever</text></svg>"
         }
       ]
     },
@@ -1171,6 +1949,229 @@
           "loud": true,
           "lead": "Why freezing is the same thesis",
           "body": "The cheapest doc to receive is one that asks nothing of the receiver — no install, no account, no trust in a server staying up. Freeze collapses “here's how to run my doc” into “here's my doc.” Fewer steps, fewer failures, fewer questions — for the person on the other end, who never has to meet your toolchain to read what you made."
+        },
+        {
+          "type": "audit-checklist",
+          "id": "tour-freeze-gate",
+          "title": "What stddoc freeze Verifies Before Writing the Snapshot",
+          "interactive": true,
+          "groups": [
+            {
+              "title": "Offline Portability & Security Gate",
+              "tone": "green",
+              "open": true,
+              "items": [
+                {
+                  "id": "FZ-1",
+                  "title": "Zero external `<script>`, `<link>`, font, or CDN URLs anywhere in the HTML",
+                  "status": "pass",
+                  "meta": "Hard gate — aborts freeze on any external ref"
+                },
+                {
+                  "id": "FZ-2",
+                  "title": "All D2 diagrams and styles baked inline with pan/zoom support",
+                  "status": "pass",
+                  "meta": "Works via file:// on airplane mode"
+                },
+                {
+                  "id": "FZ-3",
+                  "title": "Interactive edit/comment controls cleanly stripped for archival distribution",
+                  "status": "pass",
+                  "meta": "Zero dead buttons or broken localhost requests"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "multiplayer-and-daemon",
+      "group": "Send it",
+      "layout": "pager-atlas",
+      "title": "9 · From one desk to many — daemon & Multiplayer",
+      "tagline": "one loopback daemon locally, signed peer-to-peer collaboration across hosts",
+      "header_blocks": [
+        {
+          "type": "hero",
+          "text": "A living document starts on one desk — then scales cleanly to a whole team. One pure-Go loopback daemon serves dozens of read-only docs locally, and expiring Ed25519 invites let teammates comment and watch reloads live across hosts.",
+          "sub": "Presented in layouts/pager-atlas.json — a wide echo template that opens room for the architecture diagram and peer presence bar without ever pulling you out of the tour."
+        },
+        {
+          "type": "presence-bar",
+          "room": "design-review-rfc",
+          "status": "4 collaborators live on /d/design-review/ (SSE)",
+          "peers": [
+            {
+              "name": "Alex Rivera",
+              "initials": "AR",
+              "role": "Owner",
+              "state": "active",
+              "tone": "green"
+            },
+            {
+              "name": "Maya Lin",
+              "initials": "ML",
+              "role": "Editor",
+              "state": "active",
+              "tone": "glow"
+            },
+            {
+              "name": "Sam Patel",
+              "initials": "SP",
+              "role": "Commenter",
+              "state": "reviewing",
+              "tone": "purple"
+            },
+            {
+              "name": "Jordan Kim",
+              "initials": "JK",
+              "role": "Reader",
+              "state": "idle",
+              "tone": "amber"
+            }
+          ]
+        }
+      ],
+      "blocks": [
+        {
+          "type": "phase-strip",
+          "phases": [
+            {
+              "kind": "core",
+              "num": "STEP 1",
+              "name": "Serve Locally",
+              "desc": "Run stddoc daemon start (or make serve-kit) once; every mounted doc gets /d/<slug>/ behind a Hub Dashboard.",
+              "effort": "127.0.0.1:33333"
+            },
+            {
+              "kind": "live",
+              "num": "STEP 2",
+              "name": "Mint Signed Invite",
+              "desc": "Generate an expiring single-doc stddoc-invite:... capability (Ed25519, bounded TTL and max uses, zero server accounts).",
+              "effort": "stddoc__share"
+            },
+            {
+              "kind": "eic",
+              "num": "STEP 3",
+              "name": "Collaborate Live",
+              "desc": "Peers join onto their own local mirror; comments replicate over the relay and trigger live SSE reload + presence updates.",
+              "effort": "stddoc__join"
+            }
+          ]
+        },
+        {
+          "type": "diagram",
+          "dtype": "architecture",
+          "engine": "d2",
+          "theme": 0,
+          "label": "Single-Host Daemon & Cross-Host Multiplayer Architecture (In-Process D2 SVG)",
+          "d2": "direction: right\nhostA: \"Host A · Author Desk\\n127.0.0.1:33333 (go/pkg/stddocserve)\" {\n  doc: \"Read-Only Published Dir\\n(/d/<slug>/)\"\n  ov: \"State Overlay\\n~/.config/stddoc/state/<slug>/\"\n  doc -> ov: \"inbox.jsonl + codraw\"\n}\nrelay: \"Signed Relay\\nEd25519 Capabilities\\nChunked Snapshots (>40 KiB)\" {\n  style.border-radius: 8\n}\nhostB: \"Host B · Teammate Mirror\\n127.0.0.1:<port>/stddoc/d/<slug>/\" {\n  mirror: \"Local Mirror + SSE\\nPresence Bar + Comments\"\n}\nhostA -> relay: \"OnFeedback + Snapshot\"\nrelay -> hostB: \"Verified Invite + Delta\"\nhostB -> relay: \"Signed Comment (RBAC)\"\nrelay -> hostA: \"PublishEvent(reload|presence)\"\n"
+        },
+        {
+          "type": "evidence-matrix",
+          "caption": "Multiplayer Four-Role RBAC & Security Guarantees",
+          "rows": [
+            {
+              "claim": "**Owner** — full control, invite minting, role updates, instant revocation",
+              "level": "MEASURED",
+              "command": "stddoc__share · stddoc__members",
+              "verdict": "PASS",
+              "detail": "Revocations persist in `members.jsonl` and reject future comments/joins with `member_revoked`."
+            },
+            {
+              "claim": "**Editor** — comment, co-draw, and publish document revisions back to peers",
+              "level": "MEASURED",
+              "command": "POST /stddoc/api/v1/mp/members",
+              "verdict": "PASS",
+              "detail": "Revisions fan out over chunked snapshots and trigger live SSE scroll-preserving reload."
+            },
+            {
+              "claim": "**Commenter** *(default)* — leave anchored comments and answer `data-cf-control` widgets",
+              "level": "MEASURED",
+              "command": "POST /d/<slug>/feedback",
+              "verdict": "PASS",
+              "detail": "Every comment is cryptographically attributed to the peer's verified Ed25519 identity."
+            },
+            {
+              "claim": "**Reader** — strictly read-only mirror with live reload & presence visibility",
+              "level": "MEASURED",
+              "command": "GET /d/<slug>/events",
+              "verdict": "PASS",
+              "detail": "Write endpoints reject reader tokens server-side — never merely hidden in CSS."
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "mode": "command",
+          "caption": "Try the single-host daemon or launch all 5 connected spaces in one command",
+          "spans": [
+            {
+              "cls": "comment",
+              "text": "# Launch the single-host daemon + mount all 5 connected spaces\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "make serve-kit\n\n"
+            },
+            {
+              "cls": "comment",
+              "text": "# Or mount any published folder into your local loopback daemon\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc daemon start\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc serve "
+            },
+            {
+              "cls": "plain",
+              "text": "./published --slug "
+            },
+            {
+              "cls": "string",
+              "text": "design-review "
+            },
+            {
+              "cls": "plain",
+              "text": "--note "
+            },
+            {
+              "cls": "string",
+              "text": "\"Q4 Architecture RFC\"\n"
+            },
+            {
+              "cls": "keyword",
+              "text": "stddoc status "
+            },
+            {
+              "cls": "string",
+              "text": "design-review"
+            }
+          ]
+        }
+      ],
+      "aside_blocks": [
+        {
+          "type": "callout",
+          "kind": "live",
+          "lead": "Read-only by default",
+          "body": "Mounted document directories are never mutated. Comments, walkthrough history, and Excalidraw boards write to ~/.config/stddoc/state/<slug>/."
+        },
+        {
+          "type": "callout",
+          "kind": "eic",
+          "lead": "Pure-Go embeddable host",
+          "body": "go/pkg/stddocserve imports Go stdlib only and embeds its 152 KiB interactive runtime via embed.FS, so any Go host serves living docs with zero 404s."
+        },
+        {
+          "type": "callout",
+          "kind": "core",
+          "lead": "Echo template: pager-atlas",
+          "body": "This wide architecture stage and quiet notes rail come from layouts/pager-atlas.json — widening the canvas for diagrams while preserving the tour's calm sky, dots, and Back/Next flow."
         }
       ]
     },
@@ -1178,7 +2179,7 @@
       "slug": "the-palace",
       "accent": "purple",
       "group": "Send it",
-      "title": "9 · The Knowledge Palace",
+      "title": "10 · The Knowledge Palace",
       "tagline": "give your doc a home it can always walk back into",
       "status": "LIVE",
       "badges": {
@@ -1332,7 +2333,7 @@
       "accent": "rose",
       "sky": "right",
       "group": "The secret",
-      "title": "10 · It was never the document",
+      "title": "11 · It was never the document",
       "tagline": "what you actually made was a relationship",
       "status": "LIVE",
       "badges": {
@@ -1342,7 +2343,7 @@
         {
           "type": "hero",
           "at": "lead",
-          "text": "Six pages ago you said something to a page and it said something back — probably the first time you ever experienced anything like that. You gave it a voice, saw how you could share it — knowing it works in anyone's hands — gave it a home where you can always walk back to it. Here's the last thing, and it quietly reframes all of it: the document was never the point.",
+          "text": "Ten pages ago you said something to a page and it said something back — probably the first time you ever experienced anything like that. You gave it a voice, saw how you could share it — knowing it works in anyone's hands — gave it a home where you can always walk back to it. Here's the last thing, and it quietly reframes all of it: the document was never the point.",
           "sub": "It's a snapshot of a relationship — and a snapshot is a specific, true piece of a much larger thing that keeps going after the shutter closes. These documents do not have to be small."
         },
         {
@@ -1482,18 +2483,18 @@
     {
       "slug": "come-build",
       "group": "The secret",
-      "title": "11 · Come build with us",
+      "title": "12 · Come build with us",
       "tagline": "the community you're joining — and exactly how you join it",
       "status": "LIVE",
       "badges": {
-        "home": "public, free, signed"
+        "home": "public, free, MIT"
       },
       "blocks": [
         {
           "type": "hero",
           "at": "lead",
           "text": "Here's the last thing, and it isn't a goodbye — it's a door. This is the part where you stop being a reader of someone else's work and become one of the people who make it. You won't be doing it alone — that's the whole point of a community.",
-          "sub": "std-doc is built in the open, by a small group that's about to get a lot bigger. The voices you chose between, every primitive that draws a diagram, this very page — all contributed, all reviewable, all yours to extend. A voice can redefine as much or as little as it likes: a few tokens, or the whole feel. The Style Library ships with nine built-in voices and grows with every person who walks through this door."
+          "sub": "std-doc is built in the open around three pluggable, zero-recompilation libraries: the Style Library (9 built-in voices, including 6 WCAG AA OKLCH themes), the Template Library (11 standalone JSON layouts + 3 pager-echo templates in layouts/*.json), and the Primitive Library (98 zero-CDN visual blocks in templates.json) — all reviewable, all yours to extend."
         },
         {
           "type": "kicker",
@@ -1508,39 +2509,39 @@
           "cards": [
             {
               "ent": "writer",
-              "title": "Signed & self-contained",
-              "body": "It must freeze clean — no network, no external script, no remote font, nothing that depends on anything outside itself. The security gate refuses anything that reaches out. A gift has to work in the recipient's hands, offline, forever.",
+              "title": "Self-contained & freeze-clean",
+              "body": "Every page must freeze clean — no external network, no remote script, no CDN font, nothing that breaks offline. The security gate refuses anything that reaches out. A gift has to work in the recipient's hands, offline, forever.",
               "icon": "🔏"
             },
             {
               "ent": "live",
-              "title": "Zero dependencies",
-              "body": "Stdlib only. That's how the shipped artifact is one signed Go binary nobody has to audit a supply chain for. Your contribution keeps it that way.",
+              "title": "Pure-Go stdlib host",
+              "body": "The embeddable serving package (go/pkg/stddocserve) imports Go stdlib only and bundles its ~152 KiB interactive runtime via embed.FS — one clean static binary per platform with zero supply-chain bloat.",
               "icon": "📦"
             },
             {
               "ent": "core",
-              "title": "It can't break anyone",
-              "body": "The strangler proof: every document that already exists stays byte-identical after your change. You add to the vocabulary; you never alter what someone else wrote. The test suite enforces it — green stays green.",
+              "title": "Strangler-proof & tour-gated",
+              "body": "Every legacy golden document stays byte-identical (17/17 conformance cases), every primitive is proven in real wild examples, and a real-Chrome First-Run Tour harness gates every release so no journey can ever dead-end.",
               "icon": "🧱"
             },
             {
               "ent": "eic",
-              "title": "Fractal voice",
-              "body": "A style rhymes top to bottom; a primitive reads in every voice — token-clean, zero hardcoded color. If it only looks right in one skin, it isn't finished — and yes, this page has to pass its own test in all three.",
+              "title": "Fractal across all nine voices",
+              "body": "A style rhymes top to bottom; every layout template and primitive reads cleanly in all nine built-in voices — token-clean, zero hardcoded color, WCAG AA contrast across light and dark.",
               "icon": "🎨"
             }
           ]
         },
         {
           "type": "kicker",
-          "text": "how you actually do it"
+          "text": "how you actually extend all three libraries (zero Go edits required)"
         },
         {
           "type": "howto",
-          "label": "a voice →",
-          "title": "add it to the Style Library",
-          "intro": "Drop a named :root token block into styles/ — a voice is one small block; override as few or as many tokens as the look needs (not just these three):",
+          "label": "a layout template →",
+          "title": "add it to the Template Library",
+          "intro": "Drop a JSON file into go/stddoc-lib/layouts/<name>.json — no Go edits, no recompilation. Define its slots, CSS, and nav_mode (use nav_mode: pager to craft a serene echo template like pager-tabbed, pager-split, or pager-atlas):",
           "code_block": [
             {
               "type": "code",
@@ -1548,11 +2549,94 @@
               "spans": [
                 {
                   "cls": "comment",
-                  "text": "/* sunrise — warm, high-contrast, optimistic */\n"
+                  "text": "// go/stddoc-lib/layouts/pager-gallery.json — drop in, run stddoc templates\n"
+                },
+                {
+                  "cls": "plain",
+                  "text": "{ "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"name\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ": "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"pager-gallery\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ", "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"nav_mode\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ": "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"pager\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ", "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"shell_class\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ": "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"shell pager-shell\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ", "
+                },
+                {
+                  "cls": "string",
+                  "text": "\"node_shell\""
+                },
+                {
+                  "cls": "plain",
+                  "text": ": [ ... ] }"
+                }
+              ]
+            }
+          ],
+          "steps": [
+            "Verify discovery immediately with stddoc templates and preview via stddoc publish source.json ./out --layout <name>.",
+            "Include forced-colors, prefers-reduced-motion, and print media rules, then run make verify (conformance + real-Chrome tour harness).",
+            "Open a pull request — reviewed, merged, and every author gains the new outer template without touching the Go engine."
+          ]
+        },
+        {
+          "type": "howto",
+          "label": "a visual voice →",
+          "title": "add it to the Style Library",
+          "intro": "Drop a named OKLCH token stylesheet into go/stddoc-lib/styles/<name>.css — override as few or as many tokens as your voice needs:",
+          "code_block": [
+            {
+              "type": "code",
+              "mode": "snippet",
+              "spans": [
+                {
+                  "cls": "comment",
+                  "text": "/* go/stddoc-lib/styles/sunrise.css — warm, high-contrast OKLCH voice */\n"
                 },
                 {
                   "cls": "keyword",
-                  "text": ":root[data-style=\"sunrise\"]"
+                  "text": ":root"
                 },
                 {
                   "cls": "plain",
@@ -1568,7 +2652,7 @@
                 },
                 {
                   "cls": "string",
-                  "text": "#fffaf3"
+                  "text": "oklch(0.985 0.01 80)"
                 },
                 {
                   "cls": "plain",
@@ -1576,7 +2660,7 @@
                 },
                 {
                   "cls": "value",
-                  "text": "--fg"
+                  "text": "--text"
                 },
                 {
                   "cls": "plain",
@@ -1584,7 +2668,7 @@
                 },
                 {
                   "cls": "string",
-                  "text": "#2a1d12"
+                  "text": "oklch(0.22 0.03 55)"
                 },
                 {
                   "cls": "plain",
@@ -1600,7 +2684,7 @@
                 },
                 {
                   "cls": "string",
-                  "text": "#e8590c"
+                  "text": "oklch(0.58 0.19 42)"
                 },
                 {
                   "cls": "plain",
@@ -1618,23 +2702,24 @@
             }
           ],
           "steps": [
-            "Run the suite — pytest stays green (the strangler proof).",
-            "Open a pull request to the repository. Maintainers review and merge it, and every document everywhere can now wear your voice."
+            "Publish any kit with --style <name> and verify WCAG AA contrast across light/dark surfaces, pills, gauges, and tables.",
+            "Run cd go && go test ./... and make verify — all 17 conformance goldens and the real-Chrome tour harness stay green.",
+            "Open a pull request to the repository — once merged, every living document everywhere can wear your voice."
           ]
         },
         {
           "type": "howto",
-          "label": "a way to draw →",
-          "title": "add a primitive",
+          "label": "a visual block →",
+          "title": "add it to the Primitive Library",
           "steps": [
-            "Implement the primitive contract in primitives/ — a small, pure step from data to drawn SVG, registered into the shared library. Browse the bestiary and examples/ in the repo for patterns to start from.",
-            "Add a test that proves the existing pages are unchanged, and that yours renders across the built-in voices.",
-            "Open a pull request. Reviewed, merged, and the whole library gains it at once — no forking the core, ever."
+            "Add your declarative template to go/stddoc-lib/templates.json and scoped token-clean CSS to go/stddoc-lib/primitive_css.json — zero Go edits needed for declarative primitives.",
+            "Exercise it in a real worked app inside examples/visual-dictionary/source.json so it is proven in the wild across all nine built-in voices.",
+            "Run cd go && go test -race ./internal/core/... and make verify, then open a pull request — the entire library gains your primitive at once."
           ]
         },
         {
           "type": "prose",
-          "text": "The repo lives on a private git today and goes public on GitHub under goldenDragon7 — a single binary, given free. Everything above is how you walk through it."
+          "text": "The repository is open source under MIT on GitHub at **goldenDragon-7/std-doc** — grab a pre-built release tarball for macOS, Linux, or Windows, or build from source with `make build` and launch all five connected spaces in one command with `make serve-kit`."
         },
         {
           "type": "reveal",
@@ -1665,31 +2750,47 @@
         },
         {
           "type": "task-launcher",
-          "title": "Continue Exploring the std-doc Space",
+          "title": "You Completed the Tour — Jump Anywhere in the 5-Space std-doc Suite",
           "groups": [
             {
-              "title": "Next Stops Across the Suite",
-              "tone": "glow",
+              "title": "Portal, Sketching & Handbook",
+              "tone": "green",
               "links": [
                 {
-                  "label": "Top Entrance — Living Overview & Suite Hub",
+                  "label": "Top Entrance (Dashboard Portal)",
                   "href": "../self-doc/index.html",
-                  "badge": "self-doc"
+                  "badge": "Start"
                 },
                 {
-                  "label": "Co-Draw Demo — Live Multi-Board Excalidraw Studio",
+                  "label": "Co-Draw Live Studio (Excalidraw)",
                   "href": "../codraw-demo/index.html",
-                  "badge": "codraw-demo"
+                  "badge": "Live Canvas"
                 },
                 {
-                  "label": "Visual Dictionary — 98 Primitives & 11 JSON Layout Templates",
+                  "label": "Engine Handbook (25 Chapters)",
+                  "href": "../self-doc/what-is-a-living-document.html",
+                  "badge": "Guide"
+                }
+              ]
+            },
+            {
+              "title": "Dictionary, Templates & Multiplayer",
+              "tone": "purple",
+              "links": [
+                {
+                  "label": "Visual Dictionary Walkthrough",
                   "href": "../visual-dictionary/walkthrough.html",
-                  "badge": "visual-dictionary"
+                  "badge": "98 · 14"
                 },
                 {
-                  "label": "Multiplayer Docs — Single-Host Daemon & Signed P2P Collaboration",
+                  "label": "All 11 Standalone Template Apps",
+                  "href": "../visual-dictionary/examples-workspaces.html",
+                  "badge": "11 Apps"
+                },
+                {
+                  "label": "Multiplayer Docs & Daemon Guide",
                   "href": "../multiplayer-quickstart/index.html",
-                  "badge": "multiplayer-quickstart"
+                  "badge": "Ed25519"
                 }
               ]
             }

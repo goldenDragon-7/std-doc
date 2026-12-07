@@ -1,0 +1,38 @@
+{
+  "name": "pager-tabbed",
+  "label": "Pager Echo — Tabbed Stage",
+  "category": "pager-echo",
+  "description": "Echo template for guided pager tours: keeps the serene pager sky, gradient title, progress dots, and Back/Next navigation while gently widening into a tabbed multi-view stage with zero top-nav or breadcrumb noise.",
+  "shell_class": "shell pager-shell pager-tabbed-shell",
+  "nav_mode": "pager",
+  "supports": ["pager_top", "pager_nav", "header_blocks", "views"],
+  "css": ".shell.pager-shell.pager-tabbed-shell{grid-template-columns:1fr;max-width:1120px;margin:0 auto}\n.pager-tabbed-shell .wrap{max-width:1060px;padding-top:18px}\n.pagerbar{display:flex;align-items:center;gap:14px;margin:0 0 26px;padding-bottom:13px;border-bottom:1px solid var(--border)}\n.pagerbar a.pg-home{font-size:15px;color:var(--text-faint)}.pagerbar a.pg-home:hover{color:var(--glow);text-decoration:none}\n.pagerbar .pg-dots{display:flex;gap:7px;flex:1;justify-content:center}\n.pagerbar .pg-dots i{width:7px;height:7px;border-radius:50%;background:var(--border);display:block;transition:background .2s,box-shadow .2s}\n.pagerbar .pg-dots i.on{background:var(--glow);box-shadow:0 0 9px var(--glow)}\n.pagerbar .pg-pos{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-faint);white-space:nowrap}\n.pagernav{display:flex;gap:14px;margin:56px 0 0;padding-top:24px;border-top:1px solid var(--border)}\n.pagernav a{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;padding:15px 18px;border:1px solid var(--border);border-radius:13px;background:var(--surface);transition:border-color .15s,transform .15s,box-shadow .15s}\n.pagernav a:hover{border-color:var(--glow);transform:translateY(-1px);box-shadow:0 6px 22px -12px var(--glow);text-decoration:none}\n.pagernav a.nxt{text-align:right;align-items:flex-end}\n.pagernav .pg-spacer{flex:1 1 0}\n.pagernav .pg-dir{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--text-faint)}\n.pagernav .pg-ttl{font-size:14.5px;color:var(--glow);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}\nbody:has(.pager-shell){background:radial-gradient(120% 90% at var(--sky,0%) 0%, var(--surface2) 0%, var(--bg) 60%)}\n.pager-shell{--accent:var(--glow)}\n.pager-shell h1{background:linear-gradient(90deg,var(--text),var(--accent));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.pager-shell .pagerbar .pg-home{color:var(--accent)}\n.pager-shell .pagerbar .pg-dots i.on{background:var(--accent);box-shadow:0 0 9px var(--accent)}\n.pager-shell .hero .hero-ask{font-size:17px;font-weight:400;line-height:1.6;letter-spacing:0;text-shadow:none;background:none;-webkit-text-fill-color:var(--text-2);color:var(--text-2);margin:0 0 .35rem}\n.pager-shell .hero .hero-sub{color:var(--text-dim);font-size:14.5px;max-width:76ch}\n.ptab-header{margin:12px 0 18px}\n.ltab-bar-wrap{position:sticky;top:38px;z-index:30;margin:14px 0 22px;padding:10px 0;background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}\n.ltab-list{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n.ltab-btn{appearance:none;display:inline-flex;align-items:center;gap:7px;padding:8px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font-family:var(--sans);font-size:13.5px;font-weight:600;cursor:pointer;transition:border-color .15s,color .15s,background .15s}\n.ltab-btn:hover{border-color:var(--glow);color:var(--text)}\n.ltab-btn:focus-visible{outline:2px solid var(--glow);outline-offset:2px}\n.ltab-btn[aria-selected='true']{color:var(--glow);border-color:var(--glow);background:color-mix(in oklab,var(--glow) 14%,var(--surface))}\n.ltab-badge{font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid color-mix(in oklab,var(--glow) 30%,var(--border));color:var(--text-2);background:var(--surface2)}\n.ltab-panel{animation:ltabFade .18s ease-out}\n@keyframes ltabFade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}\n@media(max-width:560px){.pagernav{flex-direction:column}}\n@media (prefers-reduced-motion: reduce){.ltab-panel{animation:none}.ltab-btn,.pagerbar .pg-dots i,.pagernav a{transition:none}}\n@media (forced-colors: active){.pager-shell h1{-webkit-text-fill-color:CanvasText;background:none}.pagernav a,.ltab-btn{border:1px solid ButtonText;color:ButtonText}.ltab-btn[aria-selected='true']{background:Highlight;color:HighlightText;outline:2px solid Highlight}}\n@media print{.pagerbar,.pagernav,.ltab-bar-wrap{display:none}.ltab-panel[hidden]{display:block !important;margin-top:20px;padding-top:12px;border-top:1px solid #999}.shell.pager-tabbed-shell{max-width:none}}",
+  "script": "(function(){var list=document.querySelector('.ltab-list');if(!list)return;var btns=Array.prototype.slice.call(list.querySelectorAll('[data-ltab]'));var panels=Array.prototype.slice.call(document.querySelectorAll('[data-ltab-panel]'));if(!btns.length||!panels.length)return;function activate(id,pushHash){var found=false;for(var i=0;i<btns.length;i++){if(btns[i].getAttribute('data-ltab')===id){found=true;break;}}if(!found)return false;for(var j=0;j<btns.length;j++){var b=btns[j];var on=b.getAttribute('data-ltab')===id;b.setAttribute('aria-selected',on?'true':'false');b.setAttribute('tabindex',on?'0':'-1');}for(var k=0;k<panels.length;k++){var p=panels[k];if(p.getAttribute('data-ltab-panel')===id){p.removeAttribute('hidden');}else{p.setAttribute('hidden','');}}if(pushHash){try{history.replaceState(null,'','#'+encodeURIComponent(id));}catch(e){location.hash='#'+encodeURIComponent(id);}}return true;}list.addEventListener('click',function(e){var t=e.target;while(t&&t!==list&&!t.hasAttribute('data-ltab')){t=t.parentNode;}if(!t||!t.hasAttribute('data-ltab'))return;activate(t.getAttribute('data-ltab'),true);});list.addEventListener('keydown',function(e){var idx=btns.indexOf(document.activeElement);if(idx<0)return;var next=-1;if(e.key==='ArrowRight'){next=(idx+1)%btns.length;}else if(e.key==='ArrowLeft'){next=(idx-1+btns.length)%btns.length;}else if(e.key==='Home'){next=0;}else if(e.key==='End'){next=btns.length-1;}if(next<0)return;e.preventDefault();btns[next].focus();activate(btns[next].getAttribute('data-ltab'),true);});function syncFromHash(){var h=(location.hash||'').replace(/^#/,'');if(h){try{h=decodeURIComponent(h);}catch(e){}activate(h,false);}}window.addEventListener('hashchange',syncFromHash);syncFromHash();})();",
+  "node_shell": [
+    "<div class='shell pager-shell pager-tabbed-shell'>",
+    "<main class='wrap'>",
+    {"slot": "pager_top"},
+    {"slot": "title_block"},
+    {"if": {"truthy": "has_header_blocks"}, "then": ["<section class='ptab-header' aria-label='Overview'>", {"slot": "header_blocks"}, "</section>"]},
+    "<div class='ltab-bar-wrap'>",
+    {"slot": "tab_bar"},
+    "</div><div class='ltab-panels'>",
+    {"slot": "tab_panels"},
+    "</div>",
+    {"slot": "pager_nav"},
+    {"slot": "footer"},
+    "</main></div>",
+    {"slot": "script_tag"}
+  ],
+  "index_shell": [
+    "<div class='shell pager-shell pager-tabbed-shell'>",
+    "<main class='wrap'>",
+    {"slot": "pager_top"},
+    {"slot": "title_block"},
+    {"slot": "body"},
+    {"slot": "pager_nav"},
+    {"slot": "footer"},
+    "</main></div>"
+  ],
+  "after_main": []
+}

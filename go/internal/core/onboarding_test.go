@@ -39,9 +39,18 @@ func TestOnboardingTour_RendersCleanly(t *testing.T) {
 	for _, want := range []string{
 		"new-vocabulary.html", "pick-your-shell.html",
 		"see-it-draw-itself.html", "draw-with-me.html",
+		"multiplayer-and-daemon.html",
 	} {
 		if _, ok := pages[want]; !ok {
 			t.Errorf("onboarding tour missing stop %q", want)
+		}
+	}
+	// Cover must render root.blocks (hero banner, 9-voice switcher, metric strip)
+	// even under pager navigation.
+	cover := pages["index.html"]
+	for _, cls := range []string{"dban", "tsw-wrap", "mstrip"} {
+		if !strings.Contains(cover, cls) {
+			t.Errorf("onboarding cover index.html missing root.blocks marker %q", cls)
 		}
 	}
 	for name, html := range pages {
@@ -55,37 +64,75 @@ func TestOnboardingTour_RendersCleanly(t *testing.T) {
 		if strings.Contains(html, " of 7") || strings.Contains(html, " of 9") {
 			t.Errorf("onboarding page %s carries a stale hardcoded page-count string — the pager header already computes this; it must never be duplicated as authored text", name)
 		}
+		// Presentation coherence invariant: EVERY stop in Meet std-doc stays inside
+		// the serene pager reading world (via pager or pager-* echo templates) —
+		// NEVER pasting in a foreign top-nav bar, breadcrumb, or legal 2.2/3.2 h1num!
+		for _, foreign := range []string{"<header class='topnav'>", "<nav class='crumb'>", "<span class='h1num'>"} {
+			if strings.Contains(html, foreign) {
+				t.Errorf("onboarding page %s broke presentation flow by rendering foreign chrome %q — use a pager-* echo template", name, foreign)
+			}
+		}
+		if !strings.Contains(html, "pager-shell") {
+			t.Errorf("onboarding page %s missing pager-shell atmosphere", name)
+		}
 	}
 
 	// The pager's own auto-computed position must actually match reality:
-	// 11 content stops (the cover is separate, "start").
+	// 12 content stops (the cover is separate, "start").
 	last, ok := pages["come-build.html"]
 	if !ok {
 		t.Fatal("expected the tour's final stop, come-build.html")
 	}
-	if !strings.Contains(last, "11 / 11") {
-		t.Error("expected the pager header on the final stop to read '11 / 11' — the tour has 11 content stops")
+	if !strings.Contains(last, "12 / 12") {
+		t.Error("expected the pager header on the final stop to read '12 / 12' — the tour has 12 content stops")
 	}
 
-	// The 4 examples/primitives the tour points to must actually exist.
-	for _, ex := range []string{"starter-no-nav", "starter-hero", "primitive-gallery"} {
-		if _, err := os.Stat(filepath.Join(root, "examples", ex, "source.json")); err != nil {
-			t.Errorf("onboarding points to examples/%s/ but it doesn't exist: %v", ex, err)
+	// Stop 12 (come-build) must reflect all three zero-recompile libraries
+	// (Template Library, Style Library, Primitive Library) and carry zero
+	// Python-era fossils.
+	for _, want := range []string{"Template Library", "Style Library", "Primitive Library", "layouts/", "templates.json", "make verify"} {
+		if !strings.Contains(last, want) {
+			t.Errorf("come-build.html missing refreshed v0.16+ contribution guidance %q", want)
+		}
+	}
+	for _, stale := range []string{"pytest", "all three voices"} {
+		if strings.Contains(last, stale) {
+			t.Errorf("come-build.html still carries stale text %q", stale)
 		}
 	}
 
-	// R2 pixel-review, second pass — O1: "pick your shell" must be an
-	// interactive LIVE comparison (tabs), not a static description card.
+	// Echo #1: Stop 4 wears layouts/pager-tabbed.json and showcases modern zero-CDN primitives.
+	vocabPage := pages["new-vocabulary.html"]
+	for _, want := range []string{"pager-tabbed-shell", "ltab-list", "bento-grid", "rg-wrap", "ftbl-wrap"} {
+		if !strings.Contains(vocabPage, want) {
+			t.Errorf("new-vocabulary.html missing pager-tabbed / modern-primitive marker %q", want)
+		}
+	}
+
+	// Echo #2 (upgraded O1): "Templates as JSON" wears layouts/pager-split.json
+	// with a live searchable filter-table of all 14 drop-in JSON templates
+	// (11 standalone + 3 pager-echo) and a pinned right aside_blocks JSON blueprint.
 	shellPage, ok := pages["pick-your-shell.html"]
 	if !ok {
 		t.Fatal("expected pick-your-shell.html")
 	}
-	if !strings.Contains(shellPage, "class='tabs'") {
-		t.Error("O1: pick-your-shell must use a live tabs comparison, not a static cardgrid")
+	for _, want := range []string{"pager-split-shell", "psplit-aside", "ftbl-wrap"} {
+		if !strings.Contains(shellPage, want) {
+			t.Errorf("O1: pick-your-shell missing pager-split / interactive catalog marker %q", want)
+		}
 	}
-	for _, mode := range []string{"left-nav (classic)", "no-nav", "top-nav", "hero"} {
+	for _, mode := range []string{"dashboard", "tabbed", "atlas", "split", "guide", "reference", "pager", "pager-tabbed", "pager-split", "pager-atlas", "left-nav", "top-nav", "no-nav", "hero"} {
 		if !strings.Contains(shellPage, mode) {
-			t.Errorf("O1: pick-your-shell tabs missing the %q mode", mode)
+			t.Errorf("O1: pick-your-shell catalog missing the %q JSON template", mode)
+		}
+	}
+
+	// Echo #3: Stop 9 wears layouts/pager-atlas.json and showcases single-host
+	// daemon + Multiplayer (presence-bar, D2 architecture diagram, RBAC matrix).
+	mpPage := pages["multiplayer-and-daemon.html"]
+	for _, want := range []string{"pager-atlas-shell", "class='pbar'", "evmat", "Ed25519"} {
+		if !strings.Contains(mpPage, want) {
+			t.Errorf("multiplayer-and-daemon.html missing Multiplayer / pager-atlas marker %q", want)
 		}
 	}
 
@@ -113,6 +160,79 @@ func TestOnboardingTour_RendersCleanly(t *testing.T) {
 	}
 	if !strings.Contains(palacePage, "scene.json") || !strings.Contains(palacePage, "feedback.jsonl") {
 		t.Error("O4: the-palace must explicitly mention canvas persistence (scene.json alongside feedback.jsonl)")
+	}
+
+	// Deterministic pager-chain integration invariant: EVERY stop (including
+	// shapeshifted tabbed/split/atlas stops) MUST carry <nav class='pagernav'>
+	// with a working Next link so walking forward from index.html visits all 12
+	// stops in exact sequence and loops back to index.html, and walking backward
+	// returns cleanly to index.html.
+	wantOrder := []string{
+		"index.html",
+		"say-something.html",
+		"it-does-things.html",
+		"pick-your-voice.html",
+		"new-vocabulary.html",
+		"pick-your-shell.html",
+		"see-it-draw-itself.html",
+		"draw-with-me.html",
+		"freeze-and-ship.html",
+		"multiplayer-and-daemon.html",
+		"the-palace.html",
+		"it-was-a-relationship.html",
+		"come-build.html",
+	}
+	extractHref := func(html, cls string) string {
+		marker := "<a class='" + cls + "' href='"
+		idx := strings.Index(html, marker)
+		if idx < 0 {
+			return ""
+		}
+		rest := html[idx+len(marker):]
+		end := strings.IndexByte(rest, '\'')
+		if end < 0 {
+			return ""
+		}
+		return rest[:end]
+	}
+	cur := "index.html"
+	for i, want := range wantOrder {
+		if cur != want {
+			t.Fatalf("forward tour walk step %d: landed on %q, want %q", i, cur, want)
+		}
+		html, ok := pages[cur]
+		if !ok {
+			t.Fatalf("forward tour walk step %d: missing page %q", i, cur)
+		}
+		if !strings.Contains(html, "<nav class='pagerbar'>") {
+			t.Errorf("tour page %q missing top progress bar (<nav class='pagerbar'>)", cur)
+		}
+		if !strings.Contains(html, "<nav class='pagernav'") {
+			t.Fatalf("tour page %q missing bottom pager navigation (<nav class='pagernav'>) — dead-end stop!", cur)
+		}
+		nxt := extractHref(html, "nxt")
+		if nxt == "" {
+			t.Fatalf("tour page %q has no Next link (<a class='nxt'>) — dead-end stop!", cur)
+		}
+		cur = nxt
+	}
+	if cur != "index.html" {
+		t.Errorf("final stop come-build.html Start-over link goes to %q, want index.html", cur)
+	}
+	// Walk backward from final stop all the way back to index.html.
+	cur = wantOrder[len(wantOrder)-1]
+	for i := len(wantOrder) - 1; i >= 1; i-- {
+		if cur != wantOrder[i] {
+			t.Fatalf("backward tour walk step %d: landed on %q, want %q", i, cur, wantOrder[i])
+		}
+		prv := extractHref(pages[cur], "prv")
+		if prv == "" {
+			t.Fatalf("tour page %q has no Back link (<a class='prv'>)", cur)
+		}
+		cur = prv
+	}
+	if cur != "index.html" {
+		t.Errorf("backward walk from Stop 1 went to %q, want index.html", cur)
 	}
 }
 

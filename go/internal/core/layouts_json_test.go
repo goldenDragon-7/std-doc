@@ -17,7 +17,8 @@ func TestAllElevenJSONLayoutsRenderLintAndFreezeClean(t *testing.T) {
 	names := lib.LayoutNames()
 	expected := []string{
 		"atlas", "dashboard", "guide", "hero", "left-nav",
-		"no-nav", "pager", "reference", "split", "tabbed", "top-nav",
+		"no-nav", "pager", "pager-atlas", "pager-split", "pager-tabbed",
+		"reference", "split", "tabbed", "top-nav",
 	}
 	if len(names) != len(expected) {
 		t.Fatalf("expected %d layouts %v, got %d %v", len(expected), expected, len(names), names)
@@ -32,8 +33,8 @@ func TestAllElevenJSONLayoutsRenderLintAndFreezeClean(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListLayouts: %v", err)
 	}
-	if len(defs) != 11 {
-		t.Fatalf("ListLayouts returned %d defs, want 11", len(defs))
+	if len(defs) != 14 {
+		t.Fatalf("ListLayouts returned %d defs, want 14", len(defs))
 	}
 	for _, d := range defs {
 		if d.Name == "" || d.Label == "" || d.Category == "" || d.Description == "" || d.ShellClass == "" || d.NavMode == "" {
@@ -44,8 +45,8 @@ func TestAllElevenJSONLayoutsRenderLintAndFreezeClean(t *testing.T) {
 		}
 	}
 
-	// Verify 2026 CSS guardrails on all 5 new layouts.
-	for _, modern := range []string{"tabbed", "atlas", "dashboard", "split", "guide"} {
+	// Verify 2026 CSS guardrails on all 5 modern standalone layouts + 3 pager-echo layouts.
+	for _, modern := range []string{"tabbed", "atlas", "dashboard", "split", "guide", "pager-tabbed", "pager-split", "pager-atlas"} {
 		def, ok, err := LoadLayout(lib, modern)
 		if err != nil || !ok {
 			t.Fatalf("LoadLayout(%q): ok=%v err=%v", modern, ok, err)
@@ -76,8 +77,11 @@ func TestAllElevenJSONLayoutsRenderLintAndFreezeClean(t *testing.T) {
 		"tabbed":    {"tabbed-shell", "role='tablist'", "role='tabpanel'", "id='ltbtn-", "id='ltpanel-"},
 		"atlas":     {"atlas-shell", "class='atlas-jump'", "class='atlas-chip'", "class='atlas-rail'"},
 		"dashboard": {"dashboard-shell", "class='dash-kpi-band'", "class='dash-workspace'"},
-		"split":     {"split-shell", "class='split-grid'", "class='split-aside'"},
-		"guide":     {"guide-shell", "class='guide-hero'", "class='guide-sidebar'", "class='guide-toc'"},
+		"split":        {"split-shell", "class='split-grid'", "class='split-aside'"},
+		"guide":        {"guide-shell", "class='guide-hero'", "class='guide-sidebar'", "class='guide-toc'"},
+		"pager-tabbed": {"pager-tabbed-shell", "class='pagerbar'", "class='pagernav'", "role='tablist'", "role='tabpanel'"},
+		"pager-split":  {"pager-split-shell", "class='pagerbar'", "class='pagernav'", "class='psplit-grid'", "class='psplit-aside'"},
+		"pager-atlas":  {"pager-atlas-shell", "class='pagerbar'", "class='pagernav'", "patlas-stage", "class='patlas-rail'"},
 	}
 
 	baseDoc := `{

@@ -3,6 +3,7 @@ package core
 import (
 	"strings"
 
+	"stddoc/internal/template"
 	"stddoc/internal/wire"
 )
 
@@ -51,6 +52,10 @@ func renderSuiteBar(doc *wire.OrderedMap) string {
 		if label == "" || href == "" {
 			continue
 		}
+		safeHref, err := template.ValidateHref(href)
+		if err != nil || safeHref == "" {
+			continue
+		}
 		id := str(it, "id")
 		cls := "cf-sb-link"
 		aria := ""
@@ -58,7 +63,7 @@ func renderSuiteBar(doc *wire.OrderedMap) string {
 			cls += " active"
 			aria = " aria-current='page'"
 		}
-		links.WriteString("<a class='" + cls + "' href='" + esc(href) + "'" + aria + ">" + esc(label) + "</a>")
+		links.WriteString("<a class='" + cls + "' href='" + safeHref + "'" + aria + ">" + esc(label) + "</a>")
 		count++
 	}
 	if count == 0 {
@@ -68,7 +73,11 @@ func renderSuiteBar(doc *wire.OrderedMap) string {
 	h.WriteString("<nav class='cf-suite-bar' aria-label='Documentation suite'>")
 	if brand := str(suite, "brand"); brand != "" {
 		if brandHref := str(suite, "brand_href"); brandHref != "" {
-			h.WriteString("<a class='cf-sb-brand' href='" + esc(brandHref) + "'>" + esc(brand) + "</a>")
+			if safeBrandHref, err := template.ValidateHref(brandHref); err == nil && safeBrandHref != "" {
+				h.WriteString("<a class='cf-sb-brand' href='" + safeBrandHref + "'>" + esc(brand) + "</a>")
+			} else {
+				h.WriteString("<span class='cf-sb-brand'>" + esc(brand) + "</span>")
+			}
 		} else {
 			h.WriteString("<span class='cf-sb-brand'>" + esc(brand) + "</span>")
 		}

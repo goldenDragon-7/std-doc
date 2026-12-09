@@ -28,7 +28,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION)
 # (no glibc/musl linkage); cross-compiled entirely from one host, no Windows box.
 PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 
-.PHONY: build release verify test-tour sign clean version dist check-floor serve-kit
+.PHONY: build release verify test-tour test-feedback-ux test-pillars test-pillars-selftest sign clean version dist check-floor serve-kit
 
 # Internal-only paths pruned from the public source bundle (make dist).
 #
@@ -104,18 +104,30 @@ check-floor:
 	bash scripts/check-package-arch-link.sh
 	bash scripts/check-gates-registered.sh
 	bash scripts/check-provisional-gates.sh
+	bash scripts/check-tests-wired.sh
 	cd $(MODULE_DIR) && $(GO) test ./internal/core ./internal/template ./internal/gate ./internal/palette ./internal/sanitize ./internal/wire
 
 # Prove a real artifact works: conformance gate, extract one tarball to a
-# clean dir and smoke-publish from it, and walk the entire First-Run Tour in
-# real headless Chrome (including red-arm self-test against a dead-end stop).
+# clean dir and smoke-publish from it, and walk the entire First-Run Tour +
+# Feedback History UX in real headless Chrome (including red-arm self-test).
 verify: build
 	bash conformance/run_go.sh
 	@$(MAKE) --no-print-directory _smoke
 	@$(MAKE) --no-print-directory test-tour
+	@$(MAKE) --no-print-directory test-feedback-ux
 
 test-tour: build
 	node scripts/test-first-run-tour.mjs --bin $(MODULE_DIR)/stddoc --lib $(LIB_DIR) --self-test
+
+test-feedback-ux: build
+	node scripts/test-feedback-history-ux.mjs --bin $(MODULE_DIR)/stddoc --lib $(LIB_DIR)
+
+test-pillars: build
+	bash scripts/run-7-pillars.sh --bin $(MODULE_DIR)/stddoc --lib $(LIB_DIR)
+
+test-pillars-selftest:
+	bash scripts/run-7-pillars.sh --selftest
+	bash scripts/check-tests-wired.sh --selftest
 
 _smoke:
 	@set -e; \

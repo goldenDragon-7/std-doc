@@ -53,6 +53,7 @@
     overlay.classList.add("active");
     if (pz) { try { pz.destroy(); } catch (e) {} pz = null; }
     setTimeout(function () {                    // 80ms: one paint before measuring
+      if (typeof svgPanZoom !== "function") return;
       pz = svgPanZoom(clone, {
         zoomEnabled: true, controlIconsEnabled: false,
         fit: true, center: true,

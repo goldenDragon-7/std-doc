@@ -53,8 +53,8 @@ truth, (2) multi-page + auto-generated nav, (3) auto-rebake on every change,
 > built from `go/`); the multi-document HTTP host lives in pure-Go stdlib-only
 > `go/pkg/stddocserve`; the library is **data** in `go/stddoc-lib/`. There is no
 > Python in this package anymore. The commands below are the whole surface:
-> `publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives · templates`.
-> (`primitives` lists all 98 registered primitives; `templates` lists all 11 pluggable JSON layout shells —
+> `publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives · templates · bundle-codraw · version`.
+> (`primitives` lists all 98 registered primitives; `templates` lists all 14 pluggable JSON layout shells — 11 standalone + 3 pager-echo —
 > see `examples/visual-dictionary/`, `examples/primitive-gallery/`, and `examples/layer2-templates/` live.)
 
 ```bash
@@ -65,11 +65,12 @@ stddoc daemon  start                                       # start single-host l
 stddoc serve   published [--slug name] [--standalone]      # mount into live host (or run isolated with --standalone)
 stddoc unmount <slug>                                      # detach a mounted doc from the live host
 stddoc freeze  published                                   # portable server-free snapshot + .zip (0 external refs)
-stddoc status  published                                   # which comments are open · answered · declined
+stddoc status  [slug|published]                            # which comments are open · answered · declined
+stddoc graduate <slug|published> [--version v3]            # shed a comment round cleanly and keep the doc live
 stddoc ls                                                  # every mounted doc / live std-doc server on this machine
 stddoc inject  published                                   # (re)inject the widget without starting a server
 stddoc primitives [--count]                                # list all 98 registered primitives (91 templates.json keys)
-stddoc templates [--count] [--json]                        # list all 11 pluggable JSON layout templates (layouts/*.json)
+stddoc templates [--count] [--json]                        # list all 14 pluggable JSON layout templates (layouts/*.json)
 ```
 
 `publish` only renders the pages — `serve` injects the comment widget. A published
@@ -96,8 +97,8 @@ their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: nordic-frost`) and h
 on every publish thereafter. That note is where a per-reader preference lives —
 the skill has no other persistent state.
 
-**11 Pluggable JSON Layout Templates, 98 Primitives & 11 Worked Examples.**
-Eleven drop-in JSON page layout shells live in `go/stddoc-lib/layouts/*.json` — 5 modern workspace shells (`tabbed`, `atlas`, `dashboard`, `split`, `guide`) and 6 classic/editorial shells (`reference`, `pager`, `left-nav`, `no-nav`, `top-nav`, `hero`). Drop a new `<name>.json` into `layouts/` with zero Go recompilation, discover via `stddoc templates`, select via `stddoc publish --layout <name>` (or `STDDOC_LAYOUT` or per-node `"layout"`), and compose `header_blocks`, `aside_blocks`, and `views[]`. For backward-compatible structured blueprints, `go/stddoc-lib/page_templates.json` (`16` content-slot recipes) remains fully supported (`"template": "<name>"`). Browse all **98** primitives (89 declarative + 1 chrome + 8 structural), **11** JSON layouts, and **11** real-world example apps (`ex-*.html`, exercising 11/11 layouts and 98/98 primitives in the wild) live in **`examples/visual-dictionary/`** (and `examples/layer2-templates/`). All modern native HTML/CSS primitives require zero external scripts and pass `freeze` cleanly. Search indexing is derived automatically from `templates.json` — no manual field allowlist to maintain.
+**14 Pluggable JSON Layout Templates, 98 Primitives & 11 Worked Examples.**
+Fourteen drop-in JSON page layout shells live in `go/stddoc-lib/layouts/*.json` — 5 modern workspace shells (`tabbed`, `atlas`, `dashboard`, `split`, `guide`), 6 classic/editorial shells (`reference`, `pager`, `left-nav`, `no-nav`, `top-nav`, `hero`), and 3 `pager-echo` shells (`pager-tabbed`, `pager-split`, `pager-atlas`). Drop a new `<name>.json` into `layouts/` with zero Go recompilation, discover via `stddoc templates`, select via `stddoc publish --layout <name>` (or `STDDOC_LAYOUT` or per-node `"layout"`), and compose `header_blocks`, `aside_blocks`, and `views[]`. For backward-compatible structured blueprints, `go/stddoc-lib/page_templates.json` (`16` content-slot recipes) remains fully supported (`"template": "<name>"`). Browse all **98** primitives (89 declarative + 1 chrome + 8 structural), **14** JSON layouts (11 standalone covered in `ex-*` + 3 `pager-echo` in `style-interview/demo/`), and **11** real-world example apps (`ex-*.html`, exercising 11/11 standalone layouts and 98/98 primitives in the wild) live in **`examples/visual-dictionary/`** (and `examples/layer2-templates/`). All modern native HTML/CSS primitives require zero external scripts and pass `freeze` cleanly. Search indexing is derived automatically from `templates.json` — no manual field allowlist to maintain.
 
 **Bring your own style.** The nine named styles are not a cap. Drop any
 `<name>.css` into `stddoc-lib/styles/` (a `:root{…}` token block — copy
@@ -222,10 +223,11 @@ fail instead of advancing (when you need an exact port); `--port-scan N` bounds
 how far it climbs (default 50).
 
 Then **arm a persistent Monitor** on the inbox — this is the load-bearing step;
-without it you are just collecting comments nobody reads. `stddoc serve` already
-writes the presence heartbeat to `feedback/watcher.json` every few seconds (pass
-`--note "<your session>"` to label it) — so you only need a Monitor that streams
-each new inbox line:
+without it you are just collecting comments nobody reads. `stddoc serve` reports
+truthful presence via `feedback/watcher.json` (`idle` / `ts: 0` when no watcher
+heartbeat is running, or a live heartbeat when `--note "<your session>"` is
+active) and serves strong `ETag` headers so edits trigger sub-second client
+reloads — so you only need a Monitor that streams each new inbox line:
 
 ```
 Monitor (persistent, long timeout) on:
@@ -251,11 +253,14 @@ bite are in **`protocol/responding.md`** and below.
 - [ ]   …flatten  \n  inside pipe edge labels  |…|
 - [ ]   …convert Bootstrap classDefs to dark-mode values + set themeVariables
 - [ ] Diagram-card + fullscreen pan-zoom is AUTOMATIC: author a .diagram-card with a
-      .mermaid block; `stddoc serve` wires the kit (mermaid-gotchas.md Feature 4). No copy-paste.
+      .mermaid block; `stddoc serve` serves vendored `/lib/vendor/svg-pan-zoom.min.js`
+      locally (zero CDN for pan-zoom; `mermaid-gotchas.md` Feature 4). No copy-paste.
 - [ ] If embedding Mermaid: open the served page and confirm ZERO bomb icons, all readable, fullscreen works
 - [ ] To freeze: `stddoc freeze <dir>` — d2 diagrams bake in-process (no tool needed);
       Mermaid diagrams need the Mermaid CLI (npm i -g @mermaid-js/mermaid-cli), and freeze
       refuses (won't ship broken) if a diagram can't be baked
+- [ ] For verification & regression checks: run `make test-tour` (real-Chrome First-Run Tour walker), `make test-feedback-ux` (real-Chrome History & Out-for-feedback UX), `make test-pillars` (62-check 7-pillar adversarial suite), `make test-pillars-selftest`, and `stddoc lint source.json`
+- [ ] To explore or verify the full 5-space self-reference suite locally: `make serve-kit` (mounts all 83 connected pages on `http://127.0.0.1:33333`)
 - [ ] If you rewrote the HTML after a prior serve: re-run `stddoc serve <dir>` (re-injects);
       for a data-derived doc, re-run `stddoc publish`
 ```
@@ -280,7 +285,7 @@ region in an anchor: `<… data-cf-change="ch-<slug>">…</…>`. One anchor per
 {
   "batch_id": "b-<slug>",
   "timestamp": "<ISO 8601>",
-  "comments": [{ "id": "<cf_id from inbox>", "comment": "echoed back", "quote": "selected text" }],
+  "comments": [{ "id": "<cf_id from inbox>", "comment": "echoed back", "quote": "selected text", "created_at": "<ISO 8601 from inbox comment>" }],
   "changes": [{
     "id": "ch-<slug>",
     "in_response_to": ["<cf_id from inbox>"],
@@ -292,7 +297,9 @@ region in an anchor: `<… data-cf-change="ch-<slug>">…</…>`. One anchor per
 ```
 
 `in_response_to` must contain the comment's `id` (that clears the "processing…"
-banner); `anchor` must equal a `data-cf-change` you actually placed. The page
+banner); `created_at` on each echoed comment is recommended so History shows the
+exact time the reader attached it (gracefully backfilled from `inbox.jsonl` if
+omitted); `anchor` must equal a `data-cf-change` you actually placed. The page
 polls `history.json`, sees the new `batch_id`, reloads (scroll preserved), and
 walks the reader to each change.
 
@@ -403,8 +410,8 @@ every revision is a room you can walk back into (Covenant V). Two verbs:
 # roll — snapshot the canonical JSON into a versioned git home (commits the version)
 stddoc roll source.json --slug <slug> --git-home <git-url-or-path> [--graduate-dir published]
 
-# graduate — shed the current comment round and keep the doc live
-stddoc graduate <published-dir> [--version v3]
+# graduate — shed the current comment round on a mounted slug or directory and keep the doc live
+stddoc graduate <slug|dir> [--version v3]
 ```
 
 `roll` writes a timestamped, named version of the **JSON** into the git home and
@@ -437,18 +444,18 @@ To bring an archived doc back, re-`publish` from its versioned `source.json` and
 │   ├── doctree-schema.md         # Move 0 — the source.json doc-tree contract
 │   └── mermaid-gotchas.md        # dark-theme Mermaid traps + fixes + pan-zoom viewer
 ├── go/                          # the engine — one static binary, built from here
-│   ├── cmd/stddoc/              # the CLI: publish · lint · freeze · serve · daemon · unmount · ls · status · roll · graduate · primitives · templates
-│   ├── pkg/stddocserve/         # pure-Go stdlib-only multi-doc HTTP host + SSE + OnFeedback hook (embeddable)
+│   ├── cmd/stddoc/              # the CLI: publish · lint · freeze · serve · daemon · unmount · ls · status · inject · roll · graduate · primitives · templates · bundle-codraw · version
+│   ├── pkg/stddocserve/         # pure-Go stdlib-only multi-doc HTTP host + SSE + OnFeedback hook + 152 KiB embedded_lib fallback
 │   ├── internal/                # renderer CORE + serve / gate / palette / template / d2
 │   └── stddoc-lib/              # the library as DATA (no code to ship)
 │       ├── templates.json       # 91 raw keys (98 listed primitives incl. 8 structural + showcase)
-│       ├── layouts/             # 11 pluggable JSON page layout shells (zero Go recompilation)
+│       ├── layouts/             # 14 pluggable JSON page layout shells (11 standalone + 3 pager-echo; zero Go recompilation)
 │       ├── page_templates.json  # 16 backward-compatible content-slot recipes
 │       ├── primitive_css.json · page_atoms.json
 │       ├── lib/                 # assets served at /lib/*
 │       │   ├── feedback.{js,css}        # comments + controls + presence + threaded history
 │       │   ├── mermaid.{css,js}         # diagram-card + fullscreen pan-zoom (served mode)
-│       │   └── vendor/svg-pan-zoom.min.js  # inlined into frozen diagram docs
+│       │   ├── vendor/svg-pan-zoom.min.js  # served locally at /lib/vendor/ & inlined into frozen diagram docs
 │       ├── styles/              # 9 named styles (6 WCAG AA OKLCH + 3 classic)
 │       └── themes/
 └── examples/

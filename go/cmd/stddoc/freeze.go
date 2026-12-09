@@ -17,13 +17,30 @@ import (
 //
 //	stddoc freeze <dir> [title]
 func cmdFreeze(args []string) error {
-	if len(args) < 1 {
+	rest := []string{}
+	endOfFlags := false
+	for _, a := range args {
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
+			}
+			if err := rejectUnknownFlag(a); err != nil {
+				return err
+			}
+		}
+		rest = append(rest, a)
+	}
+	if len(rest) < 1 {
 		return fmt.Errorf("usage: stddoc freeze <dir> [title]")
 	}
-	dir := args[0]
+	if len(rest) > 2 {
+		return fmt.Errorf("unexpected argument %q for stddoc freeze", rest[2])
+	}
+	dir := rest[0]
 	title := "doc"
-	if len(args) > 1 {
-		title = args[1]
+	if len(rest) > 1 {
+		title = rest[1]
 	}
 
 	libRoot, err := resolveLibRoot("")

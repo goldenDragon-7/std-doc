@@ -16,13 +16,13 @@ func writeZip(zipPath, frozenDir, slug string, names []string) error {
 	defer f.Close()
 	zw := zip.NewWriter(f)
 	for _, n := range names {
-		b, err := os.ReadFile(filepath.Join(frozenDir, n))
+		b, err := os.ReadFile(filepath.Join(frozenDir, filepath.FromSlash(n)))
 		if err != nil {
 			zw.Close()
 			return err
 		}
 		w, err := zw.CreateHeader(&zip.FileHeader{
-			Name:   slug + "/" + n,
+			Name:   slug + "/" + filepath.ToSlash(n),
 			Method: zip.Deflate,
 		})
 		if err != nil {

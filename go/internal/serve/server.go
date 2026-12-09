@@ -1,13 +1,17 @@
 package serve
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
+	"io"
 	"io/fs"
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,6 +97,7 @@ type server struct {
 	lastActivity    atomic.Int64 // unix-nano of the last touch; powers the idle timeout
 	lastContent     atomic.Int64 // unix-nano of the newest mtime seen under artifactDir
 	lastContentPoll atomic.Int64 // unix-nano of the last tree walk; rate-limits pollContent
+	inboxMu         sync.Mutex   // guards inbox.jsonl atomic line appends
 }
 
 // touch records "someone wants this document, now". Two things count, and both
@@ -121,34 +126,97 @@ func withCharset(ct string) string {
 	return ct
 }
 
+func isMutatingMethod(method string) bool {
+	switch method {
+	case http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch:
+		return true
+	default:
+		return false
+	}
+}
+
+func isAllowedOrigin(origin, reqHost string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" || u.User != nil {
+		return false
+	}
+	if u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "127.0.0.1" || host == "localhost" || host == "::1" {
+		return true
+	}
+	if reqHost != "" && strings.EqualFold(u.Host, reqHost) {
+		return true
+	}
+	return false
+}
+
+func applyCORS(w http.ResponseWriter, r *http.Request) {
+	if r == nil {
+		return
+	}
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return
+	}
+	if isAllowedOrigin(origin, r.Host) {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Vary", "Origin")
+	}
+}
+
+func computeETag(body []byte) string {
+	sum := sha256.Sum256(body)
+	return fmt.Sprintf(`"%x"`, sum[:8])
+}
+
 // commonHeaders sets the no-cache + CORS headers applied to every
 // response, and pushes back the idle deadline (any response = a live client).
-func (s *server) commonHeaders(w http.ResponseWriter) {
+func (s *server) commonHeaders(w http.ResponseWriter, r *http.Request) {
 	s.touch()
 	h := w.Header()
 	h.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 	h.Set("Pragma", "no-cache")
 	h.Set("Expires", "0")
-	h.Set("Access-Control-Allow-Origin", "*")
+	applyCORS(w, r)
 }
 
-func (s *server) writeJSON(w http.ResponseWriter, status int, payload any) {
+func (s *server) writeJSON(w http.ResponseWriter, r *http.Request, status int, payload any) {
 	body, _ := json.Marshal(payload)
-	s.commonHeaders(w)
+	s.commonHeaders(w, r)
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 	w.WriteHeader(status)
-	w.Write(body)
+	if r == nil || r.Method != http.MethodHead {
+		w.Write(body)
+	}
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodOptions:
-		s.commonHeaders(w)
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if r.Method == http.MethodOptions {
+		if origin != "" && !isAllowedOrigin(origin, r.Host) {
+			s.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+			return
+		}
+		s.commonHeaders(w, r)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.WriteHeader(http.StatusNoContent)
 		return
+	}
+	if origin != "" && !isAllowedOrigin(origin, r.Host) && isMutatingMethod(r.Method) {
+		s.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+		return
+	}
+
+	switch r.Method {
 	case http.MethodGet, http.MethodHead:
 		s.doGet(w, r)
 		return
@@ -156,7 +224,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.doPost(w, r)
 		return
 	default:
-		s.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown endpoint"})
+		s.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown endpoint"})
 	}
 }
 
@@ -170,7 +238,7 @@ func (s *server) doGet(w http.ResponseWriter, r *http.Request) {
 		if htmls, err := findHTML(s.artifactDir, s.recursive); err == nil {
 			pages = len(htmls)
 		}
-		s.writeJSON(w, http.StatusOK, map[string]any{
+		s.writeJSON(w, r, http.StatusOK, map[string]any{
 			"artifact_dir": s.artifactDir,
 			"feedback_dir": s.feedbackDir,
 			"lib_dir":      s.clientDir,
@@ -205,7 +273,21 @@ func (s *server) serveFromLib(w http.ResponseWriter, r *http.Request, rel string
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
 	}
-	body, err := os.ReadFile(target)
+	realRoot, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	realTarget, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+		http.Error(w, "403 forbidden", http.StatusForbidden)
+		return
+	}
+	body, err := os.ReadFile(realTarget)
 	if err != nil {
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
@@ -221,11 +303,14 @@ func (s *server) serveFromLib(w http.ResponseWriter, r *http.Request, rel string
 		ct = "application/octet-stream"
 	}
 	ct = withCharset(ct)
-	s.commonHeaders(w)
+	s.commonHeaders(w, r)
 	w.Header().Set("Content-Type", ct)
+	w.Header().Set("ETag", computeETag(body))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 	w.WriteHeader(http.StatusOK)
-	w.Write(body)
+	if r.Method != http.MethodHead {
+		w.Write(body)
+	}
 }
 
 // serveStatic serves a file from the artifact dir (the served doc directory),
@@ -247,6 +332,20 @@ func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
 	}
+	realRoot, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	realTarget, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+		http.Error(w, "403 forbidden", http.StatusForbidden)
+		return
+	}
 	if info.IsDir() {
 		target = filepath.Join(target, "index.html")
 		info, err = os.Stat(target)
@@ -254,8 +353,17 @@ func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "404 not found", http.StatusNotFound)
 			return
 		}
+		realTarget, err = filepath.EvalSymlinks(target)
+		if err != nil {
+			http.Error(w, "404 not found", http.StatusNotFound)
+			return
+		}
+		if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+			http.Error(w, "403 forbidden", http.StatusForbidden)
+			return
+		}
 	}
-	body, err := os.ReadFile(target)
+	body, err := os.ReadFile(realTarget)
 	if err != nil {
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
@@ -271,8 +379,9 @@ func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
 		ct = "application/octet-stream"
 	}
 	ct = withCharset(ct)
-	s.commonHeaders(w)
+	s.commonHeaders(w, r)
 	w.Header().Set("Content-Type", ct)
+	w.Header().Set("ETag", computeETag(body))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {
@@ -280,13 +389,27 @@ func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func isMaxBytesError(err error) bool {
+	var maxErr *http.MaxBytesError
+	return errors.As(err, &maxErr)
+}
+
 func (s *server) doPost(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	switch p {
 	case "/feedback":
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var data map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			s.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+			if isMaxBytesError(err) {
+				s.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			s.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		if data == nil {
+			s.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
 			return
 		}
 		now := time.Now()
@@ -294,32 +417,61 @@ func (s *server) doPost(w http.ResponseWriter, r *http.Request) {
 		data["received_iso"] = now.Format("2006-01-02T15:04:05")
 		line, _ := json.Marshal(data)
 		inbox := filepath.Join(s.feedbackDir, "inbox.jsonl")
+		payloadLine := append(append([]byte(nil), line...), '\n')
+		s.inboxMu.Lock()
 		f, err := os.OpenFile(inbox, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err != nil {
-			s.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
+		var werr, cerr error
+		if err == nil {
+			_, werr = f.Write(payloadLine)
+			cerr = f.Close()
+		}
+		s.inboxMu.Unlock()
+		if err != nil || werr != nil || cerr != nil {
+			s.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
 			return
 		}
-		f.Write(line)
-		f.Write([]byte("\n"))
-		f.Close()
 		n := 0
 		if cs, ok := data["comments"].([]any); ok {
 			n = len(cs)
 		}
 		fmt.Printf("[feedback] batch with %d comment(s) -> %s\n", n, inbox)
-		s.writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		s.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true})
 		return
 	case "/mark-seen":
-		var data any
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+		var data map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			if isMaxBytesError(err) {
+				s.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			if !errors.Is(err, io.EOF) {
+				s.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+				return
+			}
 			data = map[string]any{}
 		}
-		body, _ := json.MarshalIndent(data, "", "  ")
-		os.WriteFile(filepath.Join(s.feedbackDir, "lastseen.json"), body, 0o644)
-		s.writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		if data == nil {
+			s.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		body, err := json.MarshalIndent(data, "", "  ")
+		if err != nil {
+			s.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		if err := os.MkdirAll(s.feedbackDir, 0o755); err != nil {
+			s.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		if err := writeFileAtomic(filepath.Join(s.feedbackDir, "lastseen.json"), body, 0o644); err != nil {
+			s.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		s.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true})
 		return
 	default:
-		s.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown endpoint"})
+		s.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown endpoint"})
 	}
 }
 

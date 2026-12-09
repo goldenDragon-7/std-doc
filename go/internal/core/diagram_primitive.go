@@ -2,6 +2,7 @@ package core
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 
 	"stddoc/internal/template"
@@ -181,7 +182,11 @@ func diagramRenderWith(table *diagramEngineTable, flintCatalog map[string]string
 						if berr != nil {
 							return diagramDegraded(label, "flint", "live bake: "+berr.Error()), nil
 						}
-						return diagramCardWithChip(svg, label, "flint"), nil
+						cleanSVG, serr := sanitizeSVGFragment(svg)
+						if serr != nil {
+							return "", fmt.Errorf("flint svg rejected: %w", serr)
+						}
+						return diagramCardWithChip(cleanSVG, label, "flint"), nil
 					}
 				}
 			}
@@ -196,7 +201,11 @@ func diagramRenderWith(table *diagramEngineTable, flintCatalog map[string]string
 			if fsvg == "" {
 				return diagramDegraded(label, "flint", "no flint SVG: supply `flint`/`svg` markup or a `chart`/`dtype` in the library catalog"), nil
 			}
-			return diagramCardWithChip(fsvg, label, "flint"), nil
+			cleanSVG, serr := sanitizeSVGFragment(fsvg)
+			if serr != nil {
+				return "", fmt.Errorf("flint svg rejected: %w", serr)
+			}
+			return diagramCardWithChip(cleanSVG, label, "flint"), nil
 		case "mermaid":
 			src := mmsrc
 			if src == "" {

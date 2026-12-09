@@ -1,9 +1,13 @@
 package lifecycle
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -22,12 +26,12 @@ func recordingRunner(log *[]string) Runner {
 
 func TestSlugify(t *testing.T) {
 	cases := map[string]string{
-		"Hello World":      "hello-world",
-		"  Trim--Me  ":     "trim-me",
-		"already-good":     "already-good",
-		"Sym!!bols??here":  "sym-bols-here",
-		"":                 "doc",
-		"////":             "doc",
+		"Hello World":     "hello-world",
+		"  Trim--Me  ":    "trim-me",
+		"already-good":    "already-good",
+		"Sym!!bols??here": "sym-bols-here",
+		"":                "doc",
+		"////":            "doc",
 	}
 	for in, want := range cases {
 		if got := Slugify(in); got != want {
@@ -147,5 +151,127 @@ func TestGraduateShedsAndResets(t *testing.T) {
 	// Second graduate to the same key must refuse (never silently overwrite).
 	if _, err := Graduate(pub, "v3", fixedNow); err == nil {
 		t.Error("expected error on re-graduate to existing archive")
+	}
+}
+
+func TestGraduateConcurrentAppendsZeroLoss(t *testing.T) {
+	pub := t.TempDir()
+	fb := filepath.Join(pub, "feedback")
+	if err := os.MkdirAll(fb, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	inboxPath := filepath.Join(fb, "inbox.jsonl")
+	if err := os.WriteFile(inboxPath, []byte(`{"id":"seed-0"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	const writers = 10
+	const writesPerWorker = 30
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	var written atomic.Int64
+
+	for w := 0; w < writers; w++ {
+		w := w
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < writesPerWorker; j++ {
+				line := fmt.Sprintf(`{"id":"w%d-%d"}`+"\n", w, j)
+				mu.Lock()
+				f, err := os.OpenFile(inboxPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+				if err == nil {
+					if _, werr := f.Write([]byte(line)); werr == nil {
+						written.Add(1)
+					}
+					_ = f.Close()
+				}
+				mu.Unlock()
+			}
+		}()
+	}
+
+	// Run Graduate concurrently mid-flight with the writers.
+	shed, gerr := Graduate(pub, "v1-concurrent", fixedNow)
+	wg.Wait()
+	if gerr != nil {
+		t.Fatalf("Graduate failed: %v", gerr)
+	}
+
+	// Collect all JSON lines from BOTH archive and live inbox.jsonl; none may be torn or lost.
+	seen := map[string]bool{}
+	for _, p := range []string{filepath.Join(shed.Archive, "inbox.jsonl"), inboxPath} {
+		data, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatalf("read %s: %v", p, err)
+		}
+		for _, ln := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			ln = strings.TrimSpace(ln)
+			if ln == "" {
+				continue
+			}
+			var obj map[string]any
+			if err := json.Unmarshal([]byte(ln), &obj); err != nil {
+				t.Fatalf("torn JSONL line in %s: %v (%q)", p, err, ln)
+			}
+			id, _ := obj["id"].(string)
+			seen[id] = true
+		}
+	}
+
+	wantTotal := 1 + int(written.Load())
+	if len(seen) != wantTotal {
+		t.Fatalf("lost comments during concurrent Graduate: got %d unique IDs, want %d", len(seen), wantTotal)
+	}
+}
+
+func TestWave2_BUG13_PathTraversalRefused(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "source.json")
+	if err := os.WriteFile(src, []byte(`{"title":"Safe"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	badSegments := []string{
+		".",
+		"..",
+		"../escape",
+		`..\escape`,
+		"a/b",
+		`a\b`,
+		"C:drive",
+		"bad\x00null",
+		"bad\nline",
+	}
+
+	for _, bad := range badSegments {
+		if _, err := Roll(src, RollOptions{Slug: bad, NoCommit: true, Now: fixedNow}); err == nil {
+			t.Fatalf("Roll accepted unsafe slug %q", bad)
+		}
+	}
+
+	// Positive control: safe explicit slug succeeds.
+	rec, err := Roll(src, RollOptions{Slug: "safe-slug_1", NoCommit: true, Now: fixedNow})
+	if err != nil {
+		t.Fatalf("Roll with safe slug failed: %v", err)
+	}
+	if rec.Slug != "safe-slug_1" {
+		t.Fatalf("unexpected slug %q", rec.Slug)
+	}
+
+	pub := t.TempDir()
+	fb := filepath.Join(pub, "feedback")
+	if err := os.MkdirAll(fb, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range append([]string{""}, badSegments...) {
+		if _, err := Graduate(pub, bad, fixedNow); err == nil {
+			t.Fatalf("Graduate accepted unsafe version %q", bad)
+		}
+	}
+
+	// Positive control: safe version succeeds.
+	if _, err := Graduate(pub, "v4-safe", fixedNow); err != nil {
+		t.Fatalf("Graduate with safe version failed: %v", err)
 	}
 }

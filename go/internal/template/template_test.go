@@ -208,3 +208,42 @@ func TestSlotOp(t *testing.T) {
 		t.Errorf("slot op nil Slots: got %q, want %q", gotNil, "[|]")
 	}
 }
+
+func TestSafeHrefOpAndValidateHref(t *testing.T) {
+	tmpl := []any{"<a href='", map[string]any{"safe_href": "href"}, "'>x</a>"}
+
+	for _, bad := range []string{
+		"javascript:alert(1)",
+		"JaVaScRiPt:alert(1)",
+		"java\tscript:alert(1)",
+		"java\nscript:alert(1)",
+		"\x01javascript:alert(1)",
+		"vbscript:msgbox(1)",
+		"data:text/html,<script>alert(1)</script>",
+		"data:image/png;base64,iVBORw0KGgo=",
+		"//evil.example/pwn",
+	} {
+		data := blockToOMap(t, map[string]any{"href": bad})
+		if got, err := Render(tmpl, data, &Ctx{}); err == nil {
+			t.Errorf("safe_href must reject %q, got %q", bad, got)
+		}
+	}
+
+	for _, good := range []string{
+		"#section-1",
+		"guide.html",
+		"../self-doc/index.html",
+		"https://example.com/a?x=1&y=2",
+		"http://localhost:8747/",
+		"mailto:team@example.com",
+	} {
+		data := blockToOMap(t, map[string]any{"href": good})
+		got, err := Render(tmpl, data, &Ctx{})
+		if err != nil {
+			t.Errorf("positive control %q failed: %v", good, err)
+		}
+		if got == "" {
+			t.Errorf("positive control %q rendered empty", good)
+		}
+	}
+}

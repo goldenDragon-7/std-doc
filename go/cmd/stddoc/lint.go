@@ -22,24 +22,41 @@ func cmdLint(args []string) error {
 	var src, plugins string
 	lintOnly, quiet := false, false
 	rest := []string{}
+	endOfFlags := false
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "--plugins":
-			if i+1 >= len(args) {
-				return fmt.Errorf("--plugins needs a value")
+		a := args[i]
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
 			}
-			plugins = args[i+1]
-			i++
-		case "--lint-only":
-			lintOnly = true
-		case "--quiet":
-			quiet = true
-		default:
-			rest = append(rest, args[i])
+			switch a {
+			case "--plugins":
+				if i+1 >= len(args) {
+					return fmt.Errorf("--plugins needs a value")
+				}
+				plugins = args[i+1]
+				i++
+				continue
+			case "--lint-only":
+				lintOnly = true
+				continue
+			case "--quiet":
+				quiet = true
+				continue
+			default:
+				if err := rejectUnknownFlag(a); err != nil {
+					return err
+				}
+			}
 		}
+		rest = append(rest, a)
 	}
 	if len(rest) < 1 {
 		return fmt.Errorf("usage: stddoc lint <source.json> [--lint-only] [--quiet] [--plugins <dir>]")
+	}
+	if len(rest) > 1 {
+		return fmt.Errorf("unexpected argument %q for stddoc lint", rest[1])
 	}
 	src = rest[0]
 

@@ -52,6 +52,16 @@ func cfServeDiscoveryPath() string {
 }
 
 func readDiscoveryFile(path string) (*hostDiscovery, error) {
+	fi, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if fi.Mode()&os.ModeSymlink != 0 {
+		return nil, fmt.Errorf("refusing symlink discovery file %s", path)
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("refusing non-regular discovery file %s", path)
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -156,13 +166,16 @@ func cmdDaemon(args []string) error {
 		return fmt.Errorf("usage: stddoc daemon <start|status|stop> [flags]")
 	}
 	sub, rest := args[0], args[1:]
+	if err := rejectUnknownFlag(sub); err != nil {
+		return err
+	}
 	switch sub {
 	case "start":
 		return cmdDaemonStart(rest)
 	case "status":
-		return cmdDaemonStatus()
+		return cmdDaemonStatus(rest)
 	case "stop":
-		return cmdDaemonStop()
+		return cmdDaemonStop(rest)
 	default:
 		return fmt.Errorf("unknown daemon subcommand %q (expected start|status|stop)", sub)
 	}
@@ -213,7 +226,10 @@ func cmdDaemonStart(args []string) error {
 		case "--foreground":
 			opts.Foreground = true
 		default:
-			return fmt.Errorf("unknown flag %q for stddoc daemon start", a)
+			if err := rejectUnknownFlag(a); err != nil {
+				return err
+			}
+			return fmt.Errorf("unexpected argument %q for stddoc daemon start", a)
 		}
 	}
 
@@ -241,7 +257,56 @@ func cmdDaemonStart(args []string) error {
 	return nil
 }
 
+func daemonStartLockPath() string {
+	return filepath.Join(stddocConfigDir(), "daemon.start.lock")
+}
+
+func acquireDaemonStartLock(timeout time.Duration) (func(), error) {
+	cfgDir := stddocConfigDir()
+	if err := os.MkdirAll(cfgDir, 0o755); err != nil {
+		return nil, fmt.Errorf("create config dir: %w", err)
+	}
+	lockPath := daemonStartLockPath()
+	deadline := time.Now().Add(timeout)
+	for {
+		f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+		if err == nil {
+			_, _ = fmt.Fprintf(f, "%d\n", os.Getpid())
+			_ = f.Close()
+			return func() { _ = os.Remove(lockPath) }, nil
+		}
+		if os.IsExist(err) {
+			if fi, serr := os.Lstat(lockPath); serr == nil && time.Since(fi.ModTime()) > 15*time.Second {
+				_ = os.Remove(lockPath)
+				continue
+			}
+			if time.Now().After(deadline) {
+				return nil, fmt.Errorf("timed out waiting for daemon start lock %s", lockPath)
+			}
+			time.Sleep(25 * time.Millisecond)
+			continue
+		}
+		return nil, fmt.Errorf("acquire daemon start lock %s: %w", lockPath, err)
+	}
+}
+
 func startDaemonBackground(opts daemonStartOpts) (*hostDiscovery, error) {
+	unlock, err := acquireDaemonStartLock(10 * time.Second)
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+
+	// Re-check inside lock so concurrent callers never launch duplicate daemons.
+	if d, err := readDiscoveryFile(daemonDiscoveryPath()); err == nil {
+		if _, ok := checkHostHealth(d.URL); ok {
+			return d, nil
+		}
+	}
+	if liveURL, _, ok := discoverLiveHost(); ok {
+		return &hostDiscovery{URL: liveURL}, nil
+	}
+
 	if opts.StateDir == "" {
 		opts.StateDir = filepath.Join(stddocConfigDir(), "state")
 	}
@@ -304,6 +369,13 @@ func startDaemonBackground(opts daemonStartOpts) (*hostDiscovery, error) {
 	return nil, fmt.Errorf("stddoc daemon (pid %d) did not become healthy within 5s (see %s)", childPID, logPath)
 }
 
+func newDaemonHTTPServer(handler http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+}
+
 func runDaemonForeground(opts daemonStartOpts) error {
 	libDir := ""
 	if libRoot, err := resolveLibRoot(opts.Plugins); err == nil {
@@ -343,7 +415,7 @@ func runDaemonForeground(opts daemonStartOpts) error {
 	}
 	defer removeDiscoveryFileIfOwned(daemonDiscoveryPath(), os.Getpid())
 
-	srv := &http.Server{Handler: host.Handler()}
+	srv := newDaemonHTTPServer(host.Handler())
 	sigCh := make(chan os.Signal, 1)
 	notifyShutdownSignals(sigCh)
 	go func() {
@@ -360,7 +432,13 @@ func runDaemonForeground(opts daemonStartOpts) error {
 	return nil
 }
 
-func cmdDaemonStatus() error {
+func cmdDaemonStatus(args []string) error {
+	for _, a := range args {
+		if err := rejectUnknownFlag(a); err != nil {
+			return err
+		}
+		return fmt.Errorf("unexpected argument %q for stddoc daemon status", a)
+	}
 	d, err := readDiscoveryFile(daemonDiscoveryPath())
 	if err != nil {
 		return fmt.Errorf("stddoc daemon is not running (no %s)", daemonDiscoveryPath())
@@ -374,11 +452,22 @@ func cmdDaemonStatus() error {
 	return nil
 }
 
-func cmdDaemonStop() error {
+func cmdDaemonStop(args []string) error {
+	for _, a := range args {
+		if err := rejectUnknownFlag(a); err != nil {
+			return err
+		}
+		return fmt.Errorf("unexpected argument %q for stddoc daemon stop", a)
+	}
 	path := daemonDiscoveryPath()
 	d, err := readDiscoveryFile(path)
 	if err != nil {
 		fmt.Println("stddoc daemon is not running.")
+		return nil
+	}
+	if _, ok := checkHostHealth(d.URL); !ok {
+		_ = os.Remove(path)
+		fmt.Printf("Cleaned up stale daemon.json (daemon at %s, pid %d is not responding).\n", d.URL, d.PID)
 		return nil
 	}
 	if !isPIDAlive(d.PID) {
@@ -409,10 +498,27 @@ func cmdDaemonStop() error {
 }
 
 func cmdUnmount(args []string) error {
-	if len(args) < 1 || strings.TrimSpace(args[0]) == "" {
+	rest := []string{}
+	endOfFlags := false
+	for _, a := range args {
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
+			}
+			if err := rejectUnknownFlag(a); err != nil {
+				return err
+			}
+		}
+		rest = append(rest, a)
+	}
+	if len(rest) < 1 || strings.TrimSpace(rest[0]) == "" {
 		return fmt.Errorf("usage: stddoc unmount <slug>")
 	}
-	slug := strings.TrimSpace(args[0])
+	if len(rest) > 1 {
+		return fmt.Errorf("unexpected argument %q for stddoc unmount", rest[1])
+	}
+	slug := strings.TrimSpace(rest[0])
 	baseURL, source, ok := discoverLiveHost()
 	if !ok {
 		return fmt.Errorf("no live stddoc host found (checked %s, cf-serve.json, daemon.json)", hostURLEnv)

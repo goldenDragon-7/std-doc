@@ -17,10 +17,27 @@ import (
 //
 //	stddoc status <slug|dir>
 func cmdStatus(args []string) error {
-	if len(args) < 1 {
+	rest := []string{}
+	endOfFlags := false
+	for _, a := range args {
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
+			}
+			if err := rejectUnknownFlag(a); err != nil {
+				return err
+			}
+		}
+		rest = append(rest, a)
+	}
+	if len(rest) < 1 {
 		return fmt.Errorf("usage: stddoc status <slug|dir>")
 	}
-	target := args[0]
+	if len(rest) > 1 {
+		return fmt.Errorf("unexpected argument %q for stddoc status", rest[1])
+	}
+	target := rest[0]
 
 	if baseURL, _, ok := discoverLiveHost(); ok {
 		// 1. Direct slug match.
@@ -32,7 +49,7 @@ func cmdStatus(args []string) error {
 		if absDir, err := filepath.Abs(target); err == nil {
 			if mounts, lerr := listMountsOnHost(baseURL); lerr == nil {
 				for _, m := range mounts {
-					if m.Dir == absDir {
+					if filepath.Clean(m.Dir) == filepath.Clean(absDir) {
 						if st, serr := statusOnHost(baseURL, m.Slug); serr == nil {
 							printMountStatus(st)
 							return nil
@@ -41,6 +58,11 @@ func cmdStatus(args []string) error {
 				}
 			}
 		}
+	}
+
+	info, err := os.Stat(target)
+	if err != nil || !info.IsDir() {
+		return fmt.Errorf("no mounted doc or directory found for %q", target)
 	}
 
 	return serve.Status(target, os.Stdout)

@@ -2,6 +2,7 @@ package serve
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -74,9 +75,16 @@ func newCodrawServer(runtimeRoot, feedbackDir string) *codrawServer {
 // scene (lazily, first request — boards are created on demand, not up front,
 // since a doc's canvas-block count isn't known to the server ahead of time).
 func (cs *codrawServer) seedScene(path string) {
+	cs.mu.Lock()
+	defer cs.mu.Unlock()
+	cs.seedSceneLocked(path)
+}
+
+func (cs *codrawServer) seedSceneLocked(path string) {
 	if _, err := os.Stat(path); err == nil {
 		return
 	}
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
 	empty := map[string]any{
 		"type": "excalidraw", "version": 2, "source": "codraw-studio",
 		"elements": []any{}, "files": map[string]any{},
@@ -84,7 +92,10 @@ func (cs *codrawServer) seedScene(path string) {
 		"_rev":     0, "_author": "agent",
 	}
 	if b, err := json.MarshalIndent(empty, "", " "); err == nil {
-		_ = os.WriteFile(path, b, 0o644)
+		tmp := fmt.Sprintf("%s.seed.tmp.%d", path, time.Now().UnixNano())
+		if os.WriteFile(tmp, b, 0o644) == nil {
+			_ = os.Rename(tmp, path)
+		}
 	}
 }
 
@@ -135,7 +146,23 @@ func boardPrefix(path string) (id, rest string, ok bool) {
 }
 
 func (cs *codrawServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if r.Method == http.MethodOptions {
+		if origin != "" && !isAllowedOrigin(origin, r.Host) {
+			cs.json(w, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+			return
+		}
+		applyCORS(w, r)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if origin != "" && !isAllowedOrigin(origin, r.Host) && isMutatingMethod(r.Method) {
+		cs.json(w, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+		return
+	}
+	applyCORS(w, r)
 	w.Header().Set("Cache-Control", "no-store")
 
 	// v2: route /board/<id>/... to that board's own files, then handle the
@@ -172,12 +199,23 @@ func (cs *codrawServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		cs.json(w, 200, m)
 	case r.Method == http.MethodPost && strings.HasPrefix(rest, "/scene"):
-		cs.mu.Lock()
-		defer cs.mu.Unlock()
+		r.Body = http.MaxBytesReader(w, r.Body, 16<<20)
 		var incoming map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&incoming); err != nil {
-			incoming = map[string]any{}
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				cs.json(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			cs.json(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
 		}
+		if incoming == nil {
+			cs.json(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		cs.mu.Lock()
+		defer cs.mu.Unlock()
 		rev := 1
 		if cur, err := cs.readScene(sceneFile); err == nil {
 			rev = toIntLoose(cur["_rev"]) + 1
@@ -186,31 +224,68 @@ func (cs *codrawServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if _, ok := incoming["_author"]; !ok {
 			incoming["_author"] = "human"
 		}
-		if b, err := json.MarshalIndent(incoming, "", " "); err == nil {
-			tmp := sceneFile + ".tmp"
-			if os.WriteFile(tmp, b, 0o644) == nil {
-				_ = os.Rename(tmp, sceneFile)
-			}
+		b, err := json.MarshalIndent(incoming, "", " ")
+		if err != nil {
+			cs.json(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		if err := writeFileAtomic(sceneFile, b, 0o644); err != nil {
+			cs.json(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
 		}
 		cs.json(w, 200, map[string]any{"_rev": rev})
 	case r.Method == http.MethodPost && strings.HasPrefix(rest, "/feedback"):
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var msg map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
-			msg = map[string]any{}
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				cs.json(w, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			cs.json(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		if msg == nil {
+			cs.json(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		rawText, ok := msg["text"].(string)
+		if !ok || strings.TrimSpace(rawText) == "" {
+			cs.json(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "text must be a non-empty string"})
+			return
 		}
 		entry := map[string]any{
 			"ts":   time.Now().Format("2006-01-02T15:04:05"),
-			"text": strings.TrimSpace(fmt.Sprint(msg["text"])),
+			"text": strings.TrimSpace(rawText),
 			"ref":  msg["ref"],
 			"rev":  msg["rev"],
 		}
 		if id != "" {
 			entry["board"] = id // Seam 5: agent Monitor tells boards apart by this field
 		}
-		if b, err := json.Marshal(entry); err == nil {
-			if f, err := os.OpenFile(inboxFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-				_, _ = f.Write(append(b, '\n'))
-				_ = f.Close()
+		b, err := json.Marshal(entry)
+		if err != nil {
+			cs.json(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		line := append(b, '\n')
+		if err := os.MkdirAll(filepath.Dir(inboxFile), 0o755); err != nil {
+			cs.json(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		cs.mu.Lock()
+		f, ferr := os.OpenFile(inboxFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		var werr, cerr error
+		if ferr == nil {
+			_, werr = f.Write(line)
+			cerr = f.Close()
+		}
+		cs.mu.Unlock()
+		for _, writeErr := range []error{ferr, werr, cerr} {
+			if writeErr != nil {
+				cs.json(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": writeErr.Error()})
+				return
 			}
 		}
 		cs.json(w, 200, map[string]any{"ok": true})
@@ -230,11 +305,31 @@ func (cs *codrawServer) serveStatic(w http.ResponseWriter, r *http.Request, path
 	if rel == "" {
 		rel = "index.html"
 	}
-	base := filepath.Clean(cs.root)
+	base, err := filepath.Abs(cs.root)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
 	target := filepath.Join(base, filepath.Clean("/"+rel))
 	if target != base && !strings.HasPrefix(target, base+string(os.PathSeparator)) {
 		http.Error(w, "403 forbidden", http.StatusForbidden)
 		return
+	}
+	realRoot, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	if _, err := os.Stat(target); err == nil {
+		realTarget, err := filepath.EvalSymlinks(target)
+		if err != nil {
+			http.Error(w, "404 not found", http.StatusNotFound)
+			return
+		}
+		if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+			http.Error(w, "403 forbidden", http.StatusForbidden)
+			return
+		}
 	}
 	http.ServeFile(w, r, target)
 }
@@ -246,6 +341,13 @@ func (cs *codrawServer) json(w http.ResponseWriter, code int, obj any) {
 	_, _ = w.Write(b)
 }
 
+func (cs *codrawServer) newHTTPServer() *http.Server {
+	return &http.Server{
+		Handler:           cs,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+}
+
 // start binds an auto port and serves in a goroutine. Returns the chosen port.
 func (cs *codrawServer) start() (int, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -253,7 +355,7 @@ func (cs *codrawServer) start() (int, error) {
 		return 0, err
 	}
 	cs.port = ln.Addr().(*net.TCPAddr).Port
-	go func() { _ = (&http.Server{Handler: cs}).Serve(ln) }()
+	go func() { _ = cs.newHTTPServer().Serve(ln) }()
 	return cs.port, nil
 }
 
@@ -331,4 +433,31 @@ func toIntLoose(v any) int {
 		}
 	}
 	return 0
+}
+
+func writeFileAtomic(dst string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, filepath.Base(dst)+".tmp.*")
+	if err != nil {
+		return err
+	}
+	tmpName := f.Name()
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_ = os.Chmod(tmpName, perm)
+	if err := os.Rename(tmpName, dst); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	return nil
 }

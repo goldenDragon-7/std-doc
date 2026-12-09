@@ -1,6 +1,10 @@
 package core
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 
 	"stddoc/internal/library"
@@ -157,6 +161,9 @@ func renderNode(n, doc *wire.OrderedMap, reg *registry.Registry, styleRoot strin
 	if ucss := collectUtilityCSS(body, loadUtilityCSS(lib.UtilityCSSJSON)); ucss != "" {
 		h.WriteString("<style>" + ucss + "</style>")
 	}
+	if tcss := themeSwitcherCSS(body, lib); tcss != "" {
+		h.WriteString("<style>" + tcss + "</style>")
+	}
 	h.WriteString(body)
 	if pgr {
 		h.WriteString(renderPagerNav(doc, str(n, "slug")))
@@ -246,6 +253,7 @@ func renderNodeWithLayout(n, doc *wire.OrderedMap, reg *registry.Registry, style
 	if lib != nil {
 		ucss = collectUtilityCSS(bodyHTML+headerHTML+asideHTML+tabPanelsHTML, loadUtilityCSS(lib.UtilityCSSJSON))
 	}
+	tcss := themeSwitcherCSS(bodyHTML+headerHTML+asideHTML+tabPanelsHTML, lib)
 
 	rawTitle := str(n, "title")
 	title := rawTitle
@@ -326,7 +334,7 @@ func renderNodeWithLayout(n, doc *wire.OrderedMap, reg *registry.Registry, style
 	h.WriteString("<!doctype html><html><head><meta charset='utf-8'>" +
 		"<meta name='viewport' content='width=device-width,initial-scale=1'>" +
 		"<title>" + esc(rawTitle) + "</title><style>" + baseCSS + "</style>" +
-		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) +
+		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) + optStyleTag(tcss) +
 		"<script src='search-index.js' defer></script>" +
 		"<script>" + lib.SearchJS + "</script>" +
 		"<script>" + lib.NavScrollJS + "</script></head><body>" + suiteBar)
@@ -457,6 +465,9 @@ func renderIndex(doc *wire.OrderedMap, reg *registry.Registry, styleRoot string,
 					h.WriteString("<style>" + ucss + "</style>")
 				}
 			}
+			if tcss := themeSwitcherCSS(rootBody, lib); tcss != "" {
+				h.WriteString("<style>" + tcss + "</style>")
+			}
 			h.WriteString(rootBody)
 		}
 		// Hero: the index DRAWS the doc's architecture (root.diagrams) right after
@@ -551,6 +562,7 @@ func renderIndexWithLayout(doc *wire.OrderedMap, reg *registry.Registry, styleRo
 	if lib != nil {
 		ucss = collectUtilityCSS(bodyHTML, loadUtilityCSS(lib.UtilityCSSJSON))
 	}
+	tcss := themeSwitcherCSS(bodyHTML, lib)
 
 	all := list(doc, "_all")
 	footerHTML := "<div class='footer'>" + itoa(len(all)) + " nodes &middot; generated " +
@@ -615,7 +627,7 @@ func renderIndexWithLayout(doc *wire.OrderedMap, reg *registry.Registry, styleRo
 	h.WriteString("<!doctype html><html><head><meta charset='utf-8'>" +
 		"<meta name='viewport' content='width=device-width,initial-scale=1'>" +
 		"<title>" + esc(title) + "</title><style>" + baseCSS + "</style>" +
-		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) +
+		optStyleTag(pcss) + optStyleTag(icss) + optStyleTag(ucss) + optStyleTag(tcss) +
 		"<script src='search-index.js' defer></script>" +
 		"<script>" + lib.SearchJS + "</script>" +
 		"<script>" + lib.NavScrollJS + "</script></head><body>" + suiteBar)
@@ -720,15 +732,23 @@ func RenderStandalone(doc *wire.OrderedMap, lib *library.Library) (string, strin
 	if suiteBar != "" {
 		suiteCSS = "\n" + suiteBarCSS
 	}
+	bodyStr := strings.Join(body, "\n")
+	tcss := themeSwitcherCSS(bodyStr, lib)
+	if tcss != "" {
+		tcss = "\n" + tcss
+	}
 	page := "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n" +
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
-		"<title>" + wire.HTMLEscape(title) + "</title>\n<style>\n" + theme + extra + suiteCSS + "\n</style>\n" +
+		"<title>" + wire.HTMLEscape(title) + "</title>\n<style>\n" + theme + extra + suiteCSS + tcss + "\n</style>\n" +
 		"</head>\n<body>\n" + suiteBar + "<div class=\"wrap\">\n\n" +
-		strings.Join(body, "\n") +
+		bodyStr +
 		"\n</div>\n</body>\n</html>\n"
 	name := getOr(doc, "slug", "")
 	if name == "" {
 		name = "index"
+	}
+	if err := validateSafeSlug(name); err != nil {
+		return "", "", err
 	}
 	return page, name + ".html", nil
 }
@@ -749,6 +769,12 @@ func Publish(doc *wire.OrderedMap, style string, lib *library.Library) (map[stri
 	}
 	rememberSearchLib(doc, lib)
 	buildTree(doc)
+	for _, nv := range list(doc, "_all") {
+		n, _ := omap(nv)
+		if err := validateSafeSlug(str(n, "slug")); err != nil {
+			return nil, err
+		}
+	}
 	// LAYER 2 pre-run gate: a node that names a missing template, or omits a
 	// field the template requires, fails HERE with a message naming the gap —
 	// before a single page is rendered. The discoverability defect this layer
@@ -766,8 +792,76 @@ func Publish(doc *wire.OrderedMap, style string, lib *library.Library) (map[stri
 		if skipGroups && truthy(get(n, "is_group")) {
 			continue
 		}
-		pages[str(n, "slug")+".html"] = renderNode(n, doc, reg, styleRoot, lib)
+		slug := str(n, "slug")
+		if err := validateSafeSlug(slug); err != nil {
+			return nil, err
+		}
+		pages[slug+".html"] = renderNode(n, doc, reg, styleRoot, lib)
 	}
 	pages["index.html"] = renderIndex(doc, reg, styleRoot, lib)
 	return pages, nil
+}
+
+// validateSafeSlug ensures a node slug can only ever resolve to a single plain
+// filename segment inside the output directory — even under `publish --no-lint`.
+func validateSafeSlug(slug string) error {
+	if slug == "" {
+		return fmt.Errorf("invalid slug %q: must not be empty", slug)
+	}
+	for _, r := range slug {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("invalid slug %q: contains control character or null byte", slug)
+		}
+	}
+	if strings.ContainsAny(slug, "/\\:") || strings.Contains(slug, "..") || slug == "." {
+		return fmt.Errorf("invalid slug %q: path traversal or separator is not permitted", slug)
+	}
+	if filepath.IsAbs(slug) || filepath.Base(slug) != slug || filepath.Clean(slug) != slug {
+		return fmt.Errorf("invalid slug %q: must be a single plain filename segment", slug)
+	}
+	return nil
+}
+
+// themeSwitcherCSS returns self-contained [data-style="..."] CSS rules for all
+// shipped voices when htmlBody contains a theme-switcher control, so voice
+// switching works offline over file:// and in frozen bundles without /lib/style-lock.css.
+func themeSwitcherCSS(htmlBody string, lib *library.Library) string {
+	if lib == nil {
+		return ""
+	}
+	if !(strings.Contains(htmlBody, "class='tsw-wrap'") ||
+		strings.Contains(htmlBody, `class="tsw-wrap"`) ||
+		strings.Contains(htmlBody, "class='theme-switcher'") ||
+		strings.Contains(htmlBody, `class="theme-switcher"`) ||
+		strings.Contains(htmlBody, "data-style-switcher")) {
+		return ""
+	}
+	if lib.Root != "" {
+		if b, err := os.ReadFile(filepath.Join(lib.Root, "lib", "style-lock.css")); err == nil && len(b) > 0 {
+			return strings.TrimSpace(string(b))
+		}
+	}
+	if len(lib.Styles) == 0 {
+		return ""
+	}
+	names := make([]string, 0, len(lib.Styles))
+	for k := range lib.Styles {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	for _, name := range names {
+		css := lib.Styles[name]
+		if idx := strings.Index(css, ":root{"); idx >= 0 {
+			rest := css[idx+len(":root{"):]
+			if end := strings.IndexByte(rest, '}'); end >= 0 {
+				b.WriteString("[data-style=\"" + name + "\"]{" + rest[:end] + "}\n")
+			}
+		}
+	}
+	b.WriteString("[data-style]{font-family:var(--sans);}\n")
+	b.WriteString("html[data-style] body{background:radial-gradient(120% 90% at var(--sky, 0%) 0%, var(--surface2) 0%, var(--bg) 62%);color:var(--text);}\n")
+	b.WriteString("html[data-style] h1{background:linear-gradient(90deg, var(--text), var(--glow));-webkit-background-clip:text;background-clip:text;color:transparent;}\n")
+	b.WriteString("html[data-style] kbd,html[data-style] code{background:var(--surface2);border-color:var(--border);color:var(--text);}\n")
+	return strings.TrimSpace(b.String())
 }

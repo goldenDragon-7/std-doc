@@ -60,17 +60,27 @@ func (p *Palette) entity(key string) (*wire.OrderedMap, error) {
 }
 
 // Color returns the entity's color (default "" when absent), matching
-// Palette.color() in the reference.
+// Palette.color() in the reference. Returns an error if the key or color is unsafe.
 func (p *Palette) Color(key string) (string, error) {
+	if !IsSafeKey(key) {
+		return "", fmt.Errorf("unsafe palette entity key %q", key)
+	}
 	ent, err := p.entity(key)
 	if err != nil {
 		return "", err
 	}
-	return omStr(ent, "color", ""), nil
+	col := omStr(ent, "color", "")
+	if col != "" && !IsSafeColor(col) {
+		return "", fmt.Errorf("unsafe palette color %q for entity %q", col, key)
+	}
+	return col, nil
 }
 
 // Label returns the entity's label, defaulting to the key (Palette.label()).
 func (p *Palette) Label(key string) (string, error) {
+	if !IsSafeKey(key) {
+		return "", fmt.Errorf("unsafe palette entity key %q", key)
+	}
 	ent, err := p.entity(key)
 	if err != nil {
 		return "", err
@@ -78,8 +88,11 @@ func (p *Palette) Label(key string) (string, error) {
 	return omStr(ent, "label", key), nil
 }
 
-// Var returns the CSS reference var(--ent-<key>); loud if undeclared.
+// Var returns the CSS reference var(--ent-<key>); loud if undeclared or unsafe.
 func (p *Palette) Var(key string) (string, error) {
+	if !IsSafeKey(key) {
+		return "", fmt.Errorf("unsafe palette entity key %q", key)
+	}
 	if _, err := p.entity(key); err != nil {
 		return "", err
 	}
@@ -87,24 +100,130 @@ func (p *Palette) Var(key string) (string, error) {
 }
 
 // CSS compiles the palette to :root{--ent-<key>:<color>;...} in declared order.
-// An empty palette yields "" (no stray :root block). Missing color -> inherit.
+// An empty palette (or one with no valid safe entries) yields "" (no stray :root block).
+// Missing color -> inherit. Unsafe keys or unsafe CSS colors are skipped.
 func (p *Palette) CSS() string {
 	if p.spec.Len() == 0 {
 		return ""
 	}
 	var b strings.Builder
 	b.WriteString(":root{")
+	count := 0
 	for _, k := range p.spec.Keys() {
+		if !IsSafeKey(k) {
+			continue
+		}
 		v, _ := p.spec.Get(k)
 		ent, _ := v.(*wire.OrderedMap)
+		col := "inherit"
+		if ent != nil {
+			if raw, has := ent.Get("color"); has && raw != nil {
+				s := omStr(ent, "color", "")
+				if s != "" {
+					if !IsSafeColor(s) {
+						continue
+					}
+					col = s
+				}
+			}
+		}
 		b.WriteString("--ent-")
 		b.WriteString(k)
 		b.WriteByte(':')
-		b.WriteString(omStr(ent, "color", "inherit"))
+		b.WriteString(col)
 		b.WriteByte(';')
+		count++
+	}
+	if count == 0 {
+		return ""
 	}
 	b.WriteString("}")
 	return b.String()
+}
+
+// Validate checks every declared palette key and color for CSS/HTML safety.
+func (p *Palette) Validate() []string {
+	if p == nil || p.spec.Len() == 0 {
+		return nil
+	}
+	var errs []string
+	for _, k := range p.spec.Keys() {
+		if !IsSafeKey(k) {
+			errs = append(errs, fmt.Sprintf("unsafe palette entity key %q (must match ^[A-Za-z0-9_-]+$)", k))
+			continue
+		}
+		v, _ := p.spec.Get(k)
+		ent, _ := v.(*wire.OrderedMap)
+		if ent != nil {
+			if raw, has := ent.Get("color"); has && raw != nil {
+				s := omStr(ent, "color", "")
+				if s != "" && !IsSafeColor(s) {
+					errs = append(errs, fmt.Sprintf("unsafe palette color %q for entity %q", s, k))
+				}
+			}
+		}
+	}
+	return errs
+}
+
+var safeKeyPat = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// IsSafeKey reports whether key matches ^[A-Za-z0-9_-]+$ so it cannot break out
+// of var(--ent-...) or CSS custom property declarations.
+func IsSafeKey(key string) bool {
+	return safeKeyPat.MatchString(key)
+}
+
+// IsSafeColor reports whether a palette color value is safe to emit inside a
+// CSS custom property declaration. Rejects HTML/CSS breakout characters,
+// comments, and active constructs (url(, expression(, @import, javascript:).
+func IsSafeColor(color string) bool {
+	c := strings.TrimSpace(color)
+	if c == "" || strings.HasPrefix(c, "@") {
+		return false
+	}
+	if strings.ContainsAny(c, "<>;{}\"'\\:") {
+		return false
+	}
+	if strings.Contains(c, "/*") || strings.Contains(c, "*/") {
+		return false
+	}
+	depth := 0
+	var compact strings.Builder
+	compact.Grow(len(c))
+	for _, r := range c {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+		if r == '(' {
+			depth++
+		} else if r == ')' {
+			depth--
+			if depth < 0 {
+				return false
+			}
+		}
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9'):
+		case r == '#' || r == '(' || r == ')' || r == ',' || r == '.' || r == '%' || r == '/' || r == '_' || r == '+' || r == '-' || r == ' ':
+		default:
+			return false
+		}
+		if r != ' ' {
+			compact.WriteRune(r)
+		}
+	}
+	if depth != 0 {
+		return false
+	}
+	low := strings.ToLower(c)
+	compLow := strings.ToLower(compact.String())
+	for _, bad := range []string{"url(", "expression(", "@import", "javascript:", "vbscript:", "-moz-binding", "behavior:"} {
+		if strings.Contains(low, bad) || strings.Contains(compLow, bad) {
+			return false
+		}
+	}
+	return true
 }
 
 var chipPat = regexp.MustCompile(`(?s)\{\{ent:([A-Za-z0-9_-]+)\}\}(.*?)\{\{/\}\}`)

@@ -1,6 +1,7 @@
 package stddocserve
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -13,19 +14,38 @@ type sseEvent struct {
 	Data  []byte
 }
 
+func sanitizeSSEEventType(eventType string) string {
+	eventType = strings.TrimSpace(eventType)
+	var b strings.Builder
+	for i := 0; i < len(eventType); i++ {
+		c := eventType[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' {
+			b.WriteByte(c)
+		}
+	}
+	if b.Len() == 0 {
+		return "message"
+	}
+	return b.String()
+}
+
+func collapseSSEPayloadLines(b []byte) []byte {
+	b = bytes.ReplaceAll(b, []byte("\r"), nil)
+	b = bytes.ReplaceAll(b, []byte("\n"), []byte(" "))
+	return b
+}
+
 // PublishEvent pushes a Server-Sent Event (e.g. "reload", "feedback",
 // "presence") to all currently connected subscribers of slug AND to host-wide
 // multiplexed subscribers (/api/v1/events). Returns the number of active
 // subscribers that accepted the event.
 func (h *Host) PublishEvent(slug, eventType string, data any) int {
-	eventType = strings.TrimSpace(eventType)
-	if eventType == "" {
-		eventType = "message"
-	}
+	eventType = sanitizeSSEEventType(eventType)
 	payload, err := json.Marshal(data)
 	if err != nil {
 		payload = []byte("{}")
 	}
+	payload = collapseSSEPayloadLines(payload)
 	ev := sseEvent{Event: eventType, Data: payload}
 
 	muxPayload, err := json.Marshal(struct {
@@ -38,6 +58,7 @@ func (h *Host) PublishEvent(slug, eventType string, data any) int {
 	if err != nil {
 		muxPayload = []byte("{}")
 	}
+	muxPayload = collapseSSEPayloadLines(muxPayload)
 	muxEv := sseEvent{Event: eventType, Data: muxPayload}
 
 	h.sseMu.RLock()
@@ -125,7 +146,7 @@ func (h *Host) closeSlugSubscribers(slug string) {
 
 func (h *Host) handleAllEvents(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
-		h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 		return
 	}
 	flusher, ok := w.(http.Flusher)
@@ -137,7 +158,7 @@ func (h *Host) handleAllEvents(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	h.applyCORS(w, r)
 	w.WriteHeader(http.StatusOK)
 
 	hello, _ := json.Marshal(map[string]any{"scope": "all", "ts": time.Now().Unix()})
@@ -170,11 +191,11 @@ func (h *Host) handleAllEvents(w http.ResponseWriter, r *http.Request) {
 
 func (h *Host) handleEvents(w http.ResponseWriter, r *http.Request, slug string) {
 	if r.Method != http.MethodGet {
-		h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 		return
 	}
 	if _, ok := h.Get(slug); !ok {
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
 		return
 	}
 
@@ -187,7 +208,7 @@ func (h *Host) handleEvents(w http.ResponseWriter, r *http.Request, slug string)
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("Access-Control-Allow-Origin", "*")
+	h.applyCORS(w, r)
 	w.WriteHeader(http.StatusOK)
 
 	// Send initial handshake event so clients and tests know the stream is live.

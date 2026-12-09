@@ -19,40 +19,59 @@ func cmdPublish(args []string) error {
 	var src, out, style, layout, plugins, overlay string
 	noLint := false
 	rest := []string{}
+	endOfFlags := false
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "--style":
-			if i+1 >= len(args) {
-				return fmt.Errorf("--style needs a value")
+		a := args[i]
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
 			}
-			style = args[i+1]
-			i++
-		case "--layout":
-			if i+1 >= len(args) {
-				return fmt.Errorf("--layout needs a value")
+			switch a {
+			case "--style":
+				if i+1 >= len(args) {
+					return fmt.Errorf("--style needs a value")
+				}
+				style = args[i+1]
+				i++
+				continue
+			case "--layout":
+				if i+1 >= len(args) {
+					return fmt.Errorf("--layout needs a value")
+				}
+				layout = args[i+1]
+				i++
+				continue
+			case "--plugins":
+				if i+1 >= len(args) {
+					return fmt.Errorf("--plugins needs a value")
+				}
+				plugins = args[i+1]
+				i++
+				continue
+			case "--overlay":
+				if i+1 >= len(args) {
+					return fmt.Errorf("--overlay needs a value")
+				}
+				overlay = args[i+1]
+				i++
+				continue
+			case "--no-lint":
+				noLint = true
+				continue
+			default:
+				if err := rejectUnknownFlag(a); err != nil {
+					return err
+				}
 			}
-			layout = args[i+1]
-			i++
-		case "--plugins":
-			if i+1 >= len(args) {
-				return fmt.Errorf("--plugins needs a value")
-			}
-			plugins = args[i+1]
-			i++
-		case "--overlay":
-			if i+1 >= len(args) {
-				return fmt.Errorf("--overlay needs a value")
-			}
-			overlay = args[i+1]
-			i++
-		case "--no-lint":
-			noLint = true
-		default:
-			rest = append(rest, args[i])
 		}
+		rest = append(rest, a)
 	}
 	if len(rest) < 2 {
 		return fmt.Errorf("usage: stddoc publish <source.json> <out-dir> [--style <name>] [--layout <name>] [--plugins <dir>] [--overlay <css-file>] [--no-lint]")
+	}
+	if len(rest) > 2 {
+		return fmt.Errorf("unexpected argument %q for stddoc publish", rest[2])
 	}
 	src, out = rest[0], rest[1]
 

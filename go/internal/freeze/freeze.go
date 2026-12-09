@@ -25,6 +25,7 @@ package freeze
 import (
 	"fmt"
 	"html"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -39,12 +40,15 @@ var (
 	// a live .mermaid source block (the form serve injects). Non-greedy body.
 	mermaidBlock = regexp.MustCompile(`(?is)<div\s+class=['"]mermaid['"]\s*>(.*?)</div>`)
 	// the feedback widget + anything served from /lib/ — always stripped.
-	widgetScript = regexp.MustCompile(`(?i)\s*<script[^>]*(?:feedback|/lib/)[^>]*>\s*</script>`)
-	widgetLink   = regexp.MustCompile(`(?i)\s*<link[^>]*(?:feedback|/lib/)[^>]*>`)
+	widgetScript     = regexp.MustCompile(`(?i)\s*<script[^>]*(?:feedback|/lib/)[^>]*>\s*</script>`)
+	hostConfigScript = regexp.MustCompile(`(?is)\s*<script[^>]*\bid\s*=\s*['"]stddoc-host-config['"][^>]*>.*?</script>`)
+	widgetLink       = regexp.MustCompile(`(?i)\s*<link[^>]*(?:feedback|/lib/)[^>]*>`)
 	// the mermaid kit's CDN deps (external -> must go; re-inlined when needed).
 	cdnScript = regexp.MustCompile(`(?i)\s*<script[^>]*src=['"][^'"]*(?:mermaid|svg-pan-zoom)[^'"]*['"][^>]*>\s*</script>`)
 	// the first <main ...> opener, for banner insertion.
-	mainOpen = regexp.MustCompile(`(?i)<main[^>]*>`)
+	mainOpen  = regexp.MustCompile(`(?i)<main[^>]*>`)
+	headClose = regexp.MustCompile(`(?i)</head>`)
+	bodyClose = regexp.MustCompile(`(?i)</body>`)
 	// a live `canvas` primitive mount (canvasRender output): the canvas-embed div
 	// through its iframe and the div's own close. The iframe is an external ref, so
 	// a live canvas can't survive freeze — it degrades to a static placeholder.
@@ -108,6 +112,7 @@ func FreezePage(htmlStr, title, generated, libDir string, render Renderer) (stri
 		return "", err
 	}
 	htmlStr = FreezeCanvas(htmlStr)
+	htmlStr = hostConfigScript.ReplaceAllString(htmlStr, "")
 	htmlStr = widgetScript.ReplaceAllString(htmlStr, "")
 	htmlStr = widgetLink.ReplaceAllString(htmlStr, "")
 	htmlStr = cdnScript.ReplaceAllString(htmlStr, "")
@@ -118,8 +123,8 @@ func FreezePage(htmlStr, title, generated, libDir string, render Renderer) (stri
 			return "", err
 		}
 		style := "<style>\n/* std-doc mermaid kit (frozen, inlined) */\n" + css + "\n</style>"
-		if strings.Contains(htmlStr, "</head>") {
-			htmlStr = strings.Replace(htmlStr, "</head>", style+"\n</head>", 1)
+		if loc := headClose.FindStringIndex(htmlStr); loc != nil {
+			htmlStr = htmlStr[:loc[0]] + style + "\n" + htmlStr[loc[0]:loc[1]] + htmlStr[loc[1]:]
 		}
 		panzoom, err := readLib(libDir, filepath.Join("vendor", "svg-pan-zoom.min.js"))
 		if err != nil {
@@ -131,13 +136,13 @@ func FreezePage(htmlStr, title, generated, libDir string, render Renderer) (stri
 		}
 		script := "<script>\n/* svg-pan-zoom (inlined) */\n" + panzoom +
 			"\n</script>\n<script>\n/* frozen pan-zoom controller (inlined) */\n" + controller + "\n</script>"
-		if strings.Contains(htmlStr, "</body>") {
-			htmlStr = strings.Replace(htmlStr, "</body>", script+"\n</body>", 1)
+		if loc := bodyClose.FindStringIndex(htmlStr); loc != nil {
+			htmlStr = htmlStr[:loc[0]] + script + "\n" + htmlStr[loc[0]:loc[1]] + htmlStr[loc[1]:]
 		}
 	}
 
 	banner := "<div class='frozen-banner'>&#128230; <b>Frozen snapshot</b> &middot; " +
-		"read-only &middot; " + title + " &middot; " + generated + " &middot; opens anywhere, no server</div>"
+		"read-only &middot; " + html.EscapeString(title) + " &middot; " + html.EscapeString(generated) + " &middot; opens anywhere, no server</div>"
 	// insert after the first <main ...> only.
 	if loc := mainOpen.FindStringIndex(htmlStr); loc != nil {
 		htmlStr = htmlStr[:loc[1]] + banner + htmlStr[loc[1]:]
@@ -201,12 +206,22 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 	if title == "" {
 		title = "doc"
 	}
+	info, err := os.Stat(outDir)
+	if err != nil {
+		return nil, fmt.Errorf("freeze: %w", err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("freeze: %q is not a directory", outDir)
+	}
 	abs, err := filepath.Abs(strings.TrimRight(outDir, string(os.PathSeparator)))
 	if err != nil {
 		return nil, err
 	}
 	base := filepath.Dir(abs)
 	frozen := filepath.Join(base, "frozen")
+	if filepath.Clean(frozen) == filepath.Clean(abs) {
+		return nil, fmt.Errorf("freeze: output directory %q cannot be named \"frozen\" (would collide with sibling frozen/ directory)", outDir)
+	}
 	if err := os.RemoveAll(frozen); err != nil {
 		return nil, err
 	}
@@ -224,15 +239,39 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 		}
 	}()
 
-	entries, err := os.ReadDir(outDir)
+	var names []string
+	err = filepath.WalkDir(outDir, func(path string, d fs.DirEntry, werr error) error {
+		if werr != nil {
+			return werr
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if path == outDir {
+				return nil
+			}
+			if strings.HasPrefix(name, ".") || name == "feedback" || name == "frozen" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 || !d.Type().IsRegular() {
+			return nil
+		}
+		if strings.HasPrefix(name, ".") {
+			return nil
+		}
+		if strings.ToLower(filepath.Ext(name)) != ".html" {
+			return nil
+		}
+		rel, rerr := filepath.Rel(outDir, path)
+		if rerr != nil {
+			return rerr
+		}
+		names = append(names, filepath.ToSlash(rel))
+		return nil
+	})
 	if err != nil {
 		return nil, err
-	}
-	var names []string
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".html") {
-			names = append(names, e.Name())
-		}
 	}
 	sort.Strings(names)
 
@@ -240,7 +279,7 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 	srcByName := map[string]string{}
 	var needs []string
 	for _, n := range names {
-		b, err := os.ReadFile(filepath.Join(outDir, n))
+		b, err := os.ReadFile(filepath.Join(outDir, filepath.FromSlash(n)))
 		if err != nil {
 			return nil, err
 		}
@@ -268,7 +307,11 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 		if needsSet[n] {
 			baked++
 		}
-		if err := os.WriteFile(filepath.Join(frozen, n), []byte(body), 0o644); err != nil {
+		dst := filepath.Join(frozen, filepath.FromSlash(n))
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(dst, []byte(body), 0o644); err != nil {
 			return nil, err
 		}
 	}
@@ -276,7 +319,7 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 	// leak self-check: every frozen page must have ZERO external references.
 	var leaks []string
 	for _, n := range names {
-		b, err := os.ReadFile(filepath.Join(frozen, n))
+		b, err := os.ReadFile(filepath.Join(frozen, filepath.FromSlash(n)))
 		if err != nil {
 			return nil, err
 		}
@@ -290,21 +333,64 @@ func Run(outDir, title, generated, libDir string, render Renderer) (res *Result,
 			len(leaks), strings.Join(leaks, "\n  "))
 	}
 
-	// carry leak-clean sibling assets the pages reference relatively (they load
-	// over file:// and are not external-ref leaks).
+	// carry leak-clean sibling and subdirectory assets the pages reference
+	// relatively (they load over file:// and are not external-ref leaks).
 	var extras []string
-	for _, n := range []string{"search-index.js"} {
-		if _, err := os.Stat(filepath.Join(outDir, n)); err == nil {
-			b, err := os.ReadFile(filepath.Join(outDir, n))
-			if err != nil {
-				return nil, err
-			}
-			if err := os.WriteFile(filepath.Join(frozen, n), b, 0o644); err != nil {
-				return nil, err
-			}
-			extras = append(extras, n)
-		}
+	allowedAssetExt := map[string]bool{
+		".svg": true, ".png": true, ".jpg": true, ".jpeg": true,
+		".gif": true, ".webp": true, ".css": true, ".ico": true,
+		".woff2": true, ".woff": true, ".ttf": true, ".otf": true,
 	}
+	err = filepath.WalkDir(outDir, func(path string, d fs.DirEntry, werr error) error {
+		if werr != nil {
+			return werr
+		}
+		name := d.Name()
+		if d.IsDir() {
+			if path == outDir {
+				return nil
+			}
+			if strings.HasPrefix(name, ".") || name == "feedback" || name == "frozen" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.Type()&os.ModeSymlink != 0 || !d.Type().IsRegular() {
+			return nil
+		}
+		if strings.HasPrefix(name, ".") {
+			return nil
+		}
+		ext := strings.ToLower(filepath.Ext(name))
+		if ext == ".html" || ext == ".zip" {
+			return nil
+		}
+		rel, rerr := filepath.Rel(outDir, path)
+		if rerr != nil {
+			return rerr
+		}
+		slashRel := filepath.ToSlash(rel)
+		if slashRel != "search-index.js" && !allowedAssetExt[ext] {
+			return nil
+		}
+		b, rerr := os.ReadFile(path)
+		if rerr != nil {
+			return rerr
+		}
+		dst := filepath.Join(frozen, rel)
+		if mkerr := os.MkdirAll(filepath.Dir(dst), 0o755); mkerr != nil {
+			return mkerr
+		}
+		if werr := os.WriteFile(dst, b, 0o644); werr != nil {
+			return werr
+		}
+		extras = append(extras, slashRel)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(extras)
 
 	slug := slugify(title)
 	stamp := time.Now().Format("20060102-150405")

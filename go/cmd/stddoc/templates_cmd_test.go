@@ -35,7 +35,7 @@ func TestTemplatesCmd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stddoc templates: %v", err)
 	}
-	for _, name := range []string{"left-nav", "no-nav", "top-nav", "hero", "reference", "pager", "tabbed", "atlas", "dashboard", "split", "guide"} {
+	for _, name := range []string{"left-nav", "no-nav", "top-nav", "hero", "reference", "pager", "tabbed", "atlas", "dashboard", "split", "guide", "pager-tabbed", "pager-split", "pager-atlas"} {
 		if !strings.Contains(out, name) {
 			t.Errorf("stddoc templates missing %q", name)
 		}
@@ -53,8 +53,8 @@ func TestTemplatesCmd(t *testing.T) {
 	if err := json.Unmarshal([]byte(cntOut), &cnt); err != nil {
 		t.Fatalf("unmarshal --count output: %v\n%s", err, cntOut)
 	}
-	if cnt.LayoutTemplates != 11 || len(cnt.Names) != 11 {
-		t.Fatalf("expected 11 layout templates, got %+v", cnt)
+	if cnt.LayoutTemplates != 14 || len(cnt.Names) != 14 {
+		t.Fatalf("expected 14 layout templates, got %+v", cnt)
 	}
 
 	// --json
@@ -66,8 +66,8 @@ func TestTemplatesCmd(t *testing.T) {
 	if err := json.Unmarshal([]byte(jsonOut), &items); err != nil {
 		t.Fatalf("unmarshal --json output: %v", err)
 	}
-	if len(items) != 11 {
-		t.Fatalf("expected 11 items in --json output, got %d", len(items))
+	if len(items) != 14 {
+		t.Fatalf("expected 14 items in --json output, got %d", len(items))
 	}
 }
 

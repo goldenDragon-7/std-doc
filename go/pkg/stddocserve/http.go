@@ -1,11 +1,14 @@
 package stddocserve
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,30 +22,110 @@ func (h *Host) Handler() http.Handler {
 	return http.HandlerFunc(h.serveHTTP)
 }
 
-func (h *Host) commonHeaders(w http.ResponseWriter) {
+func isMutatingMethod(method string) bool {
+	switch method {
+	case http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch:
+		return true
+	default:
+		return false
+	}
+}
+
+func isMaxBytesError(err error) bool {
+	var maxErr *http.MaxBytesError
+	return errors.As(err, &maxErr)
+}
+
+func isValidSSEEventName(name string) bool {
+	if name == "" {
+		return true
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func isAllowedOrigin(origin, reqHost string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Host == "" || u.User != nil {
+		return false
+	}
+	if u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "127.0.0.1" || host == "localhost" || host == "::1" {
+		return true
+	}
+	if reqHost != "" && strings.EqualFold(u.Host, reqHost) {
+		return true
+	}
+	return false
+}
+
+func (h *Host) applyCORS(w http.ResponseWriter, r *http.Request) {
+	if r == nil {
+		return
+	}
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return
+	}
+	if isAllowedOrigin(origin, r.Host) {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Vary", "Origin")
+	}
+}
+
+func computeETag(body []byte) string {
+	sum := sha256.Sum256(body)
+	return fmt.Sprintf(`"%x"`, sum[:8])
+}
+
+func (h *Host) commonHeaders(w http.ResponseWriter, r *http.Request) {
 	hdr := w.Header()
 	hdr.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 	hdr.Set("Pragma", "no-cache")
 	hdr.Set("Expires", "0")
-	hdr.Set("Access-Control-Allow-Origin", "*")
+	h.applyCORS(w, r)
 }
 
-func (h *Host) writeJSON(w http.ResponseWriter, status int, payload any) {
+func (h *Host) writeJSON(w http.ResponseWriter, r *http.Request, status int, payload any) {
 	body, _ := json.Marshal(payload)
 	body = append(body, '\n')
-	h.commonHeaders(w)
+	h.commonHeaders(w, r)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 	w.WriteHeader(status)
-	_, _ = w.Write(body)
+	if r == nil || r.Method != http.MethodHead {
+		_, _ = w.Write(body)
+	}
 }
 
 func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
 	if r.Method == http.MethodOptions {
-		h.commonHeaders(w)
+		if origin != "" && !isAllowedOrigin(origin, r.Host) {
+			h.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+			return
+		}
+		h.commonHeaders(w, r)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if origin != "" && !isAllowedOrigin(origin, r.Host) && isMutatingMethod(r.Method) {
+		h.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
 		return
 	}
 
@@ -50,11 +133,11 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case p == "" || p == "/":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		body := renderHubHTML(h.List(), h.basePrefix)
-		h.commonHeaders(w)
+		h.commonHeaders(w, r)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 		w.WriteHeader(http.StatusOK)
@@ -69,14 +152,14 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	case p == "/health":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		libSource := "embedded"
 		if h.cfg.LibDir != "" {
 			libSource = "disk"
 		}
-		h.writeJSON(w, http.StatusOK, map[string]any{
+		h.writeJSON(w, r, http.StatusOK, map[string]any{
 			"status":      "ok",
 			"service":     "stddoc-host",
 			"mounts":      len(h.List()),
@@ -87,7 +170,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	case strings.HasPrefix(p, "/lib/"):
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		rel := strings.TrimPrefix(p, "/lib/")
@@ -96,7 +179,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 			cleaned = strings.TrimPrefix(cleaned, string(filepath.Separator))
 			if cleaned != "" && cleaned != "." && !strings.HasPrefix(cleaned, "..") {
 				if fi, err := os.Stat(filepath.Join(h.cfg.LibDir, cleaned)); err == nil && !fi.IsDir() {
-					h.serveStaticFile(w, r, h.cfg.LibDir, rel, false, "")
+					h.serveStaticFile(w, r, h.cfg.LibDir, rel, false, "", true)
 					return
 				}
 			}
@@ -109,7 +192,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	case strings.HasPrefix(p, "/vendor/"):
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		if h.cfg.LibDir == "" {
@@ -126,7 +209,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 				vendorRoot = filepath.Join(vendorRoot, "excalidraw-0.18.1")
 			}
 		}
-		h.serveStaticFile(w, r, vendorRoot, rel, false, "")
+		h.serveStaticFile(w, r, vendorRoot, rel, false, "", true)
 		return
 
 	case strings.HasPrefix(p, "/api/v1/"):
@@ -138,7 +221,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 
 	default:
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "not found"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "not found"})
 	}
 }
 
@@ -150,28 +233,33 @@ func (h *Host) handleAPI(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
 			mounts := h.List()
-			h.writeJSON(w, http.StatusOK, map[string]any{
+			h.writeJSON(w, r, http.StatusOK, map[string]any{
 				"ok":     true,
 				"count":  len(mounts),
 				"mounts": mounts,
 			})
 		case http.MethodPost:
+			r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 			var req MountOptions
 			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+				if isMaxBytesError(err) {
+					h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+					return
+				}
+				h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
 				return
 			}
 			m, err := h.Mount(req)
 			if err != nil {
-				h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+				h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			h.writeJSON(w, http.StatusOK, map[string]any{
+			h.writeJSON(w, r, http.StatusOK, map[string]any{
 				"ok":    true,
 				"mount": m,
 			})
 		default:
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 		}
 		return
 
@@ -179,66 +267,74 @@ func (h *Host) handleAPI(w http.ResponseWriter, r *http.Request) {
 		slug := strings.TrimPrefix(p, "/api/v1/mounts/")
 		slug = strings.Trim(slug, "/")
 		if slug == "" || strings.Contains(slug, "/") {
-			h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid slug"})
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid slug"})
 			return
 		}
 		switch r.Method {
 		case http.MethodGet:
 			m, ok := h.Get(slug)
 			if !ok {
-				h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+				h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
 				return
 			}
-			h.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "mount": m})
+			h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "mount": m})
 		case http.MethodDelete:
 			if err := h.Unmount(slug); err != nil {
 				if errors.Is(err, ErrMountNotFound) {
-					h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
+					h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
 					return
 				}
-				h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+				h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			h.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "unmounted": slug})
+			h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "unmounted": slug})
 		default:
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 		}
 		return
 
 	case strings.HasPrefix(p, "/api/v1/status/"):
 		if r.Method != http.MethodGet {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		slug := strings.Trim(strings.TrimPrefix(p, "/api/v1/status/"), "/")
+		if slug == "" || strings.Contains(slug, "/") {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid slug"})
+			return
+		}
 		st, err := h.Status(slug)
 		if err != nil {
 			if errors.Is(err, ErrMountNotFound) {
-				h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
+				h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		h.writeJSON(w, http.StatusOK, st)
+		h.writeJSON(w, r, http.StatusOK, st)
 		return
 
 	case strings.HasPrefix(p, "/api/v1/inbox/"):
 		if r.Method != http.MethodGet {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		slug := strings.Trim(strings.TrimPrefix(p, "/api/v1/inbox/"), "/")
+		if slug == "" || strings.Contains(slug, "/") {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid slug"})
+			return
+		}
 		entries, err := h.ReadInbox(slug)
 		if err != nil {
 			if errors.Is(err, ErrMountNotFound) {
-				h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
+				h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": err.Error()})
 				return
 			}
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		h.writeJSON(w, http.StatusOK, map[string]any{
+		h.writeJSON(w, r, http.StatusOK, map[string]any{
 			"ok":      true,
 			"slug":    slug,
 			"count":   len(entries),
@@ -252,27 +348,40 @@ func (h *Host) handleAPI(w http.ResponseWriter, r *http.Request) {
 
 	case strings.HasPrefix(p, "/api/v1/events/"):
 		if r.Method != http.MethodPost {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		slug := strings.Trim(strings.TrimPrefix(p, "/api/v1/events/"), "/")
-		if _, ok := h.Get(slug); !ok {
-			h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+		if slug == "" || strings.Contains(slug, "/") {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid slug"})
 			return
 		}
+		if _, ok := h.Get(slug); !ok {
+			h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var body struct {
 			Event string `json:"event"`
 			Data  any    `json:"data"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+			if isMaxBytesError(err) {
+				h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+			return
+		}
+		if !isValidSSEEventName(body.Event) {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid event name"})
 			return
 		}
 		if body.Event == "" {
 			body.Event = "reload"
 		}
 		delivered := h.PublishEvent(slug, body.Event, body.Data)
-		h.writeJSON(w, http.StatusOK, map[string]any{
+		h.writeJSON(w, r, http.StatusOK, map[string]any{
 			"ok":        true,
 			"slug":      slug,
 			"event":     body.Event,
@@ -281,21 +390,21 @@ func (h *Host) handleAPI(w http.ResponseWriter, r *http.Request) {
 		return
 
 	default:
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown api endpoint"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "unknown api endpoint"})
 	}
 }
 
 func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 	trimmed := strings.TrimPrefix(r.URL.Path, "/d/")
 	if trimmed == "" {
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "slug required"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "slug required"})
 		return
 	}
 	slash := strings.IndexByte(trimmed, '/')
 	if slash < 0 {
 		// Redirect /d/<slug> -> /d/<slug>/ so relative links resolve inside the mount.
 		if _, ok := h.Get(trimmed); !ok {
-			h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+			h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
 			return
 		}
 		http.Redirect(w, r, h.basePrefix+"/d/"+trimmed+"/", http.StatusMovedPermanently)
@@ -307,7 +416,7 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 	m, ok := h.Get(slug)
 	if !ok {
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "mount not found"})
 		return
 	}
 
@@ -324,10 +433,10 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 	case rest == "/info":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
-		h.writeJSON(w, http.StatusOK, map[string]any{
+		h.writeJSON(w, r, http.StatusOK, map[string]any{
 			"slug":              m.Slug,
 			"artifact_dir":      m.Dir,
 			"state_dir":         m.StateDir,
@@ -343,11 +452,15 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 	case rest == "/ping":
 		if r.Method != http.MethodPost {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var payload map[string]any
-		_ = json.NewDecoder(r.Body).Decode(&payload)
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil && isMaxBytesError(err) {
+			h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+			return
+		}
 		if payload == nil {
 			payload = map[string]any{}
 		}
@@ -355,18 +468,27 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 		payload["slug"] = slug
 		payload["ts"] = now.Unix()
 		h.touchMount(slug)
-		h.PublishEvent(slug, "presence", payload)
-		h.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "slug": slug, "ts": now.Unix()})
+		h.PublishEvent(slug, "ping", payload)
+		h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "slug": slug, "ts": now.Unix()})
 		return
 
 	case rest == "/feedback":
 		if r.Method != http.MethodPost {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var data map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
-			h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+			if isMaxBytesError(err) {
+				h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		if data == nil {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
 			return
 		}
 		now := time.Now()
@@ -376,20 +498,21 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 		fbDir := filepath.Join(m.StateDir, "feedback")
 		if err := os.MkdirAll(fbDir, 0o755); err != nil {
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
 			return
 		}
 		inbox := filepath.Join(fbDir, "inbox.jsonl")
+		payloadLine := append(append([]byte(nil), line...), '\n')
+		h.inboxMu.Lock()
 		f, err := os.OpenFile(inbox, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err != nil {
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
-			return
+		var werr, cerr error
+		if err == nil {
+			_, werr = f.Write(payloadLine)
+			cerr = f.Close()
 		}
-		_, werr1 := f.Write(line)
-		_, werr2 := f.Write([]byte("\n"))
-		cerr := f.Close()
-		if werr1 != nil || werr2 != nil || cerr != nil {
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
+		h.inboxMu.Unlock()
+		if err != nil || werr != nil || cerr != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": "write failed"})
 			return
 		}
 		h.touchMount(slug)
@@ -397,31 +520,56 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 		if cb := h.OnFeedback; cb != nil {
 			cb(slug, append([]byte(nil), line...))
 		}
-		h.writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true})
 		return
 
 	case rest == "/mark-seen":
 		if r.Method != http.MethodPost {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
-		var data any
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+		var data map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&data); err != nil {
+			if isMaxBytesError(err) {
+				h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			if !errors.Is(err, io.EOF) {
+				h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+				return
+			}
 			data = map[string]any{}
 		}
-		body, _ := json.MarshalIndent(data, "", "  ")
-		_ = os.WriteFile(filepath.Join(m.StateDir, "feedback", "lastseen.json"), body, 0o644)
+		if data == nil {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		body, err := json.MarshalIndent(data, "", "  ")
+		if err != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		fbDir := filepath.Join(m.StateDir, "feedback")
+		if err := os.MkdirAll(fbDir, 0o755); err != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		if err := writeFileAtomic(filepath.Join(fbDir, "lastseen.json"), body, 0o644); err != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
 		h.touchMount(slug)
-		h.writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true})
 		return
 
 	case rest == "/feedback/history.json":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		body := readMountHistory(m)
-		h.commonHeaders(w)
+		h.commonHeaders(w, r)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 		w.WriteHeader(http.StatusOK)
@@ -432,13 +580,23 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 	case rest == "/feedback/watcher.json":
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
-		h.writeJSON(w, http.StatusOK, map[string]any{
-			"status":        "serving",
-			"ts":            time.Now().Unix(),
-			"pid":           os.Getpid(),
+		if body, ok := readMountWatcher(m); ok {
+			h.commonHeaders(w, r)
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
+			w.WriteHeader(http.StatusOK)
+			if r.Method != http.MethodHead {
+				_, _ = w.Write(body)
+			}
+			return
+		}
+		h.writeJSON(w, r, http.StatusOK, map[string]any{
+			"status":        "idle",
+			"watching":      false,
+			"ts":            0,
 			"note":          m.Note,
 			"stale_after_s": WatcherStaleSeconds,
 		})
@@ -446,34 +604,87 @@ func (h *Host) handleDoc(w http.ResponseWriter, r *http.Request) {
 
 	default:
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+			h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 			return
 		}
 		rel := strings.TrimPrefix(rest, "/")
-		h.serveStaticFile(w, r, m.Dir, rel, true, slug)
+		h.serveStaticFile(w, r, m.Dir, rel, true, slug, m.Recursive)
 	}
+}
+
+func parseHistoryBatches(path string) []map[string]any {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var arr []map[string]any
+	if err := json.Unmarshal(b, &arr); err == nil {
+		out := make([]map[string]any, 0, len(arr))
+		for _, item := range arr {
+			if item != nil {
+				out = append(out, item)
+			}
+		}
+		return out
+	}
+	var one map[string]any
+	if err := json.Unmarshal(b, &one); err == nil && one != nil {
+		return []map[string]any{one}
+	}
+	return nil
 }
 
 func readMountHistory(m *Mount) []byte {
-	stateHist := filepath.Join(m.StateDir, "feedback", "history.json")
-	if b, err := os.ReadFile(stateHist); err == nil {
-		trimmed := strings.TrimSpace(string(b))
-		if trimmed != "" && trimmed != "[]" {
-			return b
-		}
-	}
+	paths := []string{filepath.Join(m.StateDir, "feedback", "history.json")}
 	if m.ReadOnlyOverlay && m.Dir != m.StateDir {
-		dirHist := filepath.Join(m.Dir, "feedback", "history.json")
-		if b, err := os.ReadFile(dirHist); err == nil && strings.TrimSpace(string(b)) != "" {
-			return b
+		paths = append(paths, filepath.Join(m.Dir, "feedback", "history.json"))
+	}
+	merged := []map[string]any{}
+	seen := map[string]bool{}
+	for _, p := range paths {
+		for _, batch := range parseHistoryBatches(p) {
+			if id, ok := batch["batch_id"].(string); ok && id != "" {
+				if seen[id] {
+					continue
+				}
+				seen[id] = true
+			}
+			merged = append(merged, batch)
 		}
 	}
-	return []byte("[]")
+	out, err := json.Marshal(merged)
+	if err != nil {
+		return []byte("[]")
+	}
+	return out
 }
 
-func (h *Host) serveStaticFile(w http.ResponseWriter, r *http.Request, rootDir, rel string, allowInject bool, slug string) {
+func readMountWatcher(m *Mount) ([]byte, bool) {
+	paths := []string{filepath.Join(m.StateDir, "feedback", "watcher.json")}
+	if m.ReadOnlyOverlay && m.Dir != m.StateDir {
+		paths = append(paths, filepath.Join(m.Dir, "feedback", "watcher.json"))
+	}
+	for _, p := range paths {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		var parsed map[string]any
+		if json.Unmarshal(b, &parsed) == nil && parsed != nil {
+			return b, true
+		}
+	}
+	return nil, false
+}
+
+func (h *Host) serveStaticFile(w http.ResponseWriter, r *http.Request, rootDir, rel string, allowInject bool, slug string, recursive bool) {
 	base, err := filepath.Abs(rootDir)
 	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	cleanedRel := strings.TrimPrefix(filepath.ToSlash(filepath.Clean("/"+rel)), "/")
+	if !recursive && strings.Contains(cleanedRel, "/") {
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
 	}
@@ -487,15 +698,42 @@ func (h *Host) serveStaticFile(w http.ResponseWriter, r *http.Request, rootDir, 
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
 	}
+	realRoot, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	realTarget, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		http.Error(w, "404 not found", http.StatusNotFound)
+		return
+	}
+	if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+		http.Error(w, "403 forbidden", http.StatusForbidden)
+		return
+	}
 	if info.IsDir() {
+		if !recursive && cleanedRel != "" && cleanedRel != "." {
+			http.Error(w, "404 not found", http.StatusNotFound)
+			return
+		}
 		target = filepath.Join(target, "index.html")
 		info, err = os.Stat(target)
 		if err != nil || info.IsDir() {
 			http.Error(w, "404 not found", http.StatusNotFound)
 			return
 		}
+		realTarget, err = filepath.EvalSymlinks(target)
+		if err != nil {
+			http.Error(w, "404 not found", http.StatusNotFound)
+			return
+		}
+		if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+			http.Error(w, "403 forbidden", http.StatusForbidden)
+			return
+		}
 	}
-	body, err := os.ReadFile(target)
+	body, err := os.ReadFile(realTarget)
 	if err != nil {
 		http.Error(w, "404 not found", http.StatusNotFound)
 		return
@@ -510,9 +748,10 @@ func (h *Host) serveStaticFile(w http.ResponseWriter, r *http.Request, rootDir, 
 		ct = "application/octet-stream"
 	}
 	ct = withCharset(ct)
-	h.commonHeaders(w)
+	h.commonHeaders(w, r)
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Last-Modified", info.ModTime().UTC().Format(http.TimeFormat))
+	w.Header().Set("ETag", computeETag(body))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {

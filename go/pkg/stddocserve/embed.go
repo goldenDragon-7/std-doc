@@ -47,8 +47,9 @@ func (h *Host) serveEmbeddedLib(w http.ResponseWriter, r *http.Request, rel stri
 	if ct == "" {
 		ct = http.DetectContentType(data)
 	}
-	h.commonHeaders(w)
+	h.commonHeaders(w, r)
 	w.Header().Set("Content-Type", ct)
+	w.Header().Set("ETag", computeETag(data))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
 	w.WriteHeader(http.StatusOK)
 	if r.Method != http.MethodHead {

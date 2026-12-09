@@ -928,3 +928,93 @@ func TestEmbeddedLibMatchesCanonicalStddocLib(t *testing.T) {
 		}
 	}
 }
+
+func TestInboxUrlInjectionAndPerCommentCreatedAt(t *testing.T) {
+	t.Setenv("STDDOC_LIB", "")
+	libDir := makeFakeLibDir(t)
+
+	// 1. Default (BasePrefix == "") injects window.__cfInboxUrl="/api/v1/inbox/<slug>".
+	hRoot, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: libDir})
+	if err != nil {
+		t.Fatalf("NewHost root: %v", err)
+	}
+	dirRoot := makeDocDir(t, "inbox-root", "<p>root</p>")
+	if _, err := hRoot.Mount(MountOptions{Dir: dirRoot, Slug: "inbox-root"}); err != nil {
+		t.Fatalf("Mount root: %v", err)
+	}
+	tsRoot := httptest.NewServer(hRoot.Handler())
+	defer tsRoot.Close()
+
+	resp, err := http.Get(tsRoot.URL + "/d/inbox-root/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootHTML, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !strings.Contains(string(rootHTML), `window.__cfInboxUrl="/api/v1/inbox/inbox-root"`) {
+		t.Fatalf("root HTML missing window.__cfInboxUrl, got:\n%s", string(rootHTML))
+	}
+
+	// Post comment with created_at and verify /api/v1/inbox/<slug> preserves it.
+	wantCreated := "2026-12-09T02:11:44.123Z"
+	fbPayload := fmt.Sprintf(`{"submitted_at":"2026-12-09T02:11:50.000Z","page_url":"index.html","comments":[{"id":"c-1780675305538-ts1","comment":"check timestamp","created_at":%q}]}`, wantCreated)
+	fbResp, err := http.Post(tsRoot.URL+"/d/inbox-root/feedback", "application/json", strings.NewReader(fbPayload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fbResp.Body.Close()
+	if fbResp.StatusCode != http.StatusOK {
+		t.Fatalf("POST feedback status=%d", fbResp.StatusCode)
+	}
+
+	inboxResp, err := http.Get(tsRoot.URL + "/api/v1/inbox/inbox-root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inboxBody, _ := io.ReadAll(inboxResp.Body)
+	inboxResp.Body.Close()
+	if inboxResp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/v1/inbox/inbox-root status=%d body=%s", inboxResp.StatusCode, string(inboxBody))
+	}
+	var decoded struct {
+		OK      bool `json:"ok"`
+		Count   int  `json:"count"`
+		Entries []struct {
+			Comments []struct {
+				ID        string `json:"id"`
+				CreatedAt string `json:"created_at"`
+			} `json:"comments"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(inboxBody, &decoded); err != nil {
+		t.Fatalf("unmarshal inbox response: %v", err)
+	}
+	if !decoded.OK || decoded.Count != 1 || len(decoded.Entries) != 1 || len(decoded.Entries[0].Comments) != 1 {
+		t.Fatalf("unexpected inbox payload: %s", string(inboxBody))
+	}
+	if got := decoded.Entries[0].Comments[0].CreatedAt; got != wantCreated {
+		t.Fatalf("expected created_at=%q preserved, got %q", wantCreated, got)
+	}
+
+	// 2. Prefixed (BasePrefix == "/stddoc") injects window.__cfInboxUrl="/stddoc/api/v1/inbox/<slug>".
+	hPref, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: libDir, BasePrefix: "/stddoc"})
+	if err != nil {
+		t.Fatalf("NewHost prefixed: %v", err)
+	}
+	dirPref := makeDocDir(t, "inbox-pref", "<p>pref</p>")
+	if _, err := hPref.Mount(MountOptions{Dir: dirPref, Slug: "inbox-pref"}); err != nil {
+		t.Fatalf("Mount prefixed: %v", err)
+	}
+	tsPref := httptest.NewServer(hPref.Handler())
+	defer tsPref.Close()
+
+	prefResp, err := http.Get(tsPref.URL + "/d/inbox-pref/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefHTML, _ := io.ReadAll(prefResp.Body)
+	prefResp.Body.Close()
+	if !strings.Contains(string(prefHTML), `window.__cfInboxUrl="/stddoc/api/v1/inbox/inbox-pref"`) {
+		t.Fatalf("prefixed HTML missing window.__cfInboxUrl, got:\n%s", string(prefHTML))
+	}
+}

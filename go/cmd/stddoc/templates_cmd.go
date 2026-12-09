@@ -30,7 +30,10 @@ func cmdTemplates(args []string) error {
 		case "--json":
 			jsonOut = true
 		default:
-			return fmt.Errorf("usage: stddoc templates [--plugins <dir>] [--count] [--json]")
+			if err := rejectUnknownFlag(args[i]); err != nil {
+				return err
+			}
+			return fmt.Errorf("unexpected argument %q for stddoc templates (usage: stddoc templates [--plugins <dir>] [--count] [--json])", args[i])
 		}
 	}
 

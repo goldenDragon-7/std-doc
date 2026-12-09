@@ -15,14 +15,18 @@ import (
 // standalone per-doc server when --standalone is explicitly requested.
 //
 // Discovery order (when --standalone is not set):
+//
 //  1. STDDOC_HOST_URL (if live /health == 200) -> mount, 0 new processes
+//
 //  2. <config>/cf-serve.json (if live /health == 200) -> mount, 0 new processes
+//
 //  3. <config>/daemon.json (if live /health == 200) -> mount, 0 new processes
+//
 //  4. Auto-start single-user daemon (default 127.0.0.1:33333), then mount
 //
-//	stddoc serve <dir> [--slug SLUG] [--note TEXT] [--recursive] [--plugins DIR]
-//	             [--standalone] [--port N] [--strict-port] [--port-scan N]
-//	             [--idle-timeout S] [--exit-with-parent] [--bind-all]
+//     stddoc serve <dir> [--slug SLUG] [--note TEXT] [--recursive] [--plugins DIR]
+//     [--standalone] [--port N] [--strict-port] [--port-scan N]
+//     [--idle-timeout S] [--exit-with-parent] [--bind-all]
 func cmdServe(args []string) error {
 	opt := serve.Options{
 		Port:        0,
@@ -31,9 +35,26 @@ func cmdServe(args []string) error {
 	}
 	var dir, plugins, slug, stateDir string
 	var standalone, bindAll bool
+	var hostFlags []string
+	seenHostFlag := map[string]bool{}
+	markHostFlag := func(flag string) {
+		if !seenHostFlag[flag] {
+			seenHostFlag[flag] = true
+			hostFlags = append(hostFlags, flag)
+		}
+	}
 	rest := []string{}
+	endOfFlags := false
 	for i := 0; i < len(args); i++ {
 		a := args[i]
+		if endOfFlags {
+			rest = append(rest, a)
+			continue
+		}
+		if a == "--" {
+			endOfFlags = true
+			continue
+		}
 		next := func() (string, error) {
 			if i+1 >= len(args) {
 				return "", fmt.Errorf("%s needs a value", a)
@@ -51,14 +72,17 @@ func cmdServe(args []string) error {
 			}
 			slug = v
 		case "--state-dir":
+			markHostFlag("--state-dir")
 			v, err := next()
 			if err != nil {
 				return err
 			}
 			stateDir = v
 		case "--bind-all":
+			markHostFlag("--bind-all")
 			bindAll = true
 		case "--port":
+			markHostFlag("--port")
 			v, err := next()
 			if err != nil {
 				return err
@@ -67,6 +91,7 @@ func cmdServe(args []string) error {
 				return fmt.Errorf("--port: %w", err)
 			}
 		case "--port-scan":
+			markHostFlag("--port-scan")
 			v, err := next()
 			if err != nil {
 				return err
@@ -75,6 +100,7 @@ func cmdServe(args []string) error {
 				return fmt.Errorf("--port-scan: %w", err)
 			}
 		case "--idle-timeout":
+			markHostFlag("--idle-timeout")
 			v, err := next()
 			if err != nil {
 				return err
@@ -95,12 +121,17 @@ func cmdServe(args []string) error {
 			}
 			plugins = v
 		case "--strict-port":
+			markHostFlag("--strict-port")
 			opt.StrictPort = true
 		case "--exit-with-parent":
+			markHostFlag("--exit-with-parent")
 			opt.ExitWithParent = true
 		case "--recursive", "-r":
 			opt.Recursive = true
 		default:
+			if err := rejectUnknownFlag(a); err != nil {
+				return err
+			}
 			rest = append(rest, a)
 		}
 	}
@@ -125,6 +156,9 @@ func cmdServe(args []string) error {
 	}
 
 	baseURL, source, ok := discoverLiveHost()
+	if ok && len(hostFlags) > 0 {
+		return fmt.Errorf("cannot apply host-level flag(s) %s: live stddoc host (%s) is already running at %s (pass --standalone for a dedicated server, or restart the daemon)", strings.Join(hostFlags, ", "), source, baseURL)
+	}
 	if !ok {
 		d, err := startDaemonBackground(daemonStartOpts{
 			Port:     opt.Port,

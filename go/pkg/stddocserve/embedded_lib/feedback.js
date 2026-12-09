@@ -41,11 +41,14 @@
   // Scope localStorage per document so multiple mounts on the same host
   // (e.g. :33333/d/<slug>/) or reused ports never bleed pending comments
   // across documents.
+  const _pathname = (window.location && window.location.pathname) || "/";
+  const _mountMatch = _pathname.match(/^((?:\/[^/]+)?\/d\/[^/]+)(?:\/|$)/);
+  const _mountPrefix = _mountMatch ? _mountMatch[1] : "";
   const _docScope = (
     window.__cfDocId ||
     (document.documentElement && document.documentElement.getAttribute("data-cf-doc-id")) ||
-    ((window.location && window.location.pathname) || "/") +
-      (document.title ? "::" + document.title : "")
+    _mountPrefix ||
+    (_pathname + (document.title ? "::" + document.title : ""))
   );
   const LS_KEY = "cf-state-v1:" + _docScope;
   // Endpoints default to the standalone engine server, but a host page may
@@ -54,6 +57,11 @@
   // before this script loads. Defaults preserve the original behaviour.
   const HISTORY_URL = window.__cfHistoryUrl || "feedback/history.json";
   const FEEDBACK_URL = window.__cfFeedbackUrl || "/feedback";
+  const INBOX_URL = window.__cfInboxUrl || (
+    (window.__cfSlug && window.__cfEventsAllUrl)
+      ? window.__cfEventsAllUrl.replace(/\/events$/, "/inbox/" + encodeURIComponent(window.__cfSlug))
+      : HISTORY_URL.replace(/history\.json$/, "inbox.jsonl")
+  );
   // Presence heartbeat written by `stddoc serve`. A FRESH beat means
   // an agent is home — drives the "watching / on it" indicator and suppresses
   // the false "nobody is watching" warning. Absent file → no presence shown.
@@ -82,10 +90,14 @@
   const S = {
     // Queue + submitted-batch (persisted to localStorage via saveLS/loadLS).
     pending: [],                 // comments queued but not yet POSTed
+    submittedBatches: [],        // [{ submitted_at, comments }] — optimistic local batches until answered
     lastSubmittedBatch: null,    // { comment_ids, submitted_at, pending_snapshot } — survives reloads
     author: "",                  // optional reader display name; stamped on each comment ("" → "you")
 
-    // History + polling.
+    // Inbox + History + polling.
+    inboxEntries: [],            // parsed /api/v1/inbox/<slug> or feedback/inbox.jsonl entries
+    lastInboxString: "",         // raw last inbox fetch, to skip no-op re-renders
+    inboxUnavailable: false,     // set true on 404/405 to prevent console/network spam
     history: [],                 // parsed feedback/history.json
     lastHistoryString: "",       // raw last fetch, to skip no-op re-renders
     pollTimer: null,
@@ -114,6 +126,7 @@
 
     // Presence — last heartbeat read from watcher.json (null = none/cold).
     watcherBeat: null,           // { status, ts(epoch s), note } or null
+    lastWatcherAlive: null,      // previous watcherAlive() value to skip redundant History re-renders
   };
 
   // Longer than the raw "first-network-roundtrip" timeout — most real agent
@@ -144,6 +157,7 @@
   function saveLS() {
     const cur = loadLS();
     cur.pending = S.pending;
+    cur.submittedBatches = S.submittedBatches;
     cur.lastSubmittedBatch = S.lastSubmittedBatch;
     cur.author = S.author;
     localStorage.setItem(LS_KEY, JSON.stringify(cur));
@@ -247,7 +261,7 @@
       '  </div>',
       '  <div class="cf-tabs">',
       '    <button data-tab="pending" class="cf-tab cf-tab-active" title="Pending (P)">Pending <span class="cf-kbd-hint">P</span></button>',
-      '    <button data-tab="history" class="cf-tab" title="History (H)">History <span class="cf-kbd-hint">H</span></button>',
+      '    <button data-tab="history" class="cf-tab" title="History (H)">History <span class="cf-kbd-hint">H</span> <span id="cf-awaiting-badge" class="cf-awaiting-badge"></span></button>',
       '  </div>',
       // Optional identity — stamped on every comment so a multi-author doc can
       // say WHO in History instead of a wall of "you". Blank → today's "you".
@@ -501,7 +515,7 @@
     quoteEl.classList.remove("cf-comment-general");
     const elements = S.selectedElements.map(el => anchorInfo(el));
     // Build a compact summary for the quote display
-    quoteEl.innerHTML = elements.map(e => `<div>${escapeHtml(e.tag)}${e.id ? "#" + escapeHtml(e.id) : ""}${e.cf_id ? " <span style='opacity:0.5'>(" + e.cf_id + ")</span>" : ""} — <span style="opacity:0.7">${escapeHtml(e.text_snippet.slice(0, 80))}${e.text_snippet.length > 80 ? "…" : ""}</span></div>`).join("");
+    quoteEl.innerHTML = elements.map(e => `<div>${escapeHtml(e.tag)}${e.id ? "#" + escapeHtml(e.id) : ""}${e.cf_id ? " <span style='opacity:0.5'>(" + escapeHtml(e.cf_id) + ")</span>" : ""} — <span style="opacity:0.7">${escapeHtml(e.text_snippet.slice(0, 80))}${e.text_snippet.length > 80 ? "…" : ""}</span></div>`).join("");
     editor._payload = {
       type: "elements",
       comment: "",
@@ -520,8 +534,9 @@
     quoteEl.textContent = "General question";
     editor._payload = { type: "general", comment: "" };
     // The editor is position: fixed → viewport coords, NO scrollY
+    const w = Math.min(320, Math.max(200, window.innerWidth - 24));
     editor.style.top = Math.max(12, window.innerHeight / 2 - 100) + "px";
-    editor.style.left = Math.max(12, window.innerWidth / 2 - 160) + "px";
+    editor.style.left = Math.max(12, (window.innerWidth - w) / 2) + "px";
     editor.classList.add("cf-editor", "cf-visible");
     setTimeout(() => $("cf-editor-text").focus(), 50);
   }
@@ -529,7 +544,7 @@
   function positionEditor(rect) {
     // CRITICAL: .cf-editor is position:fixed → coords are VIEWPORT coords, no scroll offset.
     const editor = $("cf-editor");
-    const width = 320;
+    const width = Math.min(320, Math.max(200, window.innerWidth - 24));
     const estimatedHeight = 200;
     let top = rect.bottom + 12;
     // If that pushes the editor off the bottom, flip above the selection
@@ -630,78 +645,61 @@
     const list = $("cf-pending-list");
     list.innerHTML = "";
 
-    // Show a "Claude is processing…" banner while we wait for the agent to
-    // respond to the most recent batch. Cleared when history.json has an
-    // in_response_to matching any of our submitted comment ids.
-    if (S.lastSubmittedBatch) {
+    const awaiting = getAwaitingComments();
+    const showBanner = awaiting.length > 0 || !!S.lastSubmittedBatch;
+    if (showBanner) {
       const banner = document.createElement("div");
-      banner.className = "cf-processing-banner" + (S.isBatchStale ? " cf-processing-stale" : "");
-      const submittedAgo = relTime(S.lastSubmittedBatch.submitted_at);
-      const n = S.lastSubmittedBatch.comment_ids.length;
-      const _ans = answeredIds();
-      const ansN = S.lastSubmittedBatch.comment_ids.filter(id => _ans.has(id)).length;
-      // "3 of 4 answered" / "all 4 answered" — so a partial reply is visible.
-      const answeredMeta = ansN === n
-        ? `all ${n} answered ✓`
-        : `${ansN} of ${n} answered · ${n - ansN} awaiting`;
-      const submittedList = S.lastSubmittedBatch.pending_snapshot.map(c =>
-        `<div class="cf-comment-quote" style="margin-top:4px; display:flex; gap:8px; align-items:flex-start;">${answerChip(dispositionOf(c.id))}<span>${escapeHtml(c.comment)}</span></div>`
-      ).join("");
+      const live = watcherAlive();
+      banner.className = "cf-processing-banner" + (S.isBatchStale && !live ? " cf-processing-stale" : "");
+      const n = awaiting.length > 0
+        ? awaiting.length
+        : (S.lastSubmittedBatch ? S.lastSubmittedBatch.comment_ids.length : 0);
+      const itemWord = n === 1 ? "item" : "items";
+      const inboxIdx = buildInboxIndex();
+      const submittedAt = awaiting.length > 0
+        ? (awaiting[0]._submitted_at || commentTimestamp(awaiting[0], inboxIdx))
+        : (S.lastSubmittedBatch && S.lastSubmittedBatch.submitted_at);
+      const submittedAgo = submittedAt ? relTime(submittedAt) : "just now";
 
-      if (S.isBatchStale) {
-        // The batch crossed the staleness deadline — but a watcher may have come
-        // alive since. Tell the truth about the CURRENT state instead of always
-        // asserting "no agent watching" (which is false when a heartbeat is live).
-        const live = watcherAlive();
-        const staleHead = live
-          ? "Still waiting — an agent is watching"
-          : "No agent picked this up yet";
-        const staleStatus = live
-          ? `Your batch is saved in <code>feedback/inbox.jsonl</code> and a Claude Code session <strong>is</strong> watching this directory — it just hasn't applied your edits yet. Give it a moment, or ask it to <em>"process pending feedback in this directory"</em> if it seems stuck.`
-          : `Your batch is saved in <code>feedback/inbox.jsonl</code> but no Claude Code session appears to be watching this directory. To process it: open a terminal here, run <code>claude</code>, and ask it to <em>"process pending feedback in this directory"</em>. Claude will scan the inbox and pick up your comments.`;
+      if (S.isBatchStale && !live) {
         banner.innerHTML = `
           <div class="cf-processing-row">
             <div class="cf-stale-icon" aria-hidden="true">⚠</div>
             <div class="cf-processing-body">
-              <strong>${staleHead}</strong>
-              <span class="cf-processing-meta">${answeredMeta} · submitted ${submittedAgo}</span>
+              <strong>Still waiting — ${n} ${itemWord} out for feedback</strong>
+              <span class="cf-processing-meta">submitted ${escapeHtml(submittedAgo)}</span>
             </div>
           </div>
           <div class="cf-processing-status">
-            ${staleStatus}
+            Saved in <code>feedback/inbox.jsonl</code>, no agent heartbeat detected yet. Open History to track or ask your agent to process pending feedback.
           </div>
-          <details class="cf-processing-details">
-            <summary>show what you submitted</summary>
-            ${submittedList}
-          </details>
-          <div style="margin-top:8px; display:flex; gap:6px;">
-            <button class="cf-btn cf-btn-small" id="cf-dismiss-stale">dismiss</button>
-            <button class="cf-btn cf-btn-small" id="cf-keep-waiting">keep waiting</button>
+          <div class="cf-processing-actions">
+            <button type="button" class="cf-btn cf-btn-small cf-view-history-btn">View in History →</button>
+            <button type="button" class="cf-btn cf-btn-small" id="cf-dismiss-stale">dismiss</button>
+            <button type="button" class="cf-btn cf-btn-small" id="cf-keep-waiting">keep waiting</button>
           </div>
         `;
       } else {
-        const live = watcherAlive();
         banner.innerHTML = `
           <div class="cf-processing-row">
-            <div class="${live ? "cf-pulse" : "cf-spinner"}" aria-hidden="true"></div>
+            <div class="${live ? "cf-pulse" : "cf-out-dot"}" aria-hidden="true"></div>
             <div class="cf-processing-body">
-              <strong>${live ? "Claude is on it ✨" : "Claude is processing…"}</strong>
-              <span class="cf-processing-meta">${live ? "watching this doc · " : ""}${answeredMeta} · submitted ${submittedAgo}</span>
+              <strong>${n} ${itemWord} out for feedback</strong>
+              <span class="cf-processing-meta">${live ? "agent watching · " : ""}submitted ${escapeHtml(submittedAgo)}</span>
             </div>
           </div>
-          <details class="cf-processing-details">
-            <summary>show what you submitted</summary>
-            ${submittedList}
-          </details>
+          <div class="cf-processing-actions">
+            <button type="button" class="cf-btn cf-btn-small cf-view-history-btn">View in History →</button>
+          </div>
         `;
       }
+      const viewBtn = banner.querySelector(".cf-view-history-btn");
+      if (viewBtn) viewBtn.addEventListener("click", () => setActiveTab("history"));
       list.appendChild(banner);
-      // Wire dismiss/keep-waiting after the banner is in the DOM
-      if (S.isBatchStale) {
+      if (S.isBatchStale && !live) {
         const dis = document.getElementById("cf-dismiss-stale");
         const wait = document.getElementById("cf-keep-waiting");
         if (dis) dis.addEventListener("click", () => {
-          // Drop the banner; the inbox entry remains for the agent to pick up later
           S.lastSubmittedBatch = null;
           S.isBatchStale = false;
           if (S.staleTimer) { clearTimeout(S.staleTimer); S.staleTimer = null; }
@@ -710,16 +708,10 @@
           renderPending();
         });
         if (wait) wait.addEventListener("click", () => {
-          // Reset the staleness flag; restart the timer
           S.isBatchStale = false;
-          if (S.staleTimer) clearTimeout(S.staleTimer);
-          S.staleTimer = setTimeout(() => {
-            if (S.lastSubmittedBatch && !lastBatchProcessed() && !watcherAlive()) {
-              S.isBatchStale = true;
-              renderPending();
-            }
-          }, STALE_AFTER_MS);
+          armStaleTimer();
           renderPending();
+          renderHistory();
         });
       }
     }
@@ -776,7 +768,8 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function relTime(iso) {
@@ -789,9 +782,14 @@
 
   function updateBadge() {
     const badge = $("cf-badge");
-    // Badge counts only pending comments. Once submitted, the processing
-    // banner is the visible state — no need to also bump the badge.
-    badge.textContent = S.pending.length > 0 ? String(S.pending.length) : "";
+    // Badge counts only pending comments. Once submitted, the History tab
+    // awaiting badge + processing banner carry the in-flight state.
+    if (badge) badge.textContent = S.pending.length > 0 ? String(S.pending.length) : "";
+    const awaitingBadge = $("cf-awaiting-badge");
+    if (awaitingBadge) {
+      const awaitingCount = getAwaitingComments().length;
+      awaitingBadge.textContent = awaitingCount > 0 ? String(awaitingCount) : "";
+    }
   }
 
   // ---------------- Submit batch ----------------
@@ -799,9 +797,10 @@
   function armStaleTimer() {
     if (S.staleTimer) clearTimeout(S.staleTimer);
     S.staleTimer = setTimeout(() => {
-      if (S.lastSubmittedBatch && !lastBatchProcessed() && !watcherAlive()) {
+      if ((S.lastSubmittedBatch || getAwaitingComments().length > 0) && !lastBatchProcessed() && !watcherAlive()) {
         S.isBatchStale = true;
         renderPending();
+        renderHistory();
       }
     }, STALE_AFTER_MS);
   }
@@ -827,6 +826,10 @@
       body: JSON.stringify(batch),
     });
     if (!resp.ok) throw new Error("server returned " + resp.status);
+    S.submittedBatches.push({
+      submitted_at: batch.submitted_at,
+      comments: snapshot,
+    });
     S.lastSubmittedBatch = {
       comment_ids: commentIds,
       submitted_at: batch.submitted_at,
@@ -846,7 +849,11 @@
       saveLS();
       syncTitle();
       renderPending();
-      showToast("batch sent — Claude is processing", 3500);
+      renderHistory();
+      setActiveTab("history");
+      const histList = $("cf-history-list");
+      if (histList) histList.scrollTop = 0;
+      showToast("sent — moved to History (out for feedback)", 3500);
     } catch (e) {
       console.error(e);
       showToast("failed to send: " + e.message, 4500);
@@ -899,7 +906,7 @@
     if (!S.originalTitle) return;
     let prefix = "";
     if (S.pendingReload) prefix = "🔔 ";
-    else if (S.lastSubmittedBatch) prefix = "⏳ ";
+    else if (getAwaitingComments().length > 0 || S.lastSubmittedBatch) prefix = "⏳ ";
     document.title = prefix + S.originalTitle;
   }
 
@@ -985,20 +992,71 @@
   }
 
   function lastBatchProcessed() {
-    if (!S.lastSubmittedBatch) return true;
+    if (!S.lastSubmittedBatch && S.submittedBatches.length === 0) return true;
     const answered = answeredIds();
     // Processed only when EVERY submitted comment has a response. A PARTIAL
-    // reply (e.g. 3 of 7 answered) keeps the batch visible with per-comment
-    // status, so the reader can see what's still owed instead of the banner
-    // silently clearing as if everything were done.
+    // reply keeps the awaiting items visible until all are answered.
+    if (S.submittedBatches.length > 0) {
+      for (const b of S.submittedBatches) {
+        for (const c of (b.comments || [])) {
+          if (c && c.id && !answered.has(c.id)) return false;
+        }
+      }
+      return true;
+    }
     for (const id of S.lastSubmittedBatch.comment_ids) {
       if (!answered.has(id)) return false;
     }
     return true;
   }
 
+  // ---------------- Inbox / History / polling ----------------
+  function parseInboxResponse(text) {
+    if (!text) return [];
+    const trimmed = String(text).trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && Array.isArray(parsed.entries)) return parsed.entries;
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && typeof parsed === "object") return [parsed];
+    } catch (_) {
+      // Multi-line JSONL falls through to line-by-line parsing.
+    }
+    const entries = [];
+    for (const rawLine of trimmed.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      try {
+        const obj = JSON.parse(line);
+        if (obj && typeof obj === "object") entries.push(obj);
+      } catch (_) {
+        // Ignore empty or malformed lines.
+      }
+    }
+    return entries;
+  }
 
-  // ---------------- History / polling ----------------
+  async function fetchInbox() {
+    if (!INBOX_URL || S.inboxUnavailable) return;
+    try {
+      const resp = await fetch(INBOX_URL + "?t=" + Date.now());
+      if (resp.status === 404 || resp.status === 405) {
+        S.inboxUnavailable = true;
+        return;
+      }
+      if (!resp.ok) return;
+      const text = await resp.text();
+      if (text === S.lastInboxString) return;
+      S.lastInboxString = text;
+      S.inboxEntries = parseInboxResponse(text);
+      renderHistory();
+      renderPending();
+      updateBadge();
+      syncTitle();
+    } catch (e) { /* network glitch */ }
+  }
+
   async function fetchHistory() {
     try {
       const resp = await fetch(HISTORY_URL + "?t=" + Date.now());
@@ -1009,14 +1067,8 @@
       // history.json changed → an agent is alive and writing. Push the stale
       // warning back so users don't see "no agent picked this up" while the
       // agent is actively working (just slower than the raw timeout).
-      if (S.lastSubmittedBatch && !S.isBatchStale) {
-        if (S.staleTimer) clearTimeout(S.staleTimer);
-        S.staleTimer = setTimeout(() => {
-          if (S.lastSubmittedBatch && !lastBatchProcessed() && !watcherAlive()) {
-            S.isBatchStale = true;
-            renderPending();
-          }
-        }, STALE_AFTER_MS);
+      if ((S.lastSubmittedBatch || getAwaitingComments().length > 0) && !S.isBatchStale) {
+        armStaleTimer();
       }
       const parsed = JSON.parse(text);
       S.history = Array.isArray(parsed) ? parsed : [];
@@ -1033,27 +1085,29 @@
     } catch (e) {
       S.watcherBeat = null;   // no file / not served → no presence claimed
     }
-    renderPresence();
     // A live agent means the "nobody's watching" alarm should never fire.
     if (watcherAlive() && S.isBatchStale) {
       S.isBatchStale = false;
       renderPending();
+      renderHistory();
     }
+    renderPresence();
   }
 
-  // Poll the page's own Last-Modified. A HEAD is cheap and the dev server
-  // strips the "?t=" query before stat-ing the file, so the cache-buster is
-  // safe. The first probe records the baseline; any later advance means the
-  // board was regenerated → reuse the cancelable auto-reload path.
+  // Poll the page's own version header (ETag, X-StdDoc-Content-Sha, or Last-Modified).
+  // A HEAD is cheap and the dev server strips the "?t=" query before stat-ing
+  // the file, so the cache-buster is safe. The first probe records the baseline;
+  // any later change means the board was regenerated → reuse the cancelable
+  // auto-reload path.
   async function fetchPageVersion() {
     try {
       const resp = await fetch(PAGE_VERSION_URL + "?t=" + Date.now(), { method: "HEAD" });
       if (!resp.ok) return;
-      const lm = resp.headers.get("Last-Modified");
-      if (!lm) return;   // server doesn't expose it → never fire (no false reloads)
-      if (S.lastPageModified === null) { S.lastPageModified = lm; return; }
-      if (lm !== S.lastPageModified) {
-        S.lastPageModified = lm;
+      const ver = resp.headers.get("ETag") || resp.headers.get("X-StdDoc-Content-Sha") || resp.headers.get("Last-Modified");
+      if (!ver) return;   // server doesn't expose it → never fire (no false reloads)
+      if (S.lastPageModified === null) { S.lastPageModified = ver; return; }
+      if (ver !== S.lastPageModified) {
+        S.lastPageModified = ver;
         triggerContentReload();
       }
     } catch (e) { /* network glitch */ }
@@ -1061,29 +1115,42 @@
 
   // Paint the presence dot on the floating button + reflect it in any open panel.
   function renderPresence() {
+    const alive = watcherAlive();
+    const changed = S.lastWatcherAlive !== alive;
+    S.lastWatcherAlive = alive;
     const fab = $("cf-toggle");
-    if (fab) fab.classList.toggle("cf-present", watcherAlive());
-    // If a batch is in flight, the processing banner's copy depends on presence.
-    if (S.lastSubmittedBatch) renderPending();
+    if (fab) fab.classList.toggle("cf-present", alive);
+    // If items are in flight, the banner/header copy depends on presence.
+    const hasAwaiting = getAwaitingComments().length > 0;
+    if (S.lastSubmittedBatch || hasAwaiting) renderPending();
+    if (changed && hasAwaiting) renderHistory();
   }
 
   function onHistoryUpdated() {
-    renderHistory();
-    updateBadge();
-    // If we were waiting on a batch and history has now caught up, clear banner.
-    // (The "Changes ready" UI takes over from the processing-banner; no toast.)
-    if (S.lastSubmittedBatch && lastBatchProcessed()) {
+    const answered = answeredIds();
+    S.submittedBatches = (S.submittedBatches || [])
+      .map((b) => ({
+        submitted_at: b.submitted_at,
+        comments: (b.comments || []).filter((c) => c && c.id && !answered.has(c.id)),
+      }))
+      .filter((b) => b.comments.length > 0);
+    if (S.submittedBatches.length > 0) {
+      const latest = S.submittedBatches[S.submittedBatches.length - 1];
+      S.lastSubmittedBatch = {
+        comment_ids: latest.comments.map((c) => c.id),
+        submitted_at: latest.submitted_at,
+        pending_snapshot: latest.comments,
+      };
+    } else {
       S.lastSubmittedBatch = null;
       S.isBatchStale = false;
       if (S.staleTimer) { clearTimeout(S.staleTimer); S.staleTimer = null; }
-      saveLS();
-      renderPending();
-    } else if (S.lastSubmittedBatch) {
-      // Partial reply — some of our comments are answered, some still awaiting.
-      // Re-render so the per-comment ✓/⏳ chips and the "N of M answered" count
-      // update live instead of the batch silently clearing.
-      renderPending();
     }
+    saveLS();
+    renderHistory();
+    renderPending();
+    updateBadge();
+    syncTitle();
 
     // Identify genuinely-new changes (arrived since the previous poll).
     const all = flattenChanges();
@@ -1164,32 +1231,302 @@
   // ---- Multi-page awareness ----------------------------------------------
   // A data-derived (std-doc v2) doc is MANY pages sharing one feedback dir, so
   // a change's anchor may live on a different page than the one you're viewing.
-  // The agent records an optional `page` on each change (the basename it edited,
-  // from the comment's page_url). These helpers compare by basename so a leading
-  // "/" or serving sub-path doesn't matter; pages are siblings in the dir.
-  function pageBasename(p) {
+  // Resolve mount-relative paths while preserving subdirectory segments so
+  // "sub/index.html" stays distinct from "index.html" and links resolve under
+  // _mountPrefix (e.g. /d/<slug>/sub/guide.html).
+  function docRelPath(p) {
     if (!p) return "";
-    p = String(p).split("?")[0].split("#")[0];
-    return (p.split("/").filter(Boolean).pop() || "index.html").toLowerCase();
+    let s = String(p).split("?")[0].split("#")[0].trim();
+    if (!s) return "";
+    if (_mountPrefix) {
+      if (s === _mountPrefix || s === _mountPrefix + "/") {
+        s = "";
+      } else if (s.startsWith(_mountPrefix + "/")) {
+        s = s.slice(_mountPrefix.length + 1);
+      }
+    }
+    s = s.replace(/^\/+/, "").replace(/^(\.\/)+/, "");
+    if (!s) return "index.html";
+    if (s.endsWith("/")) return s + "index.html";
+    return s;
   }
-  function currentPage() { return pageBasename(location.pathname) || "index.html"; }
-  function changePage(ch) { return ch && ch.page ? pageBasename(ch.page) : ""; }
+  function currentPage() { return docRelPath((window.location && window.location.pathname) || "/") || "index.html"; }
+  function changePage(ch) { return ch && ch.page ? docRelPath(ch.page) : ""; }
   function changeIsHere(ch) {
     const cp = changePage(ch);
     return !cp || cp === currentPage();
+  }
+
+  function formatHistoryTime(raw) {
+    if (!raw) return null;
+    const s = String(raw).trim();
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      return { label: s, datetime: s, title: s };
+    }
+    const d = new Date(s);
+    if (Number.isNaN(d.getTime())) {
+      const clean = s.replace("T", " ").replace(/\.\d+Z?$/, "").replace(/Z$/, "");
+      return { label: clean, datetime: s, title: s };
+    }
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const label = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    return {
+      label,
+      datetime: d.toISOString(),
+      title: d.toLocaleString(),
+    };
+  }
+
+  function mergeCommentFields(prev, next) {
+    const merged = prev ? Object.assign({}, prev) : {};
+    for (const [k, v] of Object.entries(next || {})) {
+      if (v !== undefined && v !== null && v !== "") merged[k] = v;
+    }
+    return merged;
+  }
+
+  function buildInboxIndex() {
+    const idx = new Map();
+    const ingest = (batch) => {
+      if (!batch || typeof batch !== "object") return;
+      const list = Array.isArray(batch.comments) ? batch.comments : (batch.id ? [batch] : []);
+      for (const c of list) {
+        if (!c || !c.id) continue;
+        const prev = idx.get(c.id);
+        idx.set(c.id, {
+          comment: mergeCommentFields(prev && prev.comment, c),
+          submitted_at: batch.submitted_at || (prev && prev.submitted_at) || null,
+          received_iso: batch.received_iso || (prev && prev.received_iso) || null,
+        });
+      }
+    };
+    for (const entry of (S.inboxEntries || [])) ingest(entry);
+    for (const batch of (S.submittedBatches || [])) ingest(batch);
+    return idx;
+  }
+
+  function commentTimestamp(c, inboxIdx) {
+    if (!c) return null;
+    const inboxRec = (inboxIdx && c.id) ? inboxIdx.get(c.id) : null;
+    if (c.created_at) return c.created_at;
+    if (inboxRec && inboxRec.comment && inboxRec.comment.created_at) return inboxRec.comment.created_at;
+    const direct = c.timestamp || c.ts || c.submitted_at;
+    if (direct) return direct;
+    if (inboxRec && (inboxRec.submitted_at || inboxRec.received_iso)) {
+      return inboxRec.submitted_at || inboxRec.received_iso;
+    }
+    if (typeof c.id === "string") {
+      const m = /^c-(\d{13})(?:-|$)/.exec(c.id);
+      if (m) {
+        const ms = Number(m[1]);
+        if (ms >= 1577836800000 && ms <= 4102444800000) {
+          return new Date(ms).toISOString();
+        }
+      }
+    }
+    return null;
+  }
+
+  function appendBubbleWho(container, authorLabel, rawTs, trailingEl) {
+    const who = document.createElement("div");
+    who.className = "cf-bubble-who";
+    const main = document.createElement("span");
+    main.className = "cf-bubble-who-main";
+    const author = document.createElement("span");
+    author.className = "cf-bubble-author";
+    author.textContent = authorLabel;
+    main.appendChild(author);
+    const ft = formatHistoryTime(rawTs);
+    if (ft) {
+      main.appendChild(document.createTextNode(" · "));
+      const timeEl = document.createElement("time");
+      timeEl.className = "cf-bubble-time";
+      timeEl.setAttribute("datetime", ft.datetime);
+      if (ft.title) timeEl.title = ft.title;
+      timeEl.textContent = ft.label;
+      main.appendChild(timeEl);
+    }
+    who.appendChild(main);
+    if (trailingEl) who.appendChild(trailingEl);
+    container.appendChild(who);
+    return who;
+  }
+
+  function parseEpochMs(raw) {
+    if (!raw) return 0;
+    const t = Date.parse(raw);
+    return Number.isNaN(t) ? 0 : t;
+  }
+
+  function getAwaitingComments() {
+    const answered = answeredIds();
+    const byId = new Map();
+    let order = 0;
+    const ingest = (batch) => {
+      if (!batch || typeof batch !== "object") return;
+      const list = Array.isArray(batch.comments) ? batch.comments : (batch.id ? [batch] : []);
+      for (const c of list) {
+        if (!c || !c.id || answered.has(c.id)) continue;
+        const prev = byId.get(c.id);
+        const merged = mergeCommentFields(prev, c);
+        merged._submitted_at = batch.submitted_at || batch.received_iso || merged._submitted_at || merged.created_at || null;
+        merged._order = ++order;
+        byId.set(c.id, merged);
+      }
+    };
+    for (const entry of (S.inboxEntries || [])) ingest(entry);
+    for (const batch of (S.submittedBatches || [])) ingest(batch);
+
+    const inboxIdx = buildInboxIndex();
+    const out = Array.from(byId.values());
+    out.sort((a, b) => {
+      const aBatch = parseEpochMs(a._submitted_at) || parseEpochMs(commentTimestamp(a, inboxIdx));
+      const bBatch = parseEpochMs(b._submitted_at) || parseEpochMs(commentTimestamp(b, inboxIdx));
+      if (bBatch !== aBatch) return bBatch - aBatch;
+      const aTs = parseEpochMs(commentTimestamp(a, inboxIdx));
+      const bTs = parseEpochMs(commentTimestamp(b, inboxIdx));
+      if (bTs !== aTs) return bTs - aTs;
+      return (b._order || 0) - (a._order || 0);
+    });
+    return out;
+  }
+
+  function renderBubbleText(c) {
+    if (c.type === "control") {
+      const v = Array.isArray(c.label) ? c.label.join(", ") : c.label;
+      return `${c.prompt || c.field || "answer"}: ${v}` + (c.comment ? ` — ${c.comment}` : "");
+    }
+    return c.comment || c.quote || "(comment)";
   }
 
   function renderHistory() {
     const list = $("cf-history-list");
     list.innerHTML = "";
     const here = currentPage();
-    let any = false;
+    const inboxIdx = buildInboxIndex();
+    const awaiting = getAwaitingComments();
+    const hasAnswered = (S.history || []).some((b) => Array.isArray(b.changes) && b.changes.length > 0);
+
+    if (awaiting.length > 0) {
+      const outSection = document.createElement("div");
+      outSection.className = "cf-out-section";
+      outSection.setAttribute("data-cf-out-section", "true");
+
+      const live = watcherAlive();
+      const staleCold = S.isBatchStale && !live;
+      const header = document.createElement("div");
+      header.className = "cf-out-header";
+      header.setAttribute("role", "status");
+      header.setAttribute("aria-live", "polite");
+
+      const icon = document.createElement("span");
+      if (live) icon.className = "cf-pulse";
+      else if (staleCold) {
+        icon.className = "cf-stale-icon";
+        icon.textContent = "⚠";
+      } else {
+        icon.className = "cf-out-dot";
+      }
+      icon.setAttribute("aria-hidden", "true");
+      header.appendChild(icon);
+
+      const headerBody = document.createElement("div");
+      headerBody.className = "cf-out-header-body";
+      const title = document.createElement("div");
+      title.className = "cf-out-title";
+      title.textContent = staleCold
+        ? `Still waiting · ${awaiting.length} out for feedback`
+        : `Out for feedback · ${awaiting.length} awaiting`;
+      headerBody.appendChild(title);
+
+      const newestSubmittedAt = awaiting[0]._submitted_at || commentTimestamp(awaiting[0], inboxIdx);
+      const meta = document.createElement("div");
+      meta.className = "cf-out-meta";
+      meta.textContent = (live ? "agent watching · " : "") +
+        (newestSubmittedAt ? "submitted " + relTime(newestSubmittedAt) : "submitted");
+      headerBody.appendChild(meta);
+      header.appendChild(headerBody);
+      outSection.appendChild(header);
+
+      if (staleCold) {
+        const staleNote = document.createElement("div");
+        staleNote.className = "cf-out-stale-note";
+        staleNote.innerHTML = `<span>Saved in <code>feedback/inbox.jsonl</code> — waiting on an agent session to reply.</span>`;
+        const actions = document.createElement("div");
+        actions.className = "cf-out-stale-actions";
+        const keepBtn = document.createElement("button");
+        keepBtn.type = "button";
+        keepBtn.className = "cf-btn cf-btn-small";
+        keepBtn.textContent = "keep waiting";
+        keepBtn.addEventListener("click", () => {
+          S.isBatchStale = false;
+          armStaleTimer();
+          renderPending();
+          renderHistory();
+        });
+        actions.appendChild(keepBtn);
+        staleNote.appendChild(actions);
+        outSection.appendChild(staleNote);
+      }
+
+      awaiting.forEach((c) => {
+        const you = document.createElement("div");
+        you.className = "cf-bubble cf-you cf-bubble-awaiting";
+        you.dataset.commentId = c.id;
+
+        const pill = document.createElement("span");
+        pill.className = "cf-status-pill cf-status-awaiting";
+        pill.textContent = "⏳ out for feedback";
+        appendBubbleWho(you, c.author || "you", commentTimestamp(c, inboxIdx), pill);
+
+        if (c.type === "selection" && c.quote) {
+          const q = document.createElement("div");
+          q.className = "cf-bubble-quote";
+          q.textContent = `“${c.quote.slice(0, 140)}${c.quote.length > 140 ? "…" : ""}”`;
+          you.appendChild(q);
+        } else if (c.type === "elements" && Array.isArray(c.elements) && c.elements.length > 0) {
+          const q = document.createElement("div");
+          q.className = "cf-bubble-quote";
+          q.textContent = c.elements.map((e) => {
+            const snip = (e.text_snippet || "").slice(0, 60);
+            return `${e.tag || "element"}${e.id ? "#" + e.id : ""}` +
+              (snip ? ` — ${snip}${e.text_snippet.length > 60 ? "…" : ""}` : "");
+          }).join("; ");
+          you.appendChild(q);
+        } else if (c.type === "general") {
+          const q = document.createElement("div");
+          q.className = "cf-bubble-quote cf-bubble-quote-general";
+          q.textContent = "general question";
+          you.appendChild(q);
+        }
+
+        const txt = document.createElement("div");
+        txt.className = "cf-bubble-text";
+        txt.textContent = renderBubbleText(c);
+        you.appendChild(txt);
+        outSection.appendChild(you);
+      });
+
+      list.appendChild(outSection);
+
+      const divider = document.createElement("div");
+      divider.className = "cf-history-divider";
+      divider.setAttribute("role", "separator");
+      const divLabel = document.createElement("span");
+      divLabel.className = "cf-history-divider-label";
+      divLabel.textContent = hasAnswered ? "Answered history" : "Replies will appear below";
+      divider.appendChild(divLabel);
+      list.appendChild(divider);
+    }
+
+    let anyAnswered = false;
     // Newest first — render each answered change as a conversation: the
     // reader's comment box ("you"), then the agent's reply box ("reply").
     for (let i = S.history.length - 1; i >= 0; i--) {
       const b = S.history[i];
       (b.changes || []).forEach((ch) => {
-        any = true;
+        anyAnswered = true;
         const thread = document.createElement("div");
         thread.className = "cf-thread";
 
@@ -1200,20 +1537,10 @@
         asked.forEach((c) => {
           const you = document.createElement("div");
           you.className = "cf-bubble cf-you";
-          const who = document.createElement("div");
-          who.className = "cf-bubble-who";
-          // Multi-author docs: show WHO commented when the comment carries a
-          // name; otherwise keep the single-author "you".
-          who.textContent = c.author || "you";
+          appendBubbleWho(you, c.author || "you", commentTimestamp(c, inboxIdx));
           const txt = document.createElement("div");
           txt.className = "cf-bubble-text";
-          if (c.type === "control") {
-            const v = Array.isArray(c.label) ? c.label.join(", ") : c.label;
-            txt.textContent = `${c.prompt || c.field || "answer"}: ${v}` + (c.comment ? ` — ${c.comment}` : "");
-          } else {
-            txt.textContent = c.comment || c.quote || "(comment)";
-          }
-          you.appendChild(who);
+          txt.textContent = renderBubbleText(c);
           you.appendChild(txt);
           thread.appendChild(you);
         });
@@ -1222,13 +1549,10 @@
         const reply = document.createElement("div");
         reply.className = "cf-bubble cf-reply";
         reply.dataset.changeId = ch.id;
-        const rwho = document.createElement("div");
-        rwho.className = "cf-bubble-who";
-        rwho.textContent = "reply" + (b.timestamp ? " · " + b.timestamp.replace("T", " ").replace("Z", "") : "");
+        appendBubbleWho(reply, "reply", b.timestamp);
         const rtitle = document.createElement("div");
         rtitle.className = "cf-bubble-text cf-reply-title";
         rtitle.textContent = ch.title || ch.id;
-        reply.appendChild(rwho);
         reply.appendChild(rtitle);
         if (ch.description) {
           const d = document.createElement("div");
@@ -1257,7 +1581,7 @@
         list.appendChild(thread);
       });
     }
-    if (!any) {
+    if (awaiting.length === 0 && !anyAnswered) {
       const empty = document.createElement("div");
       empty.className = "cf-history-empty";
       empty.textContent = "No replies yet. Once a comment is answered, the conversation shows up here — your note, then the reply.";
@@ -1270,8 +1594,9 @@
     const anchor = ch.anchor || ch.id;
     if (!changeIsHere(ch)) {
       // Lives on another page — navigate there and focus once it loads.
+      const cp = changePage(ch);
       sessionStorage.setItem("cf-focus-anchor", anchor);
-      location.href = changePage(ch);
+      location.href = _mountPrefix ? (_mountPrefix + "/" + cp) : cp;
       return;
     }
     focusAnchor(anchor, replyEl);
@@ -1330,7 +1655,7 @@
     S.tourState.index = Math.max(0, Math.min(S.tourState.changes.length - 1, S.tourState.index + delta));
     const ch = S.tourState.changes[S.tourState.index];
     focusChange(ch);
-    $("cf-tour-label").textContent = `${tourState.index + 1} / ${tourState.changes.length}`;
+    $("cf-tour-label").textContent = `${S.tourState.index + 1} / ${S.tourState.changes.length}`;
     $("cf-tour-prev").disabled = S.tourState.index === 0;
     $("cf-tour-next").disabled = S.tourState.index === S.tourState.changes.length - 1;
   }
@@ -1543,6 +1868,14 @@
       const c = S.pending[i];
       if (c && c.type === "control" && c.field === field) return c;
     }
+    for (let bi = (S.submittedBatches || []).length - 1; bi >= 0; bi--) {
+      const list = S.submittedBatches[bi] && S.submittedBatches[bi].comments;
+      if (!Array.isArray(list)) continue;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const c = list[i];
+        if (c && c.type === "control" && c.field === field) return c;
+      }
+    }
     const snap = S.lastSubmittedBatch && S.lastSubmittedBatch.pending_snapshot;
     if (Array.isArray(snap)) {
       for (let i = snap.length - 1; i >= 0; i--) {
@@ -1644,7 +1977,27 @@
     scanControls();
     const ls = loadLS();
     S.pending = ls.pending || [];
+    S.submittedBatches = Array.isArray(ls.submittedBatches) ? ls.submittedBatches.slice() : [];
+    if (
+      S.submittedBatches.length === 0 &&
+      ls.lastSubmittedBatch &&
+      Array.isArray(ls.lastSubmittedBatch.pending_snapshot) &&
+      ls.lastSubmittedBatch.pending_snapshot.length > 0
+    ) {
+      S.submittedBatches = [{
+        submitted_at: ls.lastSubmittedBatch.submitted_at || new Date().toISOString(),
+        comments: ls.lastSubmittedBatch.pending_snapshot.slice(),
+      }];
+    }
     S.lastSubmittedBatch = ls.lastSubmittedBatch || null;
+    if (!S.lastSubmittedBatch && S.submittedBatches.length > 0) {
+      const latest = S.submittedBatches[S.submittedBatches.length - 1];
+      S.lastSubmittedBatch = {
+        comment_ids: (latest.comments || []).map((c) => c.id),
+        submitted_at: latest.submitted_at,
+        pending_snapshot: latest.comments || [],
+      };
+    }
     S.author = ls.author || "";
     const authorInput = $("cf-author-input");
     if (authorInput) {
@@ -1655,8 +2008,10 @@
     }
     syncTitle();
     renderPending();
+    renderHistory();
     const shouldAutoTour = sessionStorage.getItem("cf-auto-tour") === "1";
     if (shouldAutoTour) sessionStorage.removeItem("cf-auto-tour");
+    fetchInbox();
     fetchHistory().then(() => {
       if (shouldAutoTour && flattenChanges().length > 0) {
         setTimeout(startTour, 250);
@@ -1669,7 +2024,10 @@
         setTimeout(() => focusAnchor(want), 300);
       }
     });
-    S.pollTimer = setInterval(fetchHistory, POLL_INTERVAL_MS);
+    S.pollTimer = setInterval(() => {
+      fetchInbox();
+      fetchHistory();
+    }, POLL_INTERVAL_MS);
     // Presence: poll the heartbeat too (drives the watching/on-it indicator).
     fetchWatcher();
     setInterval(fetchWatcher, POLL_INTERVAL_MS);

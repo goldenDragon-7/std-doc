@@ -420,6 +420,32 @@ func renderNode(node any, env []Frame, ctx *Ctx) (string, error) {
 		return ctx.SanitizeHTML(s)
 	}
 
+	// safe_src: image src URI validated against safe schemes (relative local
+	// paths, http(s)://, and raster data:image/*; blocks javascript:, vbscript:,
+	// data:text/html, data:image/svg+xml, and protocol-relative //).
+	if path, ok := m["safe_src"]; ok {
+		v := resolve(asStr(path), env)
+		if v == nil {
+			if def, ok := m["default"]; ok {
+				v = def
+			}
+		}
+		return ValidateImageSrc(wire.PyStr(v))
+	}
+
+	// safe_href: anchor href URI validated against safe schemes (relative paths,
+	// #fragments, http(s)://, and mailto:; blocks javascript:, vbscript:,
+	// data:, protocol-relative //, and ASCII control chars).
+	if path, ok := m["safe_href"]; ok {
+		v := resolve(asStr(path), env)
+		if v == nil {
+			if def, ok := m["default"]; ok {
+				v = def
+			}
+		}
+		return ValidateHref(wire.PyStr(v))
+	}
+
 	if path, ok := m["anchor"]; ok {
 		if ctx.AnchorAttr == nil {
 			return "", nil
@@ -596,4 +622,128 @@ func prevOr(lst []any, i int) any {
 		return lst[i]
 	}
 	return nil
+}
+
+// ValidateImageSrc enforces safe image src URIs: allows relative local paths,
+// http(s):// URLs, and safe raster data:image/* URIs; rejects javascript:,
+// vbscript:, data:text/html, data:image/svg+xml, and protocol-relative //.
+func ValidateImageSrc(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", nil
+	}
+	if strings.ContainsAny(trimmed, "\r\n\x00") {
+		return "", terr("unsafe src URI contains control characters")
+	}
+	norm := normaliseImgURL(trimmed)
+	if strings.HasPrefix(norm, "//") {
+		return "", terr("unsafe src protocol-relative URI")
+	}
+	scheme := ""
+	for i := 0; i < len(norm); i++ {
+		switch norm[i] {
+		case ':':
+			scheme = norm[:i]
+		case '/', '?', '#':
+			// Relative path before any colon.
+			return wire.Esc(trimmed), nil
+		}
+		if scheme != "" {
+			break
+		}
+	}
+	if scheme == "" {
+		return wire.Esc(trimmed), nil
+	}
+	switch scheme {
+	case "http", "https":
+		if strings.HasPrefix(norm, "http://") && len(norm) > len("http://") {
+			return wire.Esc(trimmed), nil
+		}
+		if strings.HasPrefix(norm, "https://") && len(norm) > len("https://") {
+			return wire.Esc(trimmed), nil
+		}
+		return "", terr("unsafe src URI")
+	case "data":
+		for _, okPre := range []string{
+			"data:image/png;", "data:image/jpeg;", "data:image/jpg;",
+			"data:image/gif;", "data:image/webp;", "data:image/avif;",
+			"data:image/bmp;", "data:image/x-icon;", "data:image/vnd.microsoft.icon;",
+		} {
+			if strings.HasPrefix(norm, okPre) {
+				return wire.Esc(trimmed), nil
+			}
+		}
+		return "", terr("unsafe data URI in src (only raster data:image/* is permitted)")
+	default:
+		return "", terr("unsafe src URI scheme %q", scheme)
+	}
+}
+
+func normaliseImgURL(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if r <= 0x20 || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return strings.ToLower(b.String())
+}
+
+// ValidateHref enforces safe anchor href URIs: allows relative paths, #fragments,
+// http://, https://, and mailto:; rejects javascript:, vbscript:, data:,
+// protocol-relative //, and ASCII control characters (tabs, newlines, NUL).
+func ValidateHref(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", nil
+	}
+	for _, r := range trimmed {
+		if r < 0x20 || r == 0x7f {
+			return "", terr("unsafe href URI contains control characters")
+		}
+	}
+	norm := normaliseImgURL(trimmed)
+	if strings.HasPrefix(norm, "//") {
+		return "", terr("unsafe href protocol-relative URI")
+	}
+	if strings.HasPrefix(norm, "#") {
+		return wire.Esc(trimmed), nil
+	}
+	scheme := ""
+	for i := 0; i < len(norm); i++ {
+		switch norm[i] {
+		case ':':
+			scheme = norm[:i]
+		case '/', '?', '#':
+			return wire.Esc(trimmed), nil
+		}
+		if scheme != "" {
+			break
+		}
+	}
+	if scheme == "" {
+		return wire.Esc(trimmed), nil
+	}
+	switch scheme {
+	case "http":
+		if strings.HasPrefix(norm, "http://") && len(norm) > len("http://") {
+			return wire.Esc(trimmed), nil
+		}
+		return "", terr("unsafe href URI")
+	case "https":
+		if strings.HasPrefix(norm, "https://") && len(norm) > len("https://") {
+			return wire.Esc(trimmed), nil
+		}
+		return "", terr("unsafe href URI")
+	case "mailto":
+		if strings.HasPrefix(norm, "mailto:") && len(norm) > len("mailto:") {
+			return wire.Esc(trimmed), nil
+		}
+		return "", terr("unsafe href URI")
+	default:
+		return "", terr("unsafe href URI scheme %q", scheme)
+	}
 }

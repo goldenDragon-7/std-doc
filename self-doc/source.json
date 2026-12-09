@@ -91,7 +91,7 @@
       {
         "type": "doc-banner",
         "variant": "hero",
-        "eyebrow": "std-doc · v0.17 Living Document Framework",
+        "eyebrow": "std-doc · v0.18 Living Document Framework",
         "title": "One Top Entrance to the Entire std-doc Space",
         "subtitle": "Self-contained HTML living documents you can talk to, sketch inside, restyle live across 9 voices, and freeze offline with zero CDNs.",
         "pills": [
@@ -3160,7 +3160,7 @@
                   "type": "callout",
                   "kind": "writer",
                   "style": "gradient",
-                  "body": "JSON is the compact, precise form an LLM thinks in natively; this page is the expressive form. We derive page-from-JSON because that's the easy direction — and fun is a real voice, not a lesser one. Fewer tokens, fewer errors, fewer questions. 💛"
+                  "body": "JSON is the compact, precise form an LLM thinks in natively; this page is the expressive form. We derive page-from-JSON because that's the easy direction — and fun is a real voice, not a lesser one. Fewer tokens, fewer errors, fewer questions."
                 }
               ]
             }
@@ -3483,7 +3483,7 @@
             },
             {
               "name": "Grounded, not narrated",
-              "desc": "Every node in the Pluggable Renderer group cites real engine file:line, read this shift — MEASURED, not remembered."
+              "desc": "Every node in the Pluggable Renderer group cites real engine file:line, verified directly from source — MEASURED, not remembered."
             }
           ]
         }
@@ -4202,7 +4202,7 @@
                     },
                     {
                       "k": "best for",
-                      "v": "Shift briefs, sprint reports, and live stakeholder updates"
+                      "v": "Engineering briefs, sprint reports, and live stakeholder updates"
                     }
                   ]
                 }

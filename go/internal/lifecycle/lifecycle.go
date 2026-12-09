@@ -65,6 +65,24 @@ func Slugify(text string) string {
 	return s
 }
 
+func validateSafePathSegment(label, val string) error {
+	if val == "" {
+		return fmt.Errorf("%s must not be empty", label)
+	}
+	if val == "." || val == ".." {
+		return fmt.Errorf("%s %q is invalid", label, val)
+	}
+	if strings.ContainsAny(val, `/\:`) {
+		return fmt.Errorf("%s %q contains illegal path character", label, val)
+	}
+	for _, r := range val {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("%s contains control character", label)
+		}
+	}
+	return nil
+}
+
 // nextVersion is max existing version for slug + 1 (1 when none) — stateless,
 // drift-proof, derived from the files already on disk.
 func nextVersion(versionsDir, slug string) int {
@@ -91,13 +109,13 @@ func gitHome(start string) string {
 
 // RollOptions are the optional knobs of Roll (all may be zero-valued).
 type RollOptions struct {
-	VersionsDir  string // default: <source-dir>/versions
-	Slug         string // default: slugify(doc.title or source-dir name)
-	GitHome      string // default: discover from the source via git rev-parse
-	NoCommit     bool   // write the snapshot but do not git-commit
-	GraduateDir  string // a published/ dir to ALSO graduate on this roll
-	Now          NowFn  // default: UTCStamp
-	Runner       Runner // default: shell out to git
+	VersionsDir string // default: <source-dir>/versions
+	Slug        string // default: slugify(doc.title or source-dir name)
+	GitHome     string // default: discover from the source via git rev-parse
+	NoCommit    bool   // write the snapshot but do not git-commit
+	GraduateDir string // a published/ dir to ALSO graduate on this roll
+	Now         NowFn  // default: UTCStamp
+	Runner      Runner // default: shell out to git
 }
 
 // RollRecord is what a Roll did — the roll result.
@@ -139,7 +157,11 @@ func Roll(sourcePath string, opts RollOptions) (*RollRecord, error) {
 	}
 
 	slug := opts.Slug
-	if slug == "" {
+	if slug != "" {
+		if err := validateSafePathSegment("slug", slug); err != nil {
+			return nil, err
+		}
+	} else {
 		title, _ := doc.Get("title")
 		base := ""
 		if s, ok := title.(string); ok {
@@ -232,8 +254,11 @@ func countLines(p string) int {
 
 // Graduate quarantines this round's comments under feedback/archive/<version>/
 // and resets the live inbox/history, keeping the doc live + listening. Nothing
-// is ever deleted. ``version`` is the archive key (e.g. "v3" or "v3-<stamp>").
+// is ever deleted. “version“ is the archive key (e.g. "v3" or "v3-<stamp>").
 func Graduate(publishedDir, version string, now NowFn) (*ShedRecord, error) {
+	if err := validateSafePathSegment("version", version); err != nil {
+		return nil, err
+	}
 	if now == nil {
 		now = UTCStamp
 	}
@@ -255,34 +280,44 @@ func Graduate(publishedDir, version string, now NowFn) (*ShedRecord, error) {
 	}
 
 	inbox := filepath.Join(fb, "inbox.jsonl")
-	shed := &ShedRecord{Version: version, At: now(),
-		Comments: countLines(inbox), Archive: arch, Files: []string{}}
+	archInbox := filepath.Join(arch, "inbox.jsonl")
+	shed := &ShedRecord{Version: version, At: now(), Archive: arch, Files: []string{}}
 
-	// QUARANTINE first (copy, preserving bytes), THEN reset the live file — so the
-	// round's record always survives even if a reset is interrupted. Never delete.
-	resets := []struct {
-		name  string
-		reset string
-	}{
-		{"inbox.jsonl", ""},
-		{"history.json", emptyHistory},
+	// QUARANTINE inbox.jsonl atomically via os.Rename so concurrent O_APPEND
+	// writers never race with read-then-truncate: any in-flight write lands
+	// cleanly in either the renamed archive OR the newly created inbox.jsonl.
+	if info, err := os.Stat(inbox); err == nil && !info.IsDir() {
+		if rerr := os.Rename(inbox, archInbox); rerr != nil {
+			return nil, rerr
+		}
+		shed.Files = append(shed.Files, "inbox.jsonl")
 	}
-	for _, r := range resets {
-		live := filepath.Join(fb, r.name)
-		if info, err := os.Stat(live); err == nil && !info.IsDir() {
-			data, rerr := os.ReadFile(live)
-			if rerr != nil {
-				return nil, rerr
-			}
-			if werr := os.WriteFile(filepath.Join(arch, r.name), data, 0o644); werr != nil {
-				return nil, werr
-			}
-			shed.Files = append(shed.Files, r.name)
+	// Recreate empty inbox.jsonl without truncating if a concurrent writer
+	// already created it after the rename.
+	if f, err := os.OpenFile(inbox, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644); err == nil {
+		_ = f.Close()
+	} else if !os.IsExist(err) {
+		return nil, err
+	}
+	if _, err := os.Stat(archInbox); err == nil {
+		shed.Comments = countLines(archInbox)
+	}
+
+	// Archive and reset history.json atomically as well.
+	liveHist := filepath.Join(fb, "history.json")
+	archHist := filepath.Join(arch, "history.json")
+	if info, err := os.Stat(liveHist); err == nil && !info.IsDir() {
+		if rerr := os.Rename(liveHist, archHist); rerr != nil {
+			return nil, rerr
 		}
-		// Reset the live file so the next round starts clean; the doc keeps listening.
-		if werr := os.WriteFile(live, []byte(r.reset), 0o644); werr != nil {
-			return nil, werr
-		}
+		shed.Files = append(shed.Files, "history.json")
+	}
+	tmpHist := fmt.Sprintf("%s.tmp.%d", liveHist, time.Now().UnixNano())
+	if werr := os.WriteFile(tmpHist, []byte(emptyHistory), 0o644); werr != nil {
+		return nil, werr
+	}
+	if rerr := os.Rename(tmpHist, liveHist); rerr != nil {
+		return nil, rerr
 	}
 
 	// A tiny manifest in the archive so the round is self-describing. indent=2,

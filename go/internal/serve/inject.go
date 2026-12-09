@@ -40,7 +40,7 @@ const (
 // Note the two-space indent before continuation lines, so
 // the bytes are identical.
 const mermaidHeadTags = `<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+  <script src="/lib/vendor/svg-pan-zoom.min.js"></script>
   <link rel="stylesheet" href="/lib/mermaid.css">`
 
 // A page "uses mermaid" if it contains a class="mermaid" block.

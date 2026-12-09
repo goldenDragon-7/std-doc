@@ -24,9 +24,18 @@ import (
 func cmdBundleCodraw(args []string) error {
 	dir := "go/stddoc-lib/lib/codraw"
 	for i := 0; i < len(args); i++ {
-		if args[i] == "--dir" && i+1 < len(args) {
+		switch args[i] {
+		case "--dir":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--dir needs a value")
+			}
 			dir = args[i+1]
 			i++
+		default:
+			if err := rejectUnknownFlag(args[i]); err != nil {
+				return err
+			}
+			return fmt.Errorf("unexpected argument %q for stddoc bundle-codraw", args[i])
 		}
 	}
 	entry := filepath.Join(dir, "codraw-glue.js")

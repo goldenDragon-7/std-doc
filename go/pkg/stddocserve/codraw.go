@@ -120,7 +120,7 @@ func toIntLoose(v any) int {
 func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, rest string) {
 	trimmed := strings.TrimPrefix(rest, "/board/")
 	if trimmed == "" || trimmed == rest {
-		h.writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "error": "board id required"})
+		h.writeJSON(w, r, http.StatusNotFound, map[string]any{"ok": false, "error": "board id required"})
 		return
 	}
 	slash := strings.IndexByte(trimmed, '/')
@@ -140,7 +140,7 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 	seedErr := seedBoardSceneLocked(scenePath, m, boardID)
 	h.boardMu.Unlock()
 	if seedErr != nil {
-		h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": seedErr.Error()})
+		h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": seedErr.Error()})
 		return
 	}
 
@@ -150,20 +150,26 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 		scene, err := readBoardScene(scenePath)
 		h.boardMu.Unlock()
 		if err != nil {
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		h.writeJSON(w, http.StatusOK, scene)
+		h.writeJSON(w, r, http.StatusOK, scene)
 		return
 
 	case (r.Method == http.MethodPut || r.Method == http.MethodPost) && (boardRest == "/scene" || strings.HasPrefix(boardRest, "/scene?")):
+		r.Body = http.MaxBytesReader(w, r.Body, 16<<20)
 		var incoming map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&incoming); err != nil {
-			h.writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid json"})
+			if isMaxBytesError(err) {
+				h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
 			return
 		}
 		if incoming == nil {
-			incoming = map[string]any{}
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
 		}
 		h.boardMu.Lock()
 		rev := 1
@@ -176,44 +182,72 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 		}
 		b, err := json.MarshalIndent(incoming, "", "  ")
 		if err == nil {
-			tmp := fmt.Sprintf("%s.tmp.%d", scenePath, time.Now().UnixNano())
-			if werr := os.WriteFile(tmp, b, 0o644); werr == nil {
-				err = os.Rename(tmp, scenePath)
-			} else {
-				err = werr
-			}
+			err = writeFileAtomic(scenePath, b, 0o644)
 		}
 		h.boardMu.Unlock()
 		if err != nil {
-			h.writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
 		h.touchMount(m.Slug)
 		h.PublishEvent(m.Slug, "board", map[string]any{"board": boardID, "_rev": rev})
-		h.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "_rev": rev, "board": boardID})
+		h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "_rev": rev, "board": boardID})
 		return
 
 	case r.Method == http.MethodPost && (boardRest == "/feedback" || strings.HasPrefix(boardRest, "/feedback?")):
+		r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
 		var msg map[string]any
 		if err := json.NewDecoder(r.Body).Decode(&msg); err != nil {
-			msg = map[string]any{}
+			if isMaxBytesError(err) {
+				h.writeJSON(w, r, http.StatusRequestEntityTooLarge, map[string]any{"ok": false, "error": "request body too large"})
+				return
+			}
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		if msg == nil {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "invalid JSON object"})
+			return
+		}
+		rawText, ok := msg["text"].(string)
+		if !ok || strings.TrimSpace(rawText) == "" {
+			h.writeJSON(w, r, http.StatusBadRequest, map[string]any{"ok": false, "error": "text must be a non-empty string"})
+			return
 		}
 		entry := map[string]any{
 			"ts":    time.Now().Format("2006-01-02T15:04:05"),
-			"text":  strings.TrimSpace(fmt.Sprint(msg["text"])),
+			"text":  strings.TrimSpace(rawText),
 			"ref":   msg["ref"],
 			"rev":   msg["rev"],
 			"board": boardID,
 		}
-		if b, err := json.Marshal(entry); err == nil {
-			if f, ferr := os.OpenFile(feedbackPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); ferr == nil {
-				_, _ = f.Write(append(b, '\n'))
-				_ = f.Close()
+		b, err := json.Marshal(entry)
+		if err != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		line := append(b, '\n')
+		if err := os.MkdirAll(filepath.Dir(feedbackPath), 0o755); err != nil {
+			h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+			return
+		}
+		h.inboxMu.Lock()
+		f, ferr := os.OpenFile(feedbackPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		var werr, cerr error
+		if ferr == nil {
+			_, werr = f.Write(line)
+			cerr = f.Close()
+		}
+		h.inboxMu.Unlock()
+		for _, writeErr := range []error{ferr, werr, cerr} {
+			if writeErr != nil {
+				h.writeJSON(w, r, http.StatusInternalServerError, map[string]any{"ok": false, "error": writeErr.Error()})
+				return
 			}
 		}
 		h.touchMount(m.Slug)
 		h.PublishEvent(m.Slug, "feedback", entry)
-		h.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "board": boardID})
+		h.writeJSON(w, r, http.StatusOK, map[string]any{"ok": true, "board": boardID})
 		return
 
 	case r.Method == http.MethodGet || r.Method == http.MethodHead:
@@ -227,14 +261,35 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 			rel = "index.html"
 		}
 		if rel == "index.html" && h.basePrefix != "" {
-			raw, err := os.ReadFile(filepath.Join(codrawRoot, "index.html"))
+			base, err := filepath.Abs(codrawRoot)
+			if err != nil {
+				http.Error(w, "404 codraw index unavailable", http.StatusNotFound)
+				return
+			}
+			realRoot, err := filepath.EvalSymlinks(base)
+			if err != nil {
+				http.Error(w, "404 codraw index unavailable", http.StatusNotFound)
+				return
+			}
+			target := filepath.Join(base, "index.html")
+			realTarget, err := filepath.EvalSymlinks(target)
+			if err != nil {
+				http.Error(w, "404 codraw index unavailable", http.StatusNotFound)
+				return
+			}
+			if realTarget != realRoot && !strings.HasPrefix(realTarget, realRoot+string(filepath.Separator)) {
+				http.Error(w, "403 forbidden", http.StatusForbidden)
+				return
+			}
+			raw, err := os.ReadFile(realTarget)
 			if err != nil {
 				http.Error(w, "404 codraw index unavailable", http.StatusNotFound)
 				return
 			}
 			body := []byte(strings.ReplaceAll(string(raw), `"/vendor/`, `"`+h.basePrefix+`/vendor/`))
-			h.commonHeaders(w)
+			h.commonHeaders(w, r)
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("ETag", computeETag(body))
 			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
 			w.WriteHeader(http.StatusOK)
 			if r.Method != http.MethodHead {
@@ -242,10 +297,37 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 			}
 			return
 		}
-		h.serveStaticFile(w, r, codrawRoot, rel, false, "")
+		h.serveStaticFile(w, r, codrawRoot, rel, false, "", true)
 		return
 
 	default:
-		h.writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
+		h.writeJSON(w, r, http.StatusMethodNotAllowed, map[string]any{"ok": false, "error": "method not allowed"})
 	}
+}
+
+func writeFileAtomic(dst string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, filepath.Base(dst)+".tmp.*")
+	if err != nil {
+		return err
+	}
+	tmpName := f.Name()
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	_ = os.Chmod(tmpName, perm)
+	if err := os.Rename(tmpName, dst); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	return nil
 }

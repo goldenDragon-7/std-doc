@@ -21,6 +21,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // version is stamped at build time via -ldflags "-X main.version=…".
@@ -41,8 +42,7 @@ func run(args []string) error {
 	cmd, rest := args[0], args[1:]
 	switch cmd {
 	case "version", "--version", "-v":
-		fmt.Println("stddoc", version)
-		return nil
+		return cmdVersion(rest)
 	case "publish":
 		return cmdPublish(rest)
 	case "lint":
@@ -74,4 +74,23 @@ func run(args []string) error {
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
+}
+
+func cmdVersion(args []string) error {
+	for _, a := range args {
+		if err := rejectUnknownFlag(a); err != nil {
+			return err
+		}
+		return fmt.Errorf("unexpected argument %q for stddoc version", a)
+	}
+	fmt.Println("stddoc", version)
+	return nil
+}
+
+// rejectUnknownFlag returns a clean error if arg looks like an unrecognized CLI flag.
+func rejectUnknownFlag(arg string) error {
+	if strings.HasPrefix(arg, "-") {
+		return fmt.Errorf("unknown flag: %s", arg)
+	}
+	return nil
 }

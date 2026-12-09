@@ -3302,12 +3302,12 @@
       "esc": "id",
       "default": "detail"
     },
-    "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('dlg-",
+    "' command='show-modal' data-cf-dlg='dlg-",
     {
       "esc": "id",
       "default": "detail"
     },
-    "').showModal()\">",
+    "' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype)){var d=document.getElementById(this.dataset.cfDlg);if(d)d.showModal();}\">",
     {
       "esc": "trigger",
       "default": "Inspect Details"
@@ -5100,12 +5100,12 @@
       "esc": "id",
       "default": "drawer"
     },
-    "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('drw-",
+    "' command='show-modal' data-cf-dlg='drw-",
     {
       "esc": "id",
       "default": "drawer"
     },
-    "').showModal()\"><span class='sdrawer-btn-ico' aria-hidden='true'>&#9776;</span>",
+    "' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype)){var d=document.getElementById(this.dataset.cfDlg);if(d)d.showModal();}\"><span class='sdrawer-btn-ico' aria-hidden='true'>&#9776;</span>",
     {
       "esc": "trigger",
       "default": "Open Drawer"
@@ -6268,7 +6268,7 @@
       "body": [
         "<a class='sprog-link' href='",
         {
-          "esc": "href"
+          "safe_href": "href"
         },
         "'>",
         {
@@ -6460,7 +6460,7 @@
           "body": [
             "<li><a class='tlaunch-link' href='",
             {
-              "esc": "href"
+              "safe_href": "href"
             },
             "'><span class='tlaunch-lbl'>",
             {
@@ -6525,12 +6525,12 @@
               "esc": "id",
               "default": "fig"
             },
-            "' command='show-modal' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype))document.getElementById('ffz-",
+            "' command='show-modal' data-cf-dlg='ffz-",
             {
               "esc": "id",
               "default": "fig"
             },
-            "').showModal()\">&#x26F6; Zoom</button>"
+            "' onclick=\"if(!('commandForElement' in HTMLButtonElement.prototype)){var d=document.getElementById(this.dataset.cfDlg);if(d)d.showModal();}\">&#x26F6; Zoom</button>"
           ]
         },
         "</div>"
@@ -6581,7 +6581,7 @@
       "then": [
         "<img class='fframe-img' src='",
         {
-          "esc": "src"
+          "safe_src": "src"
         },
         "' alt='",
         {
@@ -6686,7 +6686,7 @@
           "then": [
             "<img class='fframe-img' src='",
             {
-              "esc": "src"
+              "safe_src": "src"
             },
             "' alt='",
             {
@@ -6776,7 +6776,7 @@
           "then": [
             "<a class='clist-title' href='",
             {
-              "esc": "href"
+              "safe_href": "href"
             },
             "'>",
             {
@@ -6934,7 +6934,7 @@
       ]
     },
     "</div><script>",
-    "(function(){var s=document.currentScript;if(!s)return;var r=s.parentElement;var btns=r.querySelectorAll('.tsw-btn');function sync(id){btns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-style-id')===id?'true':'false');});}function apply(id){if(!id)return;document.documentElement.setAttribute('data-style',id);try{localStorage.setItem('stddoc-style',id);}catch(e){}sync(id);}btns.forEach(function(b){b.addEventListener('click',function(){apply(b.getAttribute('data-style-id'));});});var cur=document.documentElement.getAttribute('data-style')||document.documentElement.getAttribute('data-style-default')||'';try{var st=localStorage.getItem('stddoc-style');if(st)cur=st;}catch(e){}sync(cur);})();",
+    "(function(){var s=document.currentScript;if(!s)return;var r=s.parentElement;var btns=r.querySelectorAll('.tsw-btn');var el=document.documentElement;var sc=window.__cfDocId||el.getAttribute('data-cf-doc-id');if(!sc){var p=(window.location&&window.location.pathname)||'/';var m=p.match(/^((?:\\/[^/]+)?\\/d\\/[^/]+)(?:\\/|$)/);sc=m?m[1]:(p.replace(/\\/[^/]*$/,'')||'/');}var lk='stddoc-style:'+sc;function sync(id){btns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-style-id')===id?'true':'false');});}function apply(id){if(!id)return;el.setAttribute('data-style',id);if(typeof window.__stddocSetStyle==='function'){window.__stddocSetStyle(id);}else{try{localStorage.setItem(lk,id);}catch(e){}}sync(id);}btns.forEach(function(b){b.addEventListener('click',function(){apply(b.getAttribute('data-style-id'));});});var cur=el.getAttribute('data-style')||el.getAttribute('data-style-default')||'';try{var st=localStorage.getItem(lk);if(st){cur=st;el.setAttribute('data-style',st);}}catch(e){}sync(cur);})();",
     "</script></div>"
   ]
 }

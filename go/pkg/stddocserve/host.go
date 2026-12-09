@@ -13,6 +13,7 @@ package stddocserve
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -135,6 +136,7 @@ type Host struct {
 	mounts map[string]*Mount
 
 	boardMu sync.Mutex // guards per-board scene read-modify-write
+	inboxMu sync.Mutex // guards inbox.jsonl atomic line appends
 
 	sseMu      sync.RWMutex
 	sseSubs    map[string]map[chan sseEvent]struct{}
@@ -474,7 +476,7 @@ func (h *Host) ReadInbox(slug string) ([]InboxEntry, error) {
 			continue
 		}
 		var item InboxEntry
-		if json.Unmarshal([]byte(line), &item) == nil {
+		if json.Unmarshal([]byte(line), &item) == nil && item != nil {
 			entries = append(entries, item)
 		}
 	}
@@ -541,12 +543,19 @@ func (h *Host) LoadManifest() error {
 	}
 	var mf manifestFile
 	if err := json.Unmarshal(raw, &mf); err != nil {
-		return err
+		quarantine := fmt.Sprintf("%s.corrupt-%d", h.manifestPath, time.Now().UTC().UnixNano())
+		if rerr := os.Rename(h.manifestPath, quarantine); rerr != nil {
+			return fmt.Errorf("quarantine corrupt manifest: %w (unmarshal: %v)", rerr, err)
+		}
+		h.mu.Lock()
+		h.mounts = make(map[string]*Mount)
+		h.mu.Unlock()
+		return nil
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for _, m := range mf.Mounts {
-		if m.Slug == "" || m.Dir == "" {
+		if m.Slug == "" || SanitizeSlug(m.Slug) != m.Slug || m.Dir == "" {
 			continue
 		}
 		info, serr := os.Stat(m.Dir)
@@ -731,7 +740,7 @@ func readInboxLines(path string) ([]inboxLine, error) {
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 8*1024*1024)
 	for sc.Scan() {
-		b := sc.Bytes()
+		b := bytes.TrimSpace(sc.Bytes())
 		if len(b) == 0 {
 			continue
 		}

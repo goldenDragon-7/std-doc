@@ -25,26 +25,23 @@ package gate
 
 import (
 	"fmt"
+	"io"
 	"regexp"
 	"sort"
 	"strings"
+	"unicode/utf8"
+
+	"golang.org/x/net/html"
 )
 
 var (
-	// reDep: a reference that a frozen page FETCHES on open — the exfil surface.
-	// Three shapes, each external (https?:) or root-relative (/):
-	//   • src=…      — any element that loads a resource (script/img/iframe/…).
-	//   • <link|base href=… — a stylesheet/icon/preload/base URL: an ASSET LOAD.
-	//   • url(https://…) — a CSS remote font/image phones home too (needs `//`
-	//     so authored prose `url(https:)` is not a leak).
-	// A reader-clickable <a href="https://…"> is DELIBERATELY not here (finding
-	// 2026-08-12 NEW 2): an anchor navigates only when clicked and fetches
-	// nothing on load, so a document may cite the web and still freeze. Only
-	// href on the loader elements <link>/<base> is a phone-home.
-	reDep = regexp.MustCompile(`(?i)src\s*=\s*['"](?:/|https?:)|<(?:link|base)\b[^>]*?\shref\s*=\s*['"](?:/|https?:)|url\(\s*['"]?https?://`)
 	reMermaid = regexp.MustCompile(`(?i)<div\s+class=['"]mermaid['"]\s*>`)
-	// reScript isolates inline <script>…</script> bodies for the exfil pass.
-	reScript = regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script>`)
+	// reCSSURL flags CSS url(...) fetching http://, https://, or protocol-relative //.
+	reCSSURL = regexp.MustCompile(`(?i)url\(\s*['"]?\s*(?:https?:)?//`)
+	// reCSSImport flags CSS @import referencing http://, https://, or //.
+	reCSSImport = regexp.MustCompile(`(?i)@import(?:(?:\s*url\(\s*['"]?|\s*['"])|\s+)\s*(?:https?:)?//`)
+	// reMetaRefreshURL flags <meta http-equiv="refresh" content="0;url=https://..."> or // or /.
+	reMetaRefreshURL = regexp.MustCompile(`(?i)\burl\s*=\s*['"]?\s*(?:https?:|//|/)`)
 	// reInlineHTTP: an http(s) URL used as a value inside a script — preceded by
 	// a quote, '=', '(' or backtick. Captures the URL (group 1) for naming.
 	reInlineHTTP = regexp.MustCompile("(?i)['\"`=(]\\s*(https?://[a-z0-9.\\-]+)")
@@ -54,21 +51,212 @@ var (
 )
 
 // Scan returns the external-reference substrings found in html (empty == clean).
-// Pass 1 is the attribute/CSS detector; pass 2 catches value-shaped http(s)
-// URLs inside inline <script> blocks (inline-exfil), excluding www.w3.org.
-func Scan(html string) []string {
-	if html == "" {
+// Uses the HTML5 tokenizer so both quoted and unquoted attributes are inspected
+// while prose inside <code>/<p> is never false-flagged.
+func Scan(htmlStr string) []string {
+	if htmlStr == "" {
 		return nil
 	}
-	leaks := reDep.FindAllString(html, -1)
-	for _, sm := range reScript.FindAllStringSubmatch(html, -1) {
-		for _, m := range reInlineHTTP.FindAllStringSubmatch(sm[1], -1) {
-			if !reW3.MatchString(m[1]) {
-				leaks = append(leaks, m[1])
+	var leaks []string
+	z := html.NewTokenizer(strings.NewReader(htmlStr))
+	inScript := false
+	inStyle := false
+	for {
+		tt := z.Next()
+		switch tt {
+		case html.ErrorToken:
+			if z.Err() == io.EOF {
+				return leaks
+			}
+			return leaks
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tagBytes, hasAttr := z.TagName()
+			tag := strings.ToLower(string(tagBytes))
+			if tt == html.StartTagToken {
+				switch tag {
+				case "script":
+					inScript = true
+				case "style":
+					inStyle = true
+				}
+			}
+			var metaEquiv, metaContent string
+			for hasAttr {
+				var kb, vb []byte
+				kb, vb, hasAttr = z.TagAttr()
+				key := strings.ToLower(string(kb))
+				val := string(vb)
+				switch {
+				case key == "src":
+					if isExternalRef(val) {
+						leaks = append(leaks, key+"="+val)
+					}
+				case key == "srcset":
+					for _, cand := range strings.Split(val, ",") {
+						fields := strings.Fields(cand)
+						if len(fields) > 0 && isExternalRef(fields[0]) {
+							leaks = append(leaks, key+"="+fields[0])
+						}
+					}
+				case (key == "href" || key == "xlink:href" || strings.HasSuffix(key, ":href")) && tag != "a" && tag != "area":
+					if isExternalRef(val) {
+						leaks = append(leaks, key+"="+val)
+					}
+				case key == "data" && tag == "object":
+					if isExternalRef(val) {
+						leaks = append(leaks, key+"="+val)
+					}
+				case key == "poster" && tag == "video":
+					if isExternalRef(val) {
+						leaks = append(leaks, key+"="+val)
+					}
+				case key == "style":
+					leaks = append(leaks, scanCSSLeaks(val)...)
+				case strings.Contains(strings.ToLower(val), "url("):
+					leaks = append(leaks, reCSSURL.FindAllString(val, -1)...)
+				}
+				if tag == "meta" {
+					switch key {
+					case "http-equiv":
+						metaEquiv = val
+					case "content":
+						metaContent = val
+					}
+				}
+			}
+			if tag == "meta" && strings.EqualFold(strings.TrimSpace(metaEquiv), "refresh") {
+				leaks = append(leaks, reMetaRefreshURL.FindAllString(metaContent, -1)...)
+			}
+		case html.EndTagToken:
+			tagBytes, _ := z.TagName()
+			switch strings.ToLower(string(tagBytes)) {
+			case "script":
+				inScript = false
+			case "style":
+				inStyle = false
+			}
+		case html.TextToken:
+			txt := string(z.Text())
+			if inStyle {
+				leaks = append(leaks, scanCSSLeaks(txt)...)
+			}
+			if inScript {
+				for _, m := range reInlineHTTP.FindAllStringSubmatch(txt, -1) {
+					if !reW3.MatchString(m[1]) {
+						leaks = append(leaks, m[1])
+					}
+				}
 			}
 		}
 	}
+}
+
+func scanCSSLeaks(css string) []string {
+	var leaks []string
+	leaks = append(leaks, reCSSURL.FindAllString(css, -1)...)
+	leaks = append(leaks, reCSSImport.FindAllString(css, -1)...)
+	if norm := normalizeCSSForScan(css); norm != css {
+		leaks = append(leaks, reCSSURL.FindAllString(norm, -1)...)
+		leaks = append(leaks, reCSSImport.FindAllString(norm, -1)...)
+	}
 	return leaks
+}
+
+// normalizeCSSForScan strips CSS block comments (including unclosed /*...) and
+// decodes CSS Syntax Level 3 backslash escapes so obfuscated url(...) and
+// @import references cannot slip past the freeze gate.
+func normalizeCSSForScan(raw string) string {
+	var stripped strings.Builder
+	stripped.Grow(len(raw))
+	for i := 0; i < len(raw); {
+		if i+1 < len(raw) && raw[i] == '/' && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 {
+				break
+			}
+			i += 2 + end + 2
+			continue
+		}
+		stripped.WriteByte(raw[i])
+		i++
+	}
+	s := stripped.String()
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		if i+1 >= len(s) {
+			b.WriteRune(utf8.RuneError)
+			break
+		}
+		if isHexByte(s[i+1]) {
+			val := 0
+			j := i + 1
+			for k := 0; k < 6 && j < len(s) && isHexByte(s[j]); k++ {
+				val = val*16 + hexByteVal(s[j])
+				j++
+			}
+			if j+1 < len(s) && s[j] == '\r' && s[j+1] == '\n' {
+				j += 2
+			} else if j < len(s) && (s[j] == ' ' || s[j] == '\t' || s[j] == '\r' || s[j] == '\n' || s[j] == '\f') {
+				j++
+			}
+			if val == 0 || val > 0x10FFFF || (val >= 0xD800 && val <= 0xDFFF) {
+				b.WriteRune(utf8.RuneError)
+			} else {
+				b.WriteRune(rune(val))
+			}
+			i = j
+			continue
+		}
+		if s[i+1] == '\r' && i+2 < len(s) && s[i+2] == '\n' {
+			i += 3
+			continue
+		}
+		if s[i+1] == '\r' || s[i+1] == '\n' || s[i+1] == '\f' {
+			i += 2
+			continue
+		}
+		r, w := utf8.DecodeRuneInString(s[i+1:])
+		b.WriteRune(r)
+		i += 1 + w
+	}
+	return b.String()
+}
+
+func isHexByte(c byte) bool {
+	return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+func hexByteVal(c byte) int {
+	switch {
+	case c >= '0' && c <= '9':
+		return int(c - '0')
+	case c >= 'a' && c <= 'f':
+		return int(c-'a') + 10
+	default:
+		return int(c-'A') + 10
+	}
+}
+
+func isExternalRef(raw string) bool {
+	var b strings.Builder
+	b.Grow(len(raw))
+	for _, r := range raw {
+		if r <= 0x20 || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	v := strings.ToLower(b.String())
+	return strings.HasPrefix(v, "http://") ||
+		strings.HasPrefix(v, "https://") ||
+		strings.HasPrefix(v, "//") ||
+		strings.HasPrefix(v, "/")
 }
 
 // HasMermaid reports whether html still carries a live (un-baked) mermaid source

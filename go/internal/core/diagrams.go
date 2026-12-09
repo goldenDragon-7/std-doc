@@ -55,7 +55,7 @@ func statetrackSource(block *wire.OrderedMap, ctx *template.Ctx) (string, error)
 		if _, ok := st.Get("id"); ok {
 			label = str(st, "id")
 		}
-		lines = append(lines, sid+`: "`+label+`"`)
+		lines = append(lines, sid+`: "`+d2Quote(label)+`"`)
 		if truthy(get(st, "ent")) {
 			color, err := ctx.Palette.Color(str(st, "ent"))
 			if err != nil {
@@ -69,7 +69,7 @@ func statetrackSource(block *wire.OrderedMap, ctx *template.Ctx) (string, error)
 		if len(tr) >= 2 {
 			edge := d2Ident(arrStr(tr, 0)) + " -> " + d2Ident(arrStr(tr, 1))
 			if len(tr) >= 3 && truthy(tr[2]) {
-				edge += `: "` + arrStr(tr, 2) + `"`
+				edge += `: "` + d2Quote(arrStr(tr, 2)) + `"`
 			}
 			lines = append(lines, edge)
 		}
@@ -104,7 +104,7 @@ func swimlaneSource(block *wire.OrderedMap, ctx *template.Ctx) (string, error) {
 			color = c
 		}
 		key := d2Ident(name)
-		lines = append(lines, key+`: "`+name+`" {`)
+		lines = append(lines, key+`: "`+d2Quote(name)+`" {`)
 		lines = append(lines, `  style.fill: "`+color+`"`)
 		prev := ""
 		havePrev := false
@@ -116,7 +116,7 @@ func swimlaneSource(block *wire.OrderedMap, ctx *template.Ctx) (string, error) {
 				step = wire.PyStr(stepv)
 			}
 			skey := d2Ident(name + "_" + step)
-			lines = append(lines, `  `+skey+`: "`+step+`"`)
+			lines = append(lines, `  `+skey+`: "`+d2Quote(step)+`"`)
 			if havePrev {
 				lines = append(lines, "  "+prev+" -> "+skey)
 			}
@@ -144,4 +144,16 @@ func swimlaneRender(block *wire.OrderedMap, ctx *template.Ctx) (string, error) {
 		return d2DiagramCard(svg, label), nil
 	}
 	return d2SourceBlock(src, label, ""), nil
+}
+
+// d2Quote escapes backslashes, double quotes, and newlines for double-quoted D2
+// node/edge labels while leaving ordinary strings byte-identical.
+func d2Quote(s string) string {
+	return strings.NewReplacer(
+		`\`, `\\`,
+		`"`, `\"`,
+		"\r\n", `\n`,
+		"\n", `\n`,
+		"\r", `\n`,
+	).Replace(s)
 }

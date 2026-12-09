@@ -84,6 +84,29 @@ func ago(ts, now int64) string {
 	}
 }
 
+func truncateRunes(s string, max int) string {
+	if max <= 0 {
+		return ""
+	}
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max-1]) + "…"
+}
+
+func formatLiveDocs(w io.Writer, live []*liveDoc, now int64) {
+	fmt.Fprintf(w, "%-6s %5s  %-22s %-11s %s\n", "PORT", "PAGES", "NOTE", "LAST TOUCH", "DIR")
+	for _, d := range live {
+		note := d.Note
+		if note == "" {
+			note = "—"
+		}
+		note = truncateRunes(note, 22)
+		fmt.Fprintf(w, "%-6d %5d  %-22s %-11s %s\n", d.Port, d.Pages, note, ago(d.LastTouch, now), d.Dir)
+	}
+}
+
 // List sweeps the std-doc serving band and writes one row per live server. It is
 // the "whose server is this?" answer that used to require ps + grep: with more
 // than one doc alive — especially two sessions on one machine — there was no way
@@ -120,16 +143,6 @@ func List(w io.Writer) error {
 	}
 
 	now := time.Now().Unix()
-	fmt.Fprintf(w, "%-6s %5s  %-22s %-11s %s\n", "PORT", "PAGES", "NOTE", "LAST TOUCH", "DIR")
-	for _, d := range live {
-		note := d.Note
-		if note == "" {
-			note = "—"
-		}
-		if len(note) > 22 {
-			note = note[:21] + "…"
-		}
-		fmt.Fprintf(w, "%-6d %5d  %-22s %-11s %s\n", d.Port, d.Pages, note, ago(d.LastTouch, now), d.Dir)
-	}
+	formatLiveDocs(w, live, now)
 	return nil
 }

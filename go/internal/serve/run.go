@@ -14,6 +14,13 @@ import (
 // heartbeatInterval default cadence (5s).
 const heartbeatInterval = 5 * time.Second
 
+func newHTTPServer(handler http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+}
+
 // Run injects the feedback library into dir and serves it: a behavior-compatible
 // the native inject + serve + heartbeat layer, in one process, zero Python.
 func Run(dir string, opt Options) error {
@@ -100,7 +107,7 @@ func Run(dir string, opt Options) error {
 	// the caller explicitly asked to be tied to it.
 	go srv.watchdog(opt.IdleTimeout, os.Getppid(), opt.ExitWithParent)
 
-	httpSrv := &http.Server{Handler: srv}
+	httpSrv := newHTTPServer(srv)
 
 	inbox := filepath.Join(feedbackDir, "inbox.jsonl")
 	history := filepath.Join(feedbackDir, "history.json")

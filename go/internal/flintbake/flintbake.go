@@ -27,7 +27,7 @@ import (
 
 // bakeTimeout bounds a single chart render so a pathological spec can never hang
 // a publish/freeze.
-const bakeTimeout = 30 * time.Second
+var bakeTimeout = 30 * time.Second
 
 // Renderer returns a bake function bound to a library root. The returned closure
 // turns a Flint chart spec (raw JSON) into an inline SVG string, or returns a

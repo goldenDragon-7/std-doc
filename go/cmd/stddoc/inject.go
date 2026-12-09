@@ -17,16 +17,30 @@ import (
 func cmdInject(args []string) error {
 	recursive := false
 	rest := []string{}
+	endOfFlags := false
 	for _, a := range args {
-		switch a {
-		case "--recursive", "-r":
-			recursive = true
-		default:
-			rest = append(rest, a)
+		if !endOfFlags {
+			if a == "--" {
+				endOfFlags = true
+				continue
+			}
+			switch a {
+			case "--recursive", "-r":
+				recursive = true
+				continue
+			default:
+				if err := rejectUnknownFlag(a); err != nil {
+					return err
+				}
+			}
 		}
+		rest = append(rest, a)
 	}
 	if len(rest) < 1 {
 		return fmt.Errorf("usage: stddoc inject <dir> [--recursive|-r]")
+	}
+	if len(rest) > 1 {
+		return fmt.Errorf("unexpected argument %q for stddoc inject", rest[1])
 	}
 	return serve.Inject(rest[0], recursive)
 }

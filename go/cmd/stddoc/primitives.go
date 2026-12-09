@@ -28,12 +28,20 @@ func cmdPrimitives(args []string) error {
 	plugins := ""
 	countJSON := false
 	for i := 0; i < len(args); i++ {
-		switch {
-		case args[i] == "--plugins" && i+1 < len(args):
+		switch args[i] {
+		case "--plugins":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--plugins needs a value")
+			}
 			plugins = args[i+1]
 			i++
-		case args[i] == "--count":
+		case "--count":
 			countJSON = true
+		default:
+			if err := rejectUnknownFlag(args[i]); err != nil {
+				return err
+			}
+			return fmt.Errorf("unexpected argument %q for stddoc primitives", args[i])
 		}
 	}
 	root, err := resolveLibRoot(plugins)

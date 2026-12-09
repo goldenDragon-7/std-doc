@@ -10,6 +10,7 @@ import (
 	"stddoc/internal/library"
 	"stddoc/internal/palette"
 	"stddoc/internal/registry"
+	"stddoc/internal/template"
 	"stddoc/internal/wire"
 )
 
@@ -143,6 +144,9 @@ func lintDocWithLib(doc *wire.OrderedMap, reg *registry.Registry, lib *library.L
 	// palette avoids both the false positive and the missed real one.
 	palMap, _ := get(doc, "palette").(*wire.OrderedMap)
 	pal := palette.New(palMap)
+	for _, perr := range pal.Validate() {
+		out = append(out, errf("<doc>", "palette: %s", perr))
+	}
 	// the accepted evidence vocabulary for this doc (canonical five ∪ any the
 	// doc declares in evidence_levels), computed once and used by the citation
 	// check below — CARRIED-4.
@@ -399,15 +403,20 @@ func lintSuite(doc *wire.OrderedMap) []registry.Finding {
 	if !ok {
 		return []registry.Finding{errf("<doc>", "suite must be a JSON object")}
 	}
+	var out []registry.Finding
+	if brandHref := str(suite, "brand_href"); brandHref != "" {
+		if _, err := template.ValidateHref(brandHref); err != nil {
+			out = append(out, errf("<doc>", "suite.brand_href: %s", err.Error()))
+		}
+	}
 	iv, hasItems := suite.Get("items")
 	if !hasItems || iv == nil {
-		return nil
+		return out
 	}
 	items, ok := iv.([]any)
 	if !ok {
-		return []registry.Finding{errf("<doc>", "suite.items must be a list")}
+		return append(out, errf("<doc>", "suite.items must be a list"))
 	}
-	var out []registry.Finding
 	for i, itemV := range items {
 		it, ok := omap(itemV)
 		if !ok {
@@ -417,8 +426,11 @@ func lintSuite(doc *wire.OrderedMap) []registry.Finding {
 		if str(it, "label") == "" {
 			out = append(out, errf("<doc>", "suite.items[%d] missing required 'label'", i))
 		}
-		if str(it, "href") == "" {
+		href := str(it, "href")
+		if href == "" {
 			out = append(out, errf("<doc>", "suite.items[%d] missing required 'href'", i))
+		} else if _, err := template.ValidateHref(href); err != nil {
+			out = append(out, errf("<doc>", "suite.items[%d].href: %s", i, err.Error()))
 		}
 	}
 	return out

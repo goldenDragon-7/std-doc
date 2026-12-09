@@ -135,7 +135,7 @@
   position: fixed;
   right: 18px;
   bottom: 78px;
-  width: 380px;
+  width: min(380px, calc(100vw - 24px));
   /* Fixed height so the panel doesn't resize when you switch tabs */
   height: min(540px, calc(100vh - 110px));
   background: var(--surface, #1b2333);
@@ -185,6 +185,23 @@
 }
 .cf-tab:hover { color: var(--fg, #1a1a1a); }
 .cf-tab.cf-tab-active { color: var(--glow, #b14000); border-bottom-color: var(--glow, #b14000); font-weight: 600; }
+.cf-awaiting-badge {
+  display: inline-block;
+  background: rgba(251, 191, 36, 0.22);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  font-size: 10.5px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-left: 4px;
+  min-width: 16px;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+.cf-awaiting-badge:empty { display: none; }
 
 /* Identity row — who you're signing comments as. Quiet by default; the input
    reads as a signature line, not a form field. */
@@ -424,7 +441,7 @@
 .cf-editor {
   position: fixed;
   z-index: 2147483643;
-  width: 320px;
+  width: min(320px, calc(100vw - 24px));
   background: var(--surface, #1b2333);
   border: 1px solid var(--line, #33405a);
   border-radius: 10px;
@@ -585,6 +602,7 @@ body.cf-elem-mode {
   align-items: center;
   gap: 10px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  max-width: calc(100vw - 24px);
   z-index: 2147483644;
   opacity: 0;
   pointer-events: none;
@@ -624,6 +642,7 @@ body.cf-elem-mode {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: calc(100vw - 24px);
   z-index: 2147483646;
 }
 .cf-reload-banner.cf-visible {
@@ -673,6 +692,7 @@ body.cf-elem-mode {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: calc(100vw - 24px);
   z-index: 2147483645;
 }
 .cf-toast.cf-visible {
@@ -844,29 +864,50 @@ body.cf-elem-mode {
    badge count alone carries the whole message. */
 @media (prefers-reduced-motion: reduce) {
   #cf-toggle.cf-captured,
-  #cf-badge.cf-captured { animation: none; }
+  #cf-badge.cf-captured,
+  .cf-out-dot,
+  .cf-pulse,
+  #cf-toggle.cf-present::after { animation: none; }
 }
 
 /* ---------------- Threaded history (you → reply conversation) ----------------
    Each answered comment renders as a pair of bubbles: the reader's note, then
    the agent's reply. Clear, scannable, and click-to-jump (cross-page aware). */
-   NOTE: the feedback panel is a LIGHT surface (#1a1a1a text, var(--glow, #b14000) accent,
-   warm borders) — these bubbles MUST use dark text on light fills. Do not reach
-   for the dark-page palette here (that was the contrast bug). */
 .cf-thread {
   margin: 0 0 14px; padding-bottom: 12px;
-  border-bottom: 1px solid #e9e4d8;
+  border-bottom: 1px solid var(--line, #33405a);
 }
 .cf-bubble {
   border-radius: 10px; padding: 9px 12px; margin: 6px 0;
   font-size: 13px; line-height: 1.5;
-  color: var(--fg, #1a1a1a);               /* explicit dark text — readable on the light panel */
+  color: var(--fg, #eef2f8);
 }
 .cf-bubble-who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
   font-size: 9.5px; text-transform: uppercase; letter-spacing: .1em;
-  margin-bottom: 3px; font-weight: 700;
+  margin-bottom: 4px; font-weight: 700;
 }
-.cf-bubble-text { color: var(--fg, #1a1a1a); }
+.cf-bubble-who-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cf-bubble-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  opacity: 0.85;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 10px;
+  color: var(--text-2, #cbd5e1);
+}
+.cf-bubble-text { color: var(--fg, #eef2f8); }
 .cf-you {
   background: rgba(255,255,255,.05);   /* subtle dark raised */
   border: 1px solid var(--line, #33405a);
@@ -881,7 +922,7 @@ body.cf-elem-mode {
 }
 .cf-reply:hover { border-color: var(--glow, #b14000); background: rgba(56,189,248,.18); }
 .cf-reply .cf-bubble-who { color: var(--glow, #b14000); }
-.cf-reply-title { font-weight: 600; color: var(--fg, #1a1a1a); }
+.cf-reply-title { font-weight: 600; color: var(--fg, #eef2f8); }
 .cf-bubble-desc { margin-top: 5px; font-size: 12px; color: var(--text-2, #cbd5e1); }
 .cf-bubble-page {
   margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--glow, #b14000);
@@ -889,6 +930,146 @@ body.cf-elem-mode {
 .cf-history-empty {
   padding: 22px 14px; text-align: center; font-size: 12.5px;
   color: var(--dim, #888); line-height: 1.6;
+}
+
+/* ---------------- Out-for-feedback section & divider in History ---------------- */
+.cf-out-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.05);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  margin-bottom: 2px;
+}
+.cf-out-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.20);
+}
+.cf-out-header-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.cf-out-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.cf-out-meta {
+  font-size: 11px;
+  color: var(--dim, #9aa7bd);
+}
+@keyframes cf-out-amber-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+  70%  { box-shadow: 0 0 0 6px rgba(251, 191, 36, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+}
+.cf-out-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fbbf24;
+  flex: 0 0 auto;
+  animation: cf-out-amber-pulse 1.6s ease-out infinite;
+}
+.cf-out-stale-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #fde68a;
+  background: rgba(217, 119, 6, 0.14);
+  border-left: 3px solid #f59e0b;
+  border-radius: 4px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cf-out-stale-note code {
+  background: rgba(251, 191, 36, 0.16);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.cf-out-stale-actions {
+  display: flex;
+  gap: 6px;
+}
+.cf-bubble-awaiting {
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px dashed rgba(251, 191, 36, 0.55);
+  margin-left: 0;
+  margin-bottom: 2px;
+}
+.cf-bubble-awaiting .cf-bubble-who {
+  color: #fde68a;
+}
+.cf-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  padding: 1px 7px;
+  white-space: nowrap;
+}
+.cf-status-pill.cf-status-awaiting {
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+.cf-bubble-quote {
+  font-size: 11.5px;
+  color: var(--dim, #9aa7bd);
+  border-left: 2px solid rgba(251, 191, 36, 0.45);
+  padding: 2px 7px;
+  margin: 4px 0 5px;
+  font-style: italic;
+  word-break: break-word;
+}
+.cf-bubble-quote.cf-bubble-quote-general {
+  font-style: normal;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--glow, #38bdf8);
+  border-left-color: var(--glow, #38bdf8);
+}
+.cf-history-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 6px;
+  color: var(--dim, #9aa7bd);
+}
+.cf-history-divider::before,
+.cf-history-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+.cf-history-divider::before {
+  background: linear-gradient(90deg, transparent, var(--line, #33405a));
+}
+.cf-history-divider::after {
+  background: linear-gradient(90deg, var(--line, #33405a), transparent);
+}
+.cf-history-divider-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dim, #9aa7bd);
+  white-space: nowrap;
 }
 
 /* ---------------- First-class whisper widget (inline panel) ----------------
@@ -948,15 +1129,47 @@ body.cf-elem-mode {
   color: var(--cf-whisper-accent-ink, var(--accent-ink, #fff));
 }
 
-/* processing banner ("Claude is on it") — was a light amber box; harmonize it
-   so it's readable on a dark host page too. */
-.cf-processing-banner { background: var(--cf-surface2); border-color: var(--cf-line); color: var(--cf-fg); }
-.cf-processing-banner strong, .cf-processing-body, .cf-processing-row { color: var(--cf-fg); }
-.cf-processing-meta { color: var(--cf-dim); }
-.cf-processing-status { background: var(--cf-accent-soft); border-left-color: var(--cf-accent); color: var(--cf-fg); }
-.cf-processing-details summary { color: var(--cf-dim); }
-.cf-processing-details summary:hover { color: var(--cf-fg); }
-.cf-processing-banner code { background: var(--cf-accent-soft); color: var(--cf-fg); }
-.cf-processing-banner.cf-processing-stale { background: var(--cf-surface2); border-color: var(--cf-accent); }
-.cf-stale-icon { background: var(--cf-accent); color: var(--cf-accent-ink); }
-.cf-spinner { border-color: var(--cf-line); border-top-color: var(--cf-accent); }
+/* processing banner ("out for feedback") — harmonized with dark panel palette */
+.cf-processing-banner { background: var(--surface2, #26324a); border-color: rgba(251, 191, 36, 0.35); color: var(--fg, #eef2f8); }
+.cf-processing-banner strong, .cf-processing-body, .cf-processing-row { color: var(--fg, #eef2f8); }
+.cf-processing-meta { color: var(--dim, #9aa7bd); margin-left: 0; }
+.cf-processing-status { background: rgba(217, 119, 6, 0.14); border-left-color: #f59e0b; color: #fde68a; }
+.cf-processing-details summary { color: var(--dim, #9aa7bd); }
+.cf-processing-details summary:hover { color: var(--fg, #eef2f8); }
+.cf-processing-banner code { background: rgba(251, 191, 36, 0.16); color: #fde68a; }
+.cf-processing-banner.cf-processing-stale { background: var(--surface2, #26324a); border-color: #f59e0b; }
+.cf-processing-banner.cf-processing-stale strong { color: #fde68a; }
+.cf-processing-banner.cf-processing-stale .cf-processing-meta { color: var(--dim, #9aa7bd); }
+.cf-processing-banner.cf-processing-stale .cf-processing-status { color: #fde68a; }
+.cf-processing-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.cf-view-history-btn {
+  color: var(--glow, #38bdf8);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.10);
+}
+.cf-view-history-btn:hover {
+  background: rgba(56, 189, 248, 0.20);
+  border-color: var(--glow, #38bdf8);
+}
+.cf-stale-icon { background: #f59e0b; color: #0a0e17; }
+.cf-spinner { border-color: var(--line, #33405a); border-top-color: var(--glow, #38bdf8); }
+
+/* ---------------- Mobile viewport (<440px) zero-overflow ---------------- */
+@media (max-width: 440px) {
+  .cf-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 72px;
+  }
+  .cf-editor,
+  .cf-editor-shell {
+    left: 12px !important;
+    right: 12px;
+    width: auto;
+  }
+  .cf-launcher {
+    right: 12px;
+    bottom: 12px;
+  }
+}

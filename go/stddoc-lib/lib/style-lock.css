@@ -87,11 +87,15 @@
  * (--mono elements keep their own font-family, so this doesn't touch them.) */
 [data-style] { font-family:var(--sans); }
 html[data-style] body {
-  background:radial-gradient(120% 90% at 0% 0%, var(--surface2) 0%, var(--bg) 62%);
+  background:radial-gradient(120% 90% at var(--sky, 0%) 0%, var(--surface2) 0%, var(--bg) 62%);
   color:var(--text);
 }
 html[data-style] h1 {
   background:linear-gradient(90deg, var(--text), var(--glow));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+html[data-style] .pager-shell h1 {
+  background:linear-gradient(90deg, var(--text), var(--accent, var(--glow)));
   -webkit-background-clip:text; background-clip:text; color:transparent;
 }
 html[data-style] kbd, html[data-style] code {

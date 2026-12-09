@@ -282,7 +282,7 @@ func SearchIndexWithLib(doc *wire.OrderedMap, lib *library.Library) []SearchEntr
 				number = num + " §" + itoa(j+1)
 			}
 			secs = append(secs, SearchSection{
-				Anchor: sid,
+				Anchor: sanitizeSearchAttr(sid),
 				Number: number,
 				Name:   str(s, "name"),
 				Text:   sectionText(s),
@@ -290,19 +290,30 @@ func SearchIndexWithLib(doc *wire.OrderedMap, lib *library.Library) []SearchEntr
 		}
 		out = append(out, SearchEntry{
 			Slug:     slug,
-			URL:      slug + ".html",
+			URL:      sanitizeSearchURL(slug + ".html"),
 			Number:   num,
 			Title:    navLabel(str(n, "title")),
 			Sections: secs,
 			Text:     nodeTextWithSchema(n, lib, schema),
 		})
 	}
-	if r, ok := omap(get(doc, "root")); ok && len(list(r, "blocks")) > 0 {
+	if r, ok := omap(get(doc, "root")); ok {
 		var parts []string
-		parts = appendNonEmpty(parts, getOr(doc, "title", "Doc"), str(r, "summary"))
+		parts = appendNonEmpty(parts, getOr(doc, "title", "Doc"), str(r, "title"), str(r, "subtitle"), str(r, "summary"))
 		for _, bv := range list(r, "blocks") {
 			if b, ok := omap(bv); ok {
 				extractBlockText(b, schema, &parts, 0)
+			}
+		}
+		for _, dv := range list(r, "diagrams") {
+			if d, ok := omap(dv); ok {
+				parts = appendNonEmpty(parts, str(d, "caption"), str(d, "title"), str(d, "ascii"), str(d, "mermaid"))
+			}
+		}
+		if facets, ok := get(r, "facets").(*wire.OrderedMap); ok && facets != nil {
+			for _, k := range facets.Keys() {
+				v, _ := facets.Get(k)
+				parts = appendNonEmpty(parts, k, wire.PyStr(v))
 			}
 		}
 		out = append(out, SearchEntry{
@@ -315,6 +326,45 @@ func SearchIndexWithLib(doc *wire.OrderedMap, lib *library.Library) []SearchEntr
 		})
 	}
 	return out
+}
+
+// sanitizeSearchURL percent-encodes characters that could break out of
+// href='...' in search.js (', ", <, >, \, whitespace, control chars) and
+// neutralizes dangerous URI schemes (javascript:, data:, vbscript:).
+func sanitizeSearchURL(raw string) string {
+	s := sanitizeSearchAttr(raw)
+	low := strings.ToLower(s)
+	for _, bad := range []string{"javascript:", "data:", "vbscript:", "file:", "blob:"} {
+		if strings.HasPrefix(low, bad) {
+			return "#"
+		}
+	}
+	return s
+}
+
+func sanitizeSearchAttr(raw string) string {
+	var b strings.Builder
+	b.Grow(len(raw))
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		switch {
+		case c == '\'':
+			b.WriteString("%27")
+		case c == '"':
+			b.WriteString("%22")
+		case c == '<':
+			b.WriteString("%3C")
+		case c == '>':
+			b.WriteString("%3E")
+		case c == '\\':
+			b.WriteString("%5C")
+		case c <= 0x20 || c == 0x7f:
+			b.WriteString("%20")
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
 }
 
 // MarshalSearchIndex serializes the index the way publish.py did:

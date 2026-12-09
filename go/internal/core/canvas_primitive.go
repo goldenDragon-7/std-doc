@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -89,7 +90,11 @@ func canvasRender(block *wire.OrderedMap, ctx *template.Ctx) (string, error) {
 	// canvas shows the REAL drawing — with zero freeze-time toolchain.
 	snapshot := ""
 	if s := strings.TrimSpace(str(block, "snapshot")); s != "" {
-		snapshot = "<div class='canvas-snapshot' hidden>" + s + "</div>"
+		cleanSnap, serr := sanitizeSVGFragment(s)
+		if serr != nil {
+			return "", fmt.Errorf("canvas snapshot rejected: %w", serr)
+		}
+		snapshot = "<div class='canvas-snapshot' hidden>" + cleanSnap + "</div>"
 	}
 
 	// board id attribute goes FIRST, before class — freeze.go's canvasBlock

@@ -100,15 +100,15 @@ the skill has no other persistent state.
 **14 Pluggable JSON Layout Templates, 98 Primitives & 11 Worked Examples.**
 Fourteen drop-in JSON page layout shells live in `go/stddoc-lib/layouts/*.json` — 5 modern workspace shells (`tabbed`, `atlas`, `dashboard`, `split`, `guide`), 6 classic/editorial shells (`reference`, `pager`, `left-nav`, `no-nav`, `top-nav`, `hero`), and 3 `pager-echo` shells (`pager-tabbed`, `pager-split`, `pager-atlas`). Drop a new `<name>.json` into `layouts/` with zero Go recompilation, discover via `stddoc templates`, select via `stddoc publish --layout <name>` (or `STDDOC_LAYOUT` or per-node `"layout"`), and compose `header_blocks`, `aside_blocks`, and `views[]`. For backward-compatible structured blueprints, `go/stddoc-lib/page_templates.json` (`16` content-slot recipes) remains fully supported (`"template": "<name>"`). Browse all **98** primitives (89 declarative + 1 chrome + 8 structural), **14** JSON layouts (11 standalone covered in `ex-*` + 3 `pager-echo` in `style-interview/demo/`), and **11** real-world example apps (`ex-*.html`, exercising 11/11 standalone layouts and 98/98 primitives in the wild) live in **`examples/visual-dictionary/`** (and `examples/layer2-templates/`). All modern native HTML/CSS primitives require zero external scripts and pass `freeze` cleanly. Search indexing is derived automatically from `templates.json` — no manual field allowlist to maintain.
 
-**Bring your own style.** The nine named styles are not a cap. Drop any
-`<name>.css` into `stddoc-lib/styles/` (a `:root{…}` token block — copy
-`parchment-light.css` and change the values) and `publish --style <name>` uses
-it; point `STDDOC_LIB` at your own library copy to keep a client style out of
-the shipped tree. Use the SAME token names the pages consume (`--bg`,
-`--surface`, `--border`, `--text`, `--text-2`, `--text-dim`, `--mono`, `--sans`,
-…) — a style that invents its own names leaves the prose unstyled. This is for a
-whole visual identity; `--overlay` remains the right tool for a few
-reader-preference rules on top of an existing style.
+**Bring your own style (Dialect-A CSS tokens & custom HTML).** The nine named styles are not a cap. Drop any `<name>.css` into `stddoc-lib/styles/` (a `:root{…}` token block — copy `parchment-light.css` or `nordic-frost.css` and change the values) and `publish --style <name>` uses it; point `STDDOC_LIB` at your own library copy to keep a client style out of the shipped tree. Use the SAME Dialect-A token names the pages and widgets consume:
+
+- **Surfaces & borders:** `--bg` (page canvas), `--surface` (card / `.cf-q` / `.cf-whisper` background), `--surface2` (elevated surface / `<select>` & `.cf-whisper-text` field background), `--border` (hairlines & borders)
+- **Ink hierarchy:** `--text` (primary), `--text-2` (secondary / `.cf-q label`), `--text-dim` (metadata / labels), `--text-faint` (placeholders / quiet captions)
+- **Accent & typography:** `--glow`, `--glow-dim`, `--accent-ink` (optional ink over `--glow`; falls back to `--bg` then `--surface`), `--mono`, `--sans`
+- **Semantic hues:** `--amber`, `--green`, `--red`, `--purple`, `--lavender`, `--gold`
+- **Inline whisper hooks (optional overrides):** `--cf-whisper-bg`, `--cf-whisper-border`, `--cf-whisper-text`, `--cf-whisper-accent`, `--cf-whisper-accent-ink`, `--cf-whisper-field-bg`, `--cf-whisper-field-bg-focus`, `--cf-whisper-field-border`
+
+**Serving custom light-mode HTML via `stddoc serve`.** Hand-authored pages without `data-style-default` default to `techno-dark` in `style-lock.js`. For a custom-styled HTML page (especially light mode), stamp `<html data-style-default="custom">` and define `--surface` and `--text` (plus `--bg`, `--surface2`, `--border`, `--glow` as desired) in `:root`. Embedded `.cf-q` controls and `.cf-whisper` automatically inherit your palette and contrast safely even if only `--surface` and `--text` are set, while `#claude-feedback-root` keeps the floating feedback drawer self-contained in dark mode. `--overlay` remains the right tool for a few reader-preference rules on top of an existing style.
 
 ## The four moves
 
@@ -231,8 +231,10 @@ reloads — so you only need a Monitor that streams each new inbox line:
 
 ```
 Monitor (persistent, long timeout) on:
-  tail -n 0 -F <dir>/feedback/inbox.jsonl | grep --line-buffered .
+  tail -n 0 -F <state_dir>/feedback/inbox.jsonl | grep --line-buffered .
 ```
+
+Use the exact **`[stddoc] inbox:` `<state_dir>/feedback/inbox.jsonl`** path printed by `stddoc serve` for mounted docs (e.g. `~/.config/stddoc/state/<slug>/feedback/inbox.jsonl` or `~/.config/cfv3/stddoc/<slug>/feedback/inbox.jsonl`); only `--standalone` writes `<dir>/feedback/inbox.jsonl`.
 
 The heartbeat is what tells the reader's page **you're home**: a fresh beat
 shows a calm "● watching" dot and an animated "Claude is on it ✨" pulse while a
@@ -267,7 +269,7 @@ bite are in **`protocol/responding.md`** and below.
 
 ### Move 4 — Respond: reply inside the page
 
-When the Monitor fires, read the full inbox entry (`cat <dir>/feedback/inbox.jsonl`
+When the Monitor fires, read the full inbox entry (`cat <state_dir>/feedback/inbox.jsonl` for mounted docs, or `cat <dir>/feedback/inbox.jsonl` for `--standalone`
 — newest line is last) for the exact ids. Each comment carries `id`, `type`,
 `quote`/`text_snippet`, `comment`, and an `anchor.cf_id` that is assigned at
 page-load and is **not** in your file — locate the spot by the **`quote` text**,
@@ -327,7 +329,10 @@ directly, with no language to parse. Authoring is pure markup:
 ```
 
 The library wires the control + a "submit answer" button and styles it from the
-palette (nothing to copy). To reply, read `value` and **lock the choice in** —
+Dialect-A palette (`--surface`, `--surface2`, `--border`, `--text`, `--text-2`,
+`--text-dim`, `--text-faint`, `--glow`, `--bg`, `--accent-ink` — falling back to
+`currentColor` / `inherit` on custom light pages with `<html data-style-default="custom">`,
+nothing to copy). To reply, read `value` and **lock the choice in** —
 anchor on the control's `data-cf-id` (it's a real id in the HTML, unlike runtime
 `cf_id`s). Authoring idiom: **`style/styleguide.md` §6**; the `control` inbox
 shape + reply: **`protocol/responding.md`**; worked example:

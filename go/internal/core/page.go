@@ -859,9 +859,9 @@ func themeSwitcherCSS(htmlBody string, lib *library.Library) string {
 			}
 		}
 	}
-	b.WriteString("[data-style]{font-family:var(--sans);}\n")
-	b.WriteString("html[data-style] body{background:radial-gradient(120% 90% at var(--sky, 0%) 0%, var(--surface2) 0%, var(--bg) 62%);color:var(--text);}\n")
-	b.WriteString("html[data-style] h1{background:linear-gradient(90deg, var(--text), var(--glow));-webkit-background-clip:text;background-clip:text;color:transparent;}\n")
-	b.WriteString("html[data-style] kbd,html[data-style] code{background:var(--surface2);border-color:var(--border);color:var(--text);}\n")
+	b.WriteString("[data-style]:not([data-style=\"custom\"]):not([data-style=\"_page\"]){font-family:var(--sans);}\n")
+	b.WriteString("html[data-style]:not([data-style=\"custom\"]):not([data-style=\"_page\"]) body{background:radial-gradient(120% 90% at var(--sky, 0%) 0%, var(--surface2) 0%, var(--bg) 62%);color:var(--text);}\n")
+	b.WriteString("html[data-style]:not([data-style=\"custom\"]):not([data-style=\"_page\"]) h1{background:linear-gradient(90deg, var(--text), var(--glow));-webkit-background-clip:text;background-clip:text;color:transparent;}\n")
+	b.WriteString("html[data-style]:not([data-style=\"custom\"]):not([data-style=\"_page\"]) kbd,html[data-style]:not([data-style=\"custom\"]):not([data-style=\"_page\"]) code{background:var(--surface2);border-color:var(--border);color:var(--text);}\n")
 	return strings.TrimSpace(b.String())
 }

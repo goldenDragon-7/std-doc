@@ -139,7 +139,9 @@ func LintRendered(doc *wire.OrderedMap, lib *library.Library) ([]registry.Findin
 		// page as a literal backtick. Authored-intent-vs-rendered only: we warn
 		// solely when the SOURCE actually asked for inline code (a paired
 		// backtick span) AND a literal backtick reached the rendered output.
-		if authoredCode && strings.Contains(page, "`") {
+		// Mask <pre class='diagram'>...</pre> blocks (ascii primitive) first so
+		// legitimate literal backticks inside ASCII diagrams do not false-positive.
+		if authoredCode && strings.Contains(reDiagramPre.ReplaceAllString(page, ""), "`") {
 			backtickPages = append(backtickPages, slug)
 		}
 	}
@@ -160,6 +162,9 @@ func LintRendered(doc *wire.OrderedMap, lib *library.Library) ([]registry.Findin
 // error box, so the finding names the actual failure rather than just its count.
 var reRenderError = regexp.MustCompile(
 	`(?s)<div class='std-doc-error'[^>]*>(.*?)</div>`)
+
+var reDiagramPre = regexp.MustCompile(
+	`(?s)<pre\b[^>]*class\s*=\s*['"][^'"]*\bdiagram\b[^'"]*['"][^>]*>.*?</pre>`)
 
 func renderErrorMessages(page string) []string {
 	var out []string

@@ -537,8 +537,22 @@ func mountOnHost(baseURL string, opts stddocserve.MountOptions) (*stddocserve.Mo
 	if err != nil {
 		return nil, err
 	}
+	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(baseURL, "/")+"/api/v1/mounts", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	for _, hdr := range [][2]string{
+		{"CF_CITIZEN_NAME", "X-Cf-Citizen"},
+		{"CF_HOST_ID", "X-Cf-Host"},
+		{"CF_USER_ID", "X-Cf-User"},
+	} {
+		if v := strings.TrimSpace(os.Getenv(hdr[0])); v != "" {
+			req.Header.Set(hdr[1], v)
+		}
+	}
 	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Post(strings.TrimRight(baseURL, "/")+"/api/v1/mounts", "application/json", bytes.NewReader(body))
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

@@ -6,12 +6,17 @@
  * palette in style-lock.css swaps BEFORE first paint with zero flash.
  *
  * Precedence (highest first):
- *   1. the reader's own pick      — localStorage["stddoc-style:" + _styleScope],
- *                                   ANY installed style name
- *   2. the doc's published style  — <html data-style-default="…">, stamped by
- *                                   `stddoc publish` from --style/$STDDOC_STYLE
- *   3. "techno-dark"              — the house dialect, for a page that declares
- *                                   nothing (e.g. hand-authored HTML)
+ *   1. URL query parameter ?style=<name>  — non-persistent view override
+ *                                           (never written to localStorage)
+ *   2. the reader's own pick              — localStorage["stddoc-style:" + _styleScope],
+ *                                           ANY installed style name
+ *   3. the doc's published style          — <html data-style-default="…"> (or a
+ *                                           pre-stamped <html data-style="…">),
+ *                                           stamped by `stddoc publish`
+ *   4. OS prefers-color-scheme: light     — "parchment-light" (tracks live OS
+ *                                           changes while system-derived,
+ *                                           without writing to localStorage)
+ *   5. "techno-dark"                      — default dark fallback
  */
 (function () {
   var el = document.documentElement;
@@ -22,31 +27,95 @@
     _styleScope = m ? m[1] : (p.replace(/\/[^/]*$/, "") || "/");
   }
   var LS_KEY = "stddoc-style:" + _styleScope;
+  var STYLE_NAME_RE = /^[A-Za-z0-9_-]{1,64}$/;
+  var obs = null;
+  var suppressMutation = false;
+  var systemDerived = false;
 
   function savePick(name) {
     if (!name) return;
     try { localStorage.setItem(LS_KEY, name); } catch (e) {}
   }
 
+  function applyTransient(name) {
+    if (!name) return;
+    suppressMutation = true;
+    if (obs) obs.disconnect();
+    el.setAttribute("data-style", name);
+    if (obs) {
+      if (typeof obs.takeRecords === "function") obs.takeRecords();
+      obs.observe(el, { attributes: true, attributeFilter: ["data-style"] });
+    }
+    suppressMutation = false;
+  }
+
   function setStyle(name) {
     if (!name) return;
+    systemDerived = false;
     el.setAttribute("data-style", name);
     savePick(name);
   }
 
   window.__stddocSetStyle = setStyle;
 
-  var v = el.getAttribute("data-style-default") || "techno-dark";
-  try {
-    var stored = localStorage.getItem(LS_KEY);
-    if (stored) v = stored;
-  } catch (e) { /* private mode / no storage — keep the doc's published voice */ }
+  function readQueryStyle() {
+    var search = (window.location && window.location.search) || "";
+    if (!search || search.length < 2) return "";
+    var raw = "";
+    try {
+      if (typeof URLSearchParams !== "undefined") {
+        raw = new URLSearchParams(search).get("style") || "";
+      } else {
+        var pairs = search.replace(/^\?/, "").split("&");
+        for (var i = 0; i < pairs.length; i++) {
+          var eq = pairs[i].indexOf("=");
+          var k = eq >= 0 ? pairs[i].slice(0, eq) : pairs[i];
+          if (decodeURIComponent(k.replace(/\+/g, " ")) === "style") {
+            raw = eq >= 0 ? decodeURIComponent(pairs[i].slice(eq + 1).replace(/\+/g, " ")) : "";
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      return "";
+    }
+    return STYLE_NAME_RE.test(raw) ? raw : "";
+  }
+
+  function readStoredStyle() {
+    try {
+      return localStorage.getItem(LS_KEY) || "";
+    } catch (e) {
+      /* private mode / no storage */
+      return "";
+    }
+  }
+
+  var mql = null;
+  if (typeof window.matchMedia === "function") {
+    try { mql = window.matchMedia("(prefers-color-scheme: light)"); } catch (e) {}
+  }
+
+  var v = readQueryStyle();
+  if (!v) {
+    v = readStoredStyle();
+  }
+  if (!v) {
+    v = el.getAttribute("data-style-default") || el.getAttribute("data-style") || "";
+  }
+  if (!v) {
+    systemDerived = true;
+    v = (mql && mql.matches) ? "parchment-light" : "techno-dark";
+  }
+
   el.setAttribute("data-style", v);
 
   if (typeof MutationObserver !== "undefined") {
-    var obs = new MutationObserver(function () {
+    obs = new MutationObserver(function () {
+      if (suppressMutation) return;
       var cur = el.getAttribute("data-style");
       if (cur) {
+        systemDerived = false;
         savePick(cur);
         try {
           if (localStorage.getItem("stddoc-style") === cur) {
@@ -56,6 +125,19 @@
       }
     });
     obs.observe(el, { attributes: true, attributeFilter: ["data-style"] });
+  }
+
+  if (mql) {
+    var onSchemeChange = function (e) {
+      if (!systemDerived) return;
+      var matches = (e && typeof e.matches === "boolean") ? e.matches : !!mql.matches;
+      applyTransient(matches ? "parchment-light" : "techno-dark");
+    };
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", onSchemeChange);
+    } else if (typeof mql.addListener === "function") {
+      mql.addListener(onSchemeChange);
+    }
   }
 
   document.addEventListener("click", function (e) {
@@ -70,11 +152,13 @@
     }
     var id = t.getAttribute("data-style-id");
     if (id) {
+      systemDerived = false;
       savePick(id);
       return;
     }
     var voice = t.getAttribute("data-voice");
     if (voice) {
+      systemDerived = false;
       savePick(voice);
     }
   });

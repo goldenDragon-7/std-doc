@@ -22,6 +22,8 @@
   --fg: #eef2f8; --text: #eef2f8; --text-2: #cbd5e1; --text-faint: #8593a8;
   --dim: #9aa7bd; --line: #33405a; --border: #33405a;
   --glow: #38bdf8; --red: #f87171; --accent-ink: #0a0e17;
+  color: var(--fg);
+  color-scheme: dark;
 }
 /* Text fields default to a white browser chrome — darken them to match. */
 #claude-feedback-root textarea,
@@ -514,7 +516,7 @@ body.cf-elem-mode {
   top: -10px;
   left: -2px;
   background: var(--glow, #b14000);
-  color: var(--accent-ink, white);
+  color: var(--accent-ink, var(--bg, white));
   font-size: 10px;
   font-weight: 700;
   padding: 1px 8px;
@@ -707,9 +709,10 @@ body.cf-elem-mode {
    These are the only library styles that render INSIDE the document (not the
    floating widget), so every rule is scoped under .cf-q. */
 .cf-q {
-  border: 1px solid var(--border, #1e293b);
-  border-left: 3px solid var(--glow, #22d3ee);
-  background: var(--surface, #111827);
+  border: 1px solid var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent)));
+  border-left: 3px solid var(--glow, var(--accent, currentColor));
+  background: var(--surface, color-mix(in srgb, currentColor 4%, transparent));
+  color: var(--text, inherit);
   border-radius: 8px;
   padding: 14px 16px;
   margin: 18px 0;
@@ -718,7 +721,7 @@ body.cf-elem-mode {
   content: attr(data-cf-prompt);
   display: block;
   font-weight: 600;
-  color: var(--text, #f1f5f9);
+  color: var(--text, inherit);
   margin-bottom: 10px;
   font-size: 14px;
 }
@@ -727,16 +730,16 @@ body.cf-elem-mode {
   align-items: center;
   gap: 9px;
   padding: 5px 0;
-  color: var(--text-2, #cbd5e1);
+  color: var(--text-2, var(--text, inherit));
   font-size: 13.5px;
   cursor: pointer;
 }
-.cf-q label:hover { color: var(--text, #f1f5f9); }
+.cf-q label:hover { color: var(--text, inherit); }
 .cf-q input[type="radio"],
 .cf-q input[type="checkbox"] {
   width: 15px;
   height: 15px;
-  accent-color: var(--glow, #22d3ee);
+  accent-color: var(--glow, var(--accent, currentColor));
   cursor: pointer;
   margin: 0;
   flex: 0 0 auto;
@@ -745,9 +748,9 @@ body.cf-elem-mode {
   width: 100%;
   padding: 7px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #1e293b);
-  background: var(--surface2, #1a2236);
-  color: var(--text, #f1f5f9);
+  border: 1px solid var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent)));
+  background: var(--surface2, var(--surface, var(--bg, Canvas)));
+  color: var(--text, inherit);
   font-family: inherit;
   font-size: 13.5px;
   cursor: pointer;
@@ -763,13 +766,13 @@ body.cf-elem-mode {
   min-width: 0;
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #1e293b);
-  background: var(--bg, #0a0e17);
-  color: var(--text, #f1f5f9);
+  border: 1px solid var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent)));
+  background: var(--bg, var(--surface, transparent));
+  color: var(--text, inherit);
   font-family: inherit;
   font-size: 12.5px;
 }
-.cf-q-note::placeholder { color: var(--text-faint, #64748b); }
+.cf-q-note::placeholder { color: var(--text-faint, var(--text-dim, color-mix(in srgb, currentColor 65%, transparent))); }
 .cf-q-text {
   display: block;
   width: 100%;
@@ -777,39 +780,40 @@ body.cf-elem-mode {
   margin: 4px 0 2px;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #1e293b);
-  background: var(--bg, #0a0e17);
-  color: var(--text, #f1f5f9);
+  border: 1px solid var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent)));
+  background: var(--bg, var(--surface, transparent));
+  color: var(--text, inherit);
   font-family: inherit;
   font-size: 13px;
   line-height: 1.5;
   resize: vertical;
 }
-.cf-q-text::placeholder { color: var(--text-faint, #64748b); }
+.cf-q-text::placeholder { color: var(--text-faint, var(--text-dim, color-mix(in srgb, currentColor 65%, transparent))); }
 .cf-q-submit {
   flex: 0 0 auto;
   padding: 6px 14px;
   border-radius: 6px;
   cursor: pointer;
-  border: 1px solid var(--glow, #22d3ee);
+  border: 1px solid var(--glow, var(--accent, currentColor));
   background: transparent;
-  color: var(--glow, #22d3ee);
+  color: var(--glow, var(--accent, currentColor));
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .cf-q-submit:hover {
-  background: var(--glow, #22d3ee);
-  color: var(--bg, #0a0e17);
+  background: var(--glow, var(--text, #1f2328));
+  color: var(--accent-ink, var(--bg, var(--surface, #fff)));
+  border-color: var(--glow, var(--text, #1f2328));
 }
 /* answered: INVERSE VIDEO (filled) so an already-submitted answer is obvious at
    a glance — the fix for "no way to know a Submit Answer already happened". The
    button locks in the chosen value and stays filled across reloads. */
 .cf-q-submit.cf-answered {
-  background: var(--glow, #22d3ee);
-  color: var(--bg, #0a0e17);
-  border-color: var(--glow, #22d3ee);
+  background: var(--glow, var(--text, #1f2328));
+  color: var(--accent-ink, var(--bg, var(--surface, #fff)));
+  border-color: var(--glow, var(--text, #1f2328));
 }
 .cf-q-submit.cf-answered:hover { filter: brightness(0.92); }
 /* the structured answer as it appears in the pending panel (LIGHT surface) */
@@ -1085,7 +1089,8 @@ body.cf-elem-mode {
   box-sizing: border-box;
   margin: 28px 0;
   background: var(--cf-whisper-bg, var(--surface, #fff));
-  border: 1px solid var(--cf-whisper-border, var(--line, #e2e2e2));
+  border: 1px solid var(--cf-whisper-border, var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent))));
+  color: var(--cf-whisper-text, var(--text, inherit));
   border-radius: 12px;
   padding: 16px;
 }
@@ -1100,7 +1105,7 @@ body.cf-elem-mode {
   width: 100%;
   resize: vertical;
   min-height: 44px;
-  border: 1px solid var(--cf-whisper-field-border, var(--line, #d0d0d0));
+  border: 1px solid var(--cf-whisper-field-border, var(--border, var(--line, color-mix(in srgb, currentColor 22%, transparent))));
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 13.5px;
@@ -1109,8 +1114,8 @@ body.cf-elem-mode {
      define → it fell back to dark #1a1a1a → black-on-dark when typing on a dark
      voice). --text is light on dark voices and dark on light ones, so the typed
      text always contrasts with the field. */
-  color: var(--cf-whisper-text, var(--text, #1a1a1a));
-  background: var(--cf-whisper-field-bg, var(--surface2, #fafafa));
+  color: var(--cf-whisper-text, var(--text, inherit));
+  background: var(--cf-whisper-field-bg, var(--surface2, var(--surface, #fafafa)));
 }
 .cf-whisper-text:focus {
   outline: none;
@@ -1126,7 +1131,7 @@ body.cf-elem-mode {
    doc; defaults to the engine's burnt-orange for palette-less docs. */
 .cf-whisper .cf-btn-primary {
   background: var(--cf-whisper-accent, var(--glow, #b14000));
-  color: var(--cf-whisper-accent-ink, var(--accent-ink, #fff));
+  color: var(--cf-whisper-accent-ink, var(--accent-ink, var(--bg, #fff)));
 }
 
 /* processing banner ("out for feedback") — harmonized with dark panel palette */

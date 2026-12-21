@@ -401,8 +401,8 @@ func TestSecurity_B27_ThemeSwitcherSelfContainedAndScoped(t *testing.T) {
 			t.Errorf("page with theme-switcher missing inlined [data-style=%q] CSS", voice)
 		}
 	}
-	if !strings.Contains(htmlDefault, "html[data-style] body") {
-		t.Error("page with theme-switcher missing html[data-style] body rule")
+	if !strings.Contains(htmlDefault, `html[data-style]:not([data-style="custom"]):not([data-style="_page"]) body`) {
+		t.Error("page with theme-switcher missing scoped html[data-style] body rule")
 	}
 	if !strings.Contains(htmlDefault, "stddoc-style:") {
 		t.Error("theme-switcher script must use per-doc scoped stddoc-style: key")

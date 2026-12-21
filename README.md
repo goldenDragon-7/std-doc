@@ -93,6 +93,11 @@ New here? Just say *"introduce yourself"* — it'll open with **Meet std-doc**.
 
 ## What's new
 
+### v0.18.1
+
+- **Light-Mode `style-lock.js` (`?style=` Override & `prefers-color-scheme: light` Support):** `style-lock.js` (both canonical `go/stddoc-lib/lib/style-lock.js` and embedded `go/pkg/stddocserve/embedded_lib/style-lock.js`) now resolves theme precedence cleanly: (1) non-persistent `?style=<name>` URL query parameter override (never polluting `localStorage`), (2) per-document `localStorage` pick, (3) document-published `data-style-default` / pre-stamped `data-style`, (4) live OS `(prefers-color-scheme: light)` detection falling back to `parchment-light` with a `matchMedia` `change` listener when system-derived, and (5) `techno-dark` default.
+- **Light-Mode Contrast & Embedding Fixes:** Fixes light-mode feedback drawer/rail contrast classes across `feedback.css` and `style-lock.css`, updates Dialect-A skill guidance and daemon mount owner headers, and adds Node VM unit tests (`style_lock_test.go`) covering full precedence, transient query overrides, and live OS color-scheme transitions.
+
 ### v0.18.0
 
 - **Feedback History UX (`YOU` Timestamps & Immediate Out-for-Feedback Zone):** Both `YOU` and `REPLY` rows display consistent local `YYYY-MM-DD HH:MM:SS` `<time>` timestamps (retroactively backfilling existing `history.json` entries from `/api/v1/inbox/<slug>`, standalone `inbox.jsonl`, or comment ID epoch). Clicking Submit immediately moves queued comments to an amber **Out for feedback** section at the top of History above an `ANSWERED HISTORY` divider (with History tab badge, multi-batch accumulation, partial-reply graduation, and reload persistence). Includes mobile 375px panel fit, per-document style-lock scoping, pager `--accent` preservation, and standalone/frozen `theme-switcher` CSS.

@@ -183,6 +183,17 @@ function assertLocalSvgPanZoom(mmdResp) {
   );
 }
 
+function assertWcagContrast(rows, label = "theme", minRatio = 4.5) {
+  assert(Array.isArray(rows) && rows.length > 0, `${label}: empty contrast measurement rows`);
+  for (const r of rows) {
+    assert(!r.missing, `${label} ${r.name}: element missing`);
+    assert(
+      typeof r.ratio === "number" && r.ratio >= minRatio,
+      `${label} ${r.name}: contrast ${r.ratio}:1 < ${minRatio}:1 (fg=${JSON.stringify(r.fgRGB)} bg=${JSON.stringify(r.bgRGB)})`
+    );
+  }
+}
+
 function publishDoc(bin, lib, workDir, name, sourceObj, extraArgs = []) {
   const srcPath = path.join(workDir, `${name}.source.json`);
   const outDir = path.join(workDir, `${name}-pub`);
@@ -430,6 +441,7 @@ function runSelfTest(outPath) {
       assertViewportFits({ left: 8, right: 367, width: 359, scrollWidth: 375 }, 375, "valid");
       assertNoW2Xss({ w2xss: undefined, hasImgTag: false, quoteText: '<img src=x onerror="window.__w2xss=1">' });
       assertLocalSvgPanZoom({ status: 200, body: '<script src="/lib/vendor/svg-pan-zoom.min.js"></script>' });
+      assertWcagContrast([{ name: ".cf-q label", ratio: 15.8, fgRGB: [31, 35, 40], bgRGB: [255, 255, 255] }], "valid");
     } catch (e) {
       detectorErrs.push(`positive control failed: ${e.message}`);
     }
@@ -446,12 +458,15 @@ function runSelfTest(outPath) {
         body: '<script src="/lib/vendor/svg-pan-zoom.min.js"></script><script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>',
       })
     );
+    expectThrows("low-contrast", () =>
+      assertWcagContrast([{ name: ".cf-q label", ratio: 1.48, fgRGB: [203, 213, 225], bgRGB: [255, 255, 255] }], "planted-low-contrast")
+    );
 
     if (detectorErrs.length === 0) {
       checks.push({
         id: "ST.detector-red-control",
         status: "PASS",
-        detail: "viewport-overflow, w2xss=1, and cdn.jsdelivr.net/npm/svg-pan-zoom all caught RED (positive controls passed)",
+        detail: "viewport-overflow, w2xss=1, cdn.jsdelivr.net/npm/svg-pan-zoom, and low-contrast all caught RED (positive controls passed)",
       });
     } else {
       checks.push({ id: "ST.detector-red-control", status: "FAIL", detail: detectorErrs.join("; ") });
@@ -1474,6 +1489,189 @@ async function main() {
       assertLocalSvgPanZoom(mmdResp);
 
       return `w2xss=undefined, sub/index.html badge ok, nav=${navResult.path}, local svg-pan-zoom ok`;
+    });
+
+    // -----------------------------------------------------------------------
+    // P6.10 — WCAG AA (>= 4.5:1) Computed Contrast Across Custom Light, techno-dark, nordic-frost
+    // -----------------------------------------------------------------------
+    await runCheck("P6.10", async () => {
+      const contrastCases = [
+        {
+          slug: "p6-contrast-custom-light",
+          styleAttr: 'data-style-default="custom"',
+          headCSS: ":root { --surface: #fff; --text: #1f2328; } body { background: #f8fafc; color: #1f2328; font-family: system-ui, sans-serif; }",
+        },
+        {
+          slug: "p6-contrast-techno-dark",
+          styleAttr: 'data-style-default="techno-dark"',
+          headCSS: "body { background-color: var(--bg); color: var(--text); font-family: var(--sans); }",
+        },
+        {
+          slug: "p6-contrast-nordic-frost",
+          styleAttr: 'data-style-default="nordic-frost"',
+          headCSS: "body { background-color: var(--bg); color: var(--text); font-family: var(--sans); }",
+        },
+      ];
+
+      const summaries = [];
+      for (const c of contrastCases) {
+        const dir = path.join(docsWork, c.slug);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(
+          path.join(dir, "index.html"),
+          `<!doctype html>
+<html lang="en" ${c.styleAttr}>
+<head><meta charset="utf-8"><title>${c.slug}</title><style>${c.headCSS}</style></head>
+<body><main>
+  <h1>${c.slug}</h1>
+  <div class="cf-q" id="q-radio" data-cf-control="radio" data-cf-id="q1" data-cf-prompt="Which option works?">
+    <label><input type="radio" value="a" checked> Option Alpha</label>
+    <label><input type="radio" value="b"> Option Beta</label>
+  </div>
+  <div class="cf-q" id="q-select" data-cf-control="select" data-cf-id="q2" data-cf-prompt="Pick a mode">
+    <select><option value="x">Mode X</option><option value="y">Mode Y</option></select>
+  </div>
+  <div class="cf-q" id="q-text" data-cf-control="text" data-cf-id="q3" data-cf-prompt="Write a note">
+    <textarea class="cf-q-text" placeholder="Enter details"></textarea>
+  </div>
+  <div id="cf-whisper-mount"></div>
+</main></body></html>`,
+          "utf8"
+        );
+        await mountDoc(baseUrl, dir, c.slug);
+        resetBrowserTrackers(baseUrl);
+        await chrome.goto(`${baseUrl}/d/${c.slug}/index.html`);
+        await chrome.evalJS(`(() => {
+          document.getElementById("cf-toggle").click();
+          document.querySelector("#q-radio .cf-q-submit").click();
+        })()`);
+        await chrome.waitFor(
+          `document.getElementById("cf-panel").classList.contains("cf-open") && !!document.querySelector("#q-radio .cf-q-submit.cf-answered")`,
+          Boolean,
+          `${c.slug} panel open and answered state painted`
+        );
+        // Let 150ms CSS background/color transition settle before sampling computed colors.
+        await new Promise((r) => setTimeout(r, 250));
+
+        const measured = await chrome.evalJS(`(() => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1;
+          canvas.height = 1;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+          function parseColor(cssColor) {
+            if (!cssColor || cssColor === "transparent" || cssColor === "none") return [0, 0, 0, 0];
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = "rgba(0, 0, 0, 0)";
+            ctx.fillStyle = cssColor;
+            ctx.fillRect(0, 0, 1, 1);
+            const d = ctx.getImageData(0, 0, 1, 1).data;
+            return [d[0], d[1], d[2], d[3] / 255];
+          }
+
+          function composite(fg, bg) {
+            const a = fg[3];
+            if (a >= 0.999) return [fg[0], fg[1], fg[2]];
+            return [
+              Math.round(fg[0] * a + bg[0] * (1 - a)),
+              Math.round(fg[1] * a + bg[1] * (1 - a)),
+              Math.round(fg[2] * a + bg[2] * (1 - a)),
+            ];
+          }
+
+          function effectiveBg(el) {
+            const stack = [];
+            let cur = el;
+            while (cur && cur.nodeType === 1) {
+              stack.push(parseColor(getComputedStyle(cur).backgroundColor));
+              cur = cur.parentElement;
+            }
+            let rgb = [255, 255, 255];
+            for (let i = stack.length - 1; i >= 0; i--) {
+              rgb = composite(stack[i], rgb);
+            }
+            return rgb;
+          }
+
+          function relLum([r, g, b]) {
+            const lin = [r, g, b].map((v) => {
+              const x = v / 255;
+              return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+            });
+            return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+          }
+
+          function contrast(rgb1, rgb2) {
+            const l1 = relLum(rgb1);
+            const l2 = relLum(rgb2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          }
+
+          function measure(name, el, pseudo = null) {
+            if (!el) return { name, missing: true };
+            const cs = getComputedStyle(el, pseudo);
+            const bg = effectiveBg(el);
+            const fg = composite(parseColor(cs.color), bg);
+            return { name, fgRGB: fg, bgRGB: bg, ratio: Number(contrast(fg, bg).toFixed(2)) };
+          }
+
+          const bodyEl = document.body;
+          const h1El = document.querySelector("h1");
+          const bodyCS = bodyEl ? getComputedStyle(bodyEl) : null;
+          const h1CS = h1El ? getComputedStyle(h1El) : null;
+          return {
+            rows: [
+              measure(".cf-q::before", document.querySelector("#q-radio"), "::before"),
+              measure(".cf-q label", document.querySelector("#q-radio label")),
+              measure(".cf-q select", document.querySelector("#q-select select")),
+              measure(".cf-q-note", document.querySelector("#q-select .cf-q-note")),
+              measure(".cf-q-text", document.querySelector("#q-text .cf-q-text")),
+              measure(".cf-q-submit (idle)", document.querySelector("#q-select .cf-q-submit")),
+              measure(".cf-q-submit.cf-answered", document.querySelector("#q-radio .cf-q-submit.cf-answered")),
+              measure(".cf-whisper-head", document.querySelector(".cf-whisper-head")),
+              measure(".cf-whisper-text", document.querySelector(".cf-whisper-text")),
+              measure(".cf-whisper .cf-btn-primary", document.querySelector(".cf-whisper .cf-btn-primary")),
+              measure(".cf-panel-header strong", document.querySelector(".cf-panel-header strong")),
+            ],
+            hostCheck: {
+              bodyBg: bodyCS ? bodyCS.backgroundColor : "",
+              bodyBgImage: bodyCS ? bodyCS.backgroundImage : "",
+              bodyBgRGBA: bodyCS ? parseColor(bodyCS.backgroundColor) : [0, 0, 0, 0],
+              h1Color: h1CS ? h1CS.color : "",
+              h1BgImage: h1CS ? h1CS.backgroundImage : "",
+              h1ColorAlpha: h1CS ? parseColor(h1CS.color)[3] : 0,
+              h1Row: measure("h1", h1El),
+            },
+          };
+        })()`);
+
+        const rows = measured.rows;
+        assertWcagContrast(rows, c.slug, 4.5);
+        assert(pageErrors.length === 0, `${c.slug} pageErrors: ${pageErrors.join("; ")}`);
+        const minR = Math.min(...rows.map((r) => r.ratio));
+        if (c.slug === "p6-contrast-custom-light") {
+          const hc = measured.hostCheck;
+          assert(
+            hc &&
+              hc.bodyBgImage === "none" &&
+              hc.bodyBgRGBA[0] === 248 &&
+              hc.bodyBgRGBA[1] === 250 &&
+              hc.bodyBgRGBA[2] === 252 &&
+              hc.bodyBgRGBA[3] > 0.99,
+            `${c.slug} body background clobbered (expected #f8fafc / rgb(248, 250, 252), backgroundImage=none): got bg=${hc?.bodyBg} rgba=${JSON.stringify(hc?.bodyBgRGBA)} bgImage=${hc?.bodyBgImage}`
+          );
+          assert(
+            hc && hc.h1ColorAlpha > 0.99 && hc.h1BgImage === "none",
+            `${c.slug} h1 color wiped/transparent: color=${hc?.h1Color} alpha=${hc?.h1ColorAlpha} bgImage=${hc?.h1BgImage}`
+          );
+          assertWcagContrast([hc.h1Row], c.slug, 4.5);
+          summaries.push(`${c.slug}:min=${minR}:1(11/11),h1=${hc.h1Row.ratio}:1,body=${hc.bodyBg}`);
+        } else {
+          summaries.push(`${c.slug}:min=${minR}:1(11/11)`);
+        }
+      }
+
+      return summaries.join(" ");
     });
   } finally {
     if (chrome) await chrome.close();

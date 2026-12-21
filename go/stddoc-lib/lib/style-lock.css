@@ -85,25 +85,25 @@
  * [data-style] element makes it re-evaluate with its OWN --sans, so the preview
  * card wears its voice's typeface, exactly like the whole page does once locked.
  * (--mono elements keep their own font-family, so this doesn't touch them.) */
-[data-style] { font-family:var(--sans); }
-html[data-style] body {
+[data-style]:not([data-style="custom"]):not([data-style="_page"]) { font-family:var(--sans); }
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) body {
   background:radial-gradient(120% 90% at var(--sky, 0%) 0%, var(--surface2) 0%, var(--bg) 62%);
   color:var(--text);
 }
-html[data-style] h1 {
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) h1 {
   background:linear-gradient(90deg, var(--text), var(--glow));
   -webkit-background-clip:text; background-clip:text; color:transparent;
 }
-html[data-style] .pager-shell h1 {
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) .pager-shell h1 {
   background:linear-gradient(90deg, var(--text), var(--accent, var(--glow)));
   -webkit-background-clip:text; background-clip:text; color:transparent;
 }
-html[data-style] kbd, html[data-style] code {
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) kbd, html[data-style]:not([data-style="custom"]):not([data-style="_page"]) code {
   background:var(--surface2); border-color:var(--border); color:var(--text);
 }
-html[data-style] .diagram-card .fz-btn {
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) .diagram-card .fz-btn {
   background:var(--surface); border-color:var(--border); color:var(--text-dim);
 }
-html[data-style] .diagram-card .fz-btn:hover {
+html[data-style]:not([data-style="custom"]):not([data-style="_page"]) .diagram-card .fz-btn:hover {
   color:var(--text); border-color:var(--glow); background:var(--glow-dim);
 }

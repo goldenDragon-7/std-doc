@@ -307,3 +307,22 @@ func TestRenderGateAllowsDeliberatelyBlankCell(t *testing.T) {
 			"got %d finding(s): %v", len(fs), fs)
 	}
 }
+
+// Issue #26: <pre class='diagram'>...</pre> (ascii primitive) legitimately holds
+// literal backticks and must NOT trip ARM 3, while stray backticks outside diagram
+// blocks MUST still fail ARM 3 RED.
+func TestRenderGateARM3MasksDiagramPre(t *testing.T) {
+	const asciiOnlyDoc = `{"title":"Diag","nodes":[{"slug":"a","title":"A","blocks":[
+{"type":"ascii","ascii":"+---+\n| ` + "`box`" + ` |\n+---+"}
+]}]}`
+	if fs := renderGate(t, asciiOnlyDoc); findingBy(fs, "literal backtick") != nil {
+		t.Errorf("ARM 3 false-positived on literal backticks inside <pre class='diagram'>: %v", fs)
+	}
+
+	const asciiPlusStrayDoc = `{"title":"DiagStray","nodes":[{"slug":"a","title":"A","tagline":"tag with ` + "`stray`" + `","blocks":[
+{"type":"ascii","ascii":"+---+\n| ` + "`box`" + ` |\n+---+"}
+]}]}`
+	if fs := renderGate(t, asciiPlusStrayDoc); findingBy(fs, "literal backtick") == nil {
+		t.Errorf("ARM 3 did NOT fire on stray backtick outside <pre class='diagram'>: %v", fs)
+	}
+}

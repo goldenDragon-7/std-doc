@@ -5,7 +5,7 @@ go 1.26.1
 require (
 	github.com/evanw/esbuild v0.28.2
 	golang.org/x/net v0.35.0
-	oss.terrastruct.com/d2 v0.7.1
+	oss.terrastruct.com/d2 v0.7.2
 )
 
 require (

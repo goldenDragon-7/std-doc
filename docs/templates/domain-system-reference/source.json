@@ -22,7 +22,7 @@
         {
           "type": "prose",
           "lede": true,
-          "text": "The cron substrate is a session-scoped, in-memory job scheduler exposed to every citizen through three calls: CronCreate, CronList, CronDelete. It stores no state on disk and vanishes when the session ends."
+          "text": "The cron substrate is a session-scoped, in-memory job scheduler exposed to every worker session through three calls: CronCreate, CronList, CronDelete. It stores no state on disk and vanishes when the session ends."
         },
         {
           "type": "table-list",

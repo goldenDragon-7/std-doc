@@ -38,7 +38,7 @@ func TestContract_SubcommandSurface(t *testing.T) {
 	t.Setenv("STDDOC_HOST_URL", ts.URL)
 
 	documented := []string{
-		"version", "publish", "lint", "freeze", "serve",
+		"help", "version", "publish", "lint", "freeze", "serve",
 		"daemon", "unmount", "inject", "ls", "status",
 		"roll", "graduate", "primitives", "templates", "bundle-codraw",
 	}

@@ -237,16 +237,18 @@ func TestCanvasPixelGate_BoundTextUsesRequestedFont(t *testing.T) {
 		"--user-data-dir="+profile,
 		base+"/harness.html",
 	)
+	setChromeProcAttr(cmd)
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start chrome: %v", err)
 	}
 	defer func() {
-		_ = cmd.Process.Kill()
-		done := make(chan error, 1)
-		go func() { done <- cmd.Wait() }()
-		select {
-		case <-done:
-		case <-time.After(3 * time.Second):
+		killChromeProcessTree(cmd)
+		// Reap any late-closing helper files before t.TempDir() RemoveAll runs.
+		for i := 0; i < 10; i++ {
+			if os.RemoveAll(profile) == nil {
+				break
+			}
+			time.Sleep(50 * time.Millisecond)
 		}
 	}()
 

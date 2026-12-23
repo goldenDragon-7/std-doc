@@ -1,10 +1,8 @@
 # Acceptance tests for the container axis (band/row/grid + tabs)
 
-`stddoc-layout-builder` is building the container vocabulary from the
-completed design (GAPS.md gap #1 tabs, gap #4 dual-view derivation). Per
-std-doc's direction, I'm the acceptance test: when containers land, I take a
-**real corpus document**, rebuild it, and report exactly where it hurts — not
-a fixture, not a synthetic case designed to pass.
+These acceptance tests validate the container vocabulary (`tabs`, `band`, `row`,
+`grid`) against realistic multi-section architecture documents rather than
+synthetic toy fixtures.
 
 This directory is prep work done AHEAD of containers landing, so the test can
 start the moment they do, instead of costing a round-trip on "which document,
@@ -22,19 +20,15 @@ the sharpest test I designed below, unmodified. Result:
 markers**, all 7 tab labels render (`Overview`…`For the strategist`), and
 EVERY heterogeneous content type inside a tab renders correctly: `callout`+
 `cardgrid` together, `table-list`, a second `cardgrid`, `flow`, a real
-`finding` block (including its `richcode` citation — `<code>configs/CLAUDE.md</code>`
+`finding` block (including its `richcode` citation — `<code>configs/workspace.md</code>`
 rendered inside a tab, not just at top level), `compare`, and `kv`.
 
-**This means gap #1's severity is lower than originally scoped.** The
-CONTAINER problem was never really "tabs can't hold arbitrary content" — it's
+**This means container composition is already proven at the rendering level.** The
+authoring issue was never "tabs can't hold arbitrary content" — it is
 "authoring a document as `tabs` at the top level means opting OUT of the
 `sections`/numbered-§-card structural path entirely, by hand, one document at
-a time." That's real and still worth the layout language solving cleanly, but
-it's an authoring-ergonomics gap, not a rendering-capability gap. Recording
-this here rather than silently updating GAPS.md's severity claim, because the
-distinction matters for how `stddoc-layout-builder` scopes the rest of their
-work — and because a self-correction found by testing beats one left standing
-on an earlier, less-informed claim.
+a time." That is an authoring-ergonomics tradeoff rather than a rendering
+capability limitation.
 
 **Test 2 (dual-view derivation, gap #4) and the harder edges of Test 1**
 (nested containers, band/row/grid specifically, TOC behavior with a
@@ -66,38 +60,27 @@ fixes needed**:
   spatial container, confirmed by grepping the rendered style attribute,
   not inferred from absence of errors.
 - `grid` emitted real `grid-template-columns:repeat(2,1fr)` CSS.
-- The `finding` block's `richcode` citation (`` `configs/CLAUDE.md:12` ``)
+- The `finding` block's `richcode` citation (`` `configs/workspace.md:12` ``)
   rendered correctly as a real `<code>` chip NESTED two levels deep inside
   a `band`'s `content` stream — confirming leaf primitives and containers
   compose cleanly, not just container-of-container.
 
-**Verdict on gap #1 (updated a second time, transparently)**: with BOTH
-`tabs` (selective) and `band`/`row`/`grid` (spatial) now confirmed against
-a real, previously-unreachable corpus document, **gap #1 is functionally
-closed at the rendering-capability level**. What remains, as noted above,
-is authoring ergonomics (restructuring an existing `sections`-based doc into
-containers is manual) — a real but much smaller problem than originally
-scoped. This is the strongest possible evidence for that claim: a container
-vocabulary built to pass its own unit tests, tried cold against a real
-corpus page it was never fixture-tuned to, on the first attempt, with zero
-fixes required.
+**Verdict on container composition**: with BOTH `tabs` (selective) and
+`band`/`row`/`grid` (spatial) now confirmed against a real 7-section document,
+**heterogeneous container composition is proven**. What remains is authoring
+ergonomics (restructuring an existing `sections`-based doc into containers is
+manual).
 
 ## Still open
 
-**Test 2** (gap #4, dual-view derivation) has not been attempted yet — it is
-more of an authoring-workflow question than a container-rendering one (see
-its section above), so it may not even be `stddoc-layout-builder`'s to
-solve. Will attempt it next unless redirected.
+**Test 2** (dual-view derivation) is more of an authoring-workflow question
+than a container-rendering one (see its section below).
 
-## Test 1 (original plan, now partially answered above) — `01_personality-report.html`
+## Test 1 — `personality-report` (7 heterogeneous views)
 
-**Why this document**: it is GAPS.md gap #1's own original evidence — a
-Dialect A report whose top-level content is genuinely 7 mutually-exclusive
-views, not one linear scroll. This is the document that couldn't be
-reproduced by the detective-findings-report family without flattening its
-tab structure into stacked sections.
-
-**Corpus location**: `curate/samples/02-kingdom-review/01_personality-report.html:111-118` (tab bar), `:122-684` (tab panels)
+**Why this document**: it represents a report whose top-level content is
+genuinely 7 mutually-exclusive views, not one linear scroll — a shape that
+cannot be reproduced by stacking linear sections without flattening its tabs.
 
 **The 7 tabs, verbatim**:
 
@@ -124,41 +107,27 @@ sound for the general case, not just the easy one.
 (WRITE THIS when containers land — field shapes below are already decided
 from the corpus read above, so authoring it is mechanical, not exploratory).
 
-## Test 2 — gap #4 (dual-view derivation): `01_surfaces-report_captain.html`
+## Test 2 — dual-view derivation
 
-**Why this document**: it's the exact corpus pair `docs/templates/captain-synthesis-brief/`
-was modeled on — SURVEY-NOTES.md Finding F2's confirmed pattern (10 of 10 Leo
-lanes ship both a detective and a captain variant of the SAME underlying
-investigation). Today, authoring both views means hand-maintaining two
-separate `source.json` trees with no shared source of truth — exactly the
-gap #4 problem.
+**Why this document**: it is the exact pair `docs/templates/captain-synthesis-brief/`
+and `docs/templates/detective-findings-report/` model — a full findings report
+paired with an executive synthesis brief over the SAME underlying investigation.
+Today, authoring both views means maintaining two separate `source.json` trees
+with no shared source of truth.
 
-**Corpus locations**:
-- Full: `curate/samples/03-leo/01_surfaces-report.html`
-- Compressed: `curate/samples/03-leo/01_surfaces-report_captain.html`
+**What the test proves or disproves**: whether `docs/templates/detective-findings-report/`
+and `docs/templates/captain-synthesis-brief/`'s worked examples (same underlying
+cron-substrate investigation, same facts, two different presentations) could be
+derived from ONE shared node instead of two independently-authored ones. If yes:
+a real workflow improvement, measurable in reduced duplication. If no (the two
+views need genuinely different authorial judgment about what to cut, not just a
+different template) — that's a valid, useful negative result too, and worth
+stating plainly rather than forcing a "yes."
 
-**What the test proves or disproves**: whatever "view" mechanism the layout
-language ships (if any — this may end up out of scope, per GAPS.md's own
-framing that this is more of an authoring-workflow question than a pure
-container question) — the test is whether `docs/templates/detective-findings-report/`
-and `docs/templates/captain-synthesis-brief/`'s ALREADY-SHIPPED worked
-examples (same underlying cron-substrate investigation, same facts, two
-different presentations) could be derived from ONE shared node instead of
-two independently-authored ones. If yes: a real workflow improvement,
-measurable in reduced duplication. If no (the two views need genuinely
-different authorial judgment about what to cut, not just a different
-template) — that's a valid, useful negative result too, and worth stating
-plainly rather than forcing a "yes."
+## Verification protocol
 
-## Protocol when containers land
-
-1. Ping `stddoc-layout-builder` (or wait for their ping) to confirm what's ready.
-2. Rebuild Test 1 FIRST (it's the harder, more diagnostic case).
-3. Publish, open the rendered output, compare side-by-side against the
-   original `01_personality-report.html` — not a mental comparison, an actual
-   side-by-side.
-4. Report specifically: what rendered correctly, what didn't, and whether the
-   gap is in the container primitive itself or in how I composed it.
-5. Only then attempt Test 2.
-6. Update GAPS.md with the result either way — a passing test closes gap #1;
-   a failing test becomes a sharper, evidence-backed gap #1 restatement.
+1. Rebuild Test 1 first (the multi-section container composition case).
+2. Publish, open the rendered output, and inspect all 7 views side by side.
+3. Report specifically what rendered correctly, what didn't, and whether any
+   issue is in the container primitive itself or in document composition.
+4. Only then attempt Test 2.

@@ -22,7 +22,7 @@
           "type": "callout",
           "kind": "green",
           "lead": "The problem & the promise",
-          "body": "Every citizen was hand-polling logs to know when a build finished. Beacon promises: arm it once, and it interrupts you exactly when — and only when — the thing you asked about changes state."
+          "body": "Every worker was hand-polling logs to know when a build finished. Beacon promises: arm it once, and it interrupts you exactly when — and only when — the thing you asked about changes state."
         },
         {
           "type": "stats-bar",
@@ -80,7 +80,7 @@
           "groups": [
             {
               "rows": [
-                [ {"text":"build1-ci"}, {"text":"ACTIVE"}, {"text":"build1 CI logs"} ],
+                [ {"text":"staging-ci"}, {"text":"ACTIVE"}, {"text":"staging CI logs"} ],
                 [ {"text":"tiny-deploy"}, {"text":"DRY_RUN"}, {"text":"deploy.log"} ]
               ]
             }

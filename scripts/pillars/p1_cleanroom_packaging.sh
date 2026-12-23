@@ -338,8 +338,12 @@ if leaks:
     print("forbidden internal entries in staged bundle: " + ", ".join(leaks))
     sys.exit(1)
 # 5b. Verify preflight.sh syntax + ALLOWLIST/DIST_EXCLUDE coherence without mutating dist/ or go/stddoc.
+gates_file = os.path.join(repo_root, "GATES.json")
 preflight = os.path.join(repo_root, ".claude", "skills", "stddoc-release", "preflight.sh")
 if not os.path.isfile(preflight):
+    if not os.path.isfile(gates_file):
+        print("staged bundle clean (0 internal leaks); public clone — internal maintainer gate excluded")
+        sys.exit(0)
     print("missing preflight.sh")
     sys.exit(1)
 r = subprocess.run(["bash", "-n", preflight], capture_output=True, text=True)

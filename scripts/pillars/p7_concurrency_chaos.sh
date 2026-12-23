@@ -724,6 +724,10 @@ PY
 # ---------------------------------------------------------------------------
 p7_5() {
   local wire_script="$REPO/scripts/check-tests-wired.sh"
+  if [ ! -f "$REPO/GATES.json" ]; then
+    record_check "P7.5" "PASS" "public clone — internal maintainer gate excluded (GATES.json absent)"
+    return
+  fi
   if [ ! -f "$wire_script" ]; then
     record_check "P7.5" "FAIL" "missing scripts/check-tests-wired.sh"
     return

@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a reproducible bug in std-doc CLI, rendering, serve daemon, or frozen output.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please share minimal reproduction details so we can reproduce and add a regression test.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+      placeholder: e.g. `stddoc freeze` failed or rendered an unexpected layout...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps / minimal source.json
+      description: Commands run and minimal `source.json` snippet (if applicable).
+      render: bash
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: stddoc version
+      description: Output of `stddoc version`
+      placeholder: v0.18.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / Architecture
+      options:
+        - macOS (arm64)
+        - macOS (amd64)
+        - Linux (amd64)
+        - Linux (arm64)
+        - Windows (amd64)
+    validations:
+      required: true

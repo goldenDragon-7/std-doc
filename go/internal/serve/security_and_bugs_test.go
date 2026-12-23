@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,6 +32,8 @@ func TestServeB7_CORSAndCrossOriginProtection(t *testing.T) {
 	srv.touch()
 	ts := httptest.NewServer(srv)
 	defer ts.Close()
+	tsURL, _ := url.Parse(ts.URL)
+	tsPort := tsURL.Port()
 
 	// Disallowed origin POST -> 403, no ACAO, nothing written.
 	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/feedback", strings.NewReader(`{"comments":[{"text":"evil"}]}`))
@@ -63,9 +66,22 @@ func TestServeB7_CORSAndCrossOriginProtection(t *testing.T) {
 		t.Fatalf("disallowed OPTIONS status=%d, want 403", optEvilResp.StatusCode)
 	}
 
-	// Allowed loopback origin -> echoed + Vary: Origin + 200/204.
+	// Cross-port loopback origin -> 403.
+	optCrossPort, _ := http.NewRequest(http.MethodOptions, ts.URL+"/feedback", nil)
+	optCrossPort.Header.Set("Origin", "http://localhost:5173")
+	optCrossResp, err := http.DefaultClient.Do(optCrossPort)
+	if err != nil {
+		t.Fatal(err)
+	}
+	optCrossResp.Body.Close()
+	if optCrossResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("cross-port loopback OPTIONS status=%d, want 403", optCrossResp.StatusCode)
+	}
+
+	// Allowed same-port loopback origin -> echoed + Vary: Origin + 204.
+	wantOrigin := "http://localhost:" + tsPort
 	optOk, _ := http.NewRequest(http.MethodOptions, ts.URL+"/feedback", nil)
-	optOk.Header.Set("Origin", "http://localhost:5173")
+	optOk.Header.Set("Origin", wantOrigin)
 	optOkResp, err := http.DefaultClient.Do(optOk)
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +90,8 @@ func TestServeB7_CORSAndCrossOriginProtection(t *testing.T) {
 	if optOkResp.StatusCode != http.StatusNoContent {
 		t.Fatalf("allowed OPTIONS status=%d, want 204", optOkResp.StatusCode)
 	}
-	if got := optOkResp.Header.Get("Access-Control-Allow-Origin"); got != "http://localhost:5173" {
-		t.Fatalf("ACAO=%q, want http://localhost:5173", got)
+	if got := optOkResp.Header.Get("Access-Control-Allow-Origin"); got != wantOrigin {
+		t.Fatalf("ACAO=%q, want %s", got, wantOrigin)
 	}
 }
 

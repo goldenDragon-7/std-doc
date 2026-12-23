@@ -14,17 +14,17 @@
   "nodes": [
     {
       "slug": "overview",
-      "title": "Kingdom Autonomics — Landscape",
+      "title": "Platform Autonomics — Landscape",
       "blocks": [
         {
           "type": "hero",
-          "text": "Kingdom Autonomics — landscape",
-          "sub": "The three capabilities that make a session a citizen, not a script: cron, monitor, channel."
+          "text": "Platform Autonomics — landscape",
+          "sub": "The three capabilities that make an agent session autonomous, not a one-off script: cron, monitor, channel."
         },
         {
           "type": "stamp",
           "date": "2026-09-01",
-          "roles": [ { "name": "std-doc-template-scout", "kind": "accent" } ],
+          "roles": [ { "name": "template-author", "kind": "accent" } ],
           "caption": "autonomics landscape · orientation pass"
         },
         {
@@ -66,8 +66,8 @@
           "type": "panel",
           "variant": "hairline",
           "kind": "cold",
-          "lead": "channel (hk ping/receive)",
-          "body": "The stable messaging substrate every citizen already depends on."
+          "lead": "channel (pub/sub messaging)",
+          "body": "The stable messaging substrate every worker already depends on."
         },
         {
           "type": "phase-strip",

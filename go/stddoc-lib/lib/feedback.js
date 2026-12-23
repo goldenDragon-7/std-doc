@@ -1,6 +1,6 @@
 /*
  * std-doc feedback widget
- * Copyright (c) 2026 goldenDragon7 — MIT License (see LICENSE).
+ * Copyright (c) 2026 goldenDragon-7 — MIT License (see LICENSE).
  *
  * Built on make-pages-interactive by Paras Chopra (MIT):
  *   https://github.com/paraschopra/make-pages-interactive
@@ -57,6 +57,11 @@
   // before this script loads. Defaults preserve the original behaviour.
   const HISTORY_URL = window.__cfHistoryUrl || "feedback/history.json";
   const FEEDBACK_URL = window.__cfFeedbackUrl || "/feedback";
+  const INFO_URL = window.__cfInfoUrl || (
+    /\/feedback(?:\?.*)?$/.test(FEEDBACK_URL)
+      ? FEEDBACK_URL.replace(/\/feedback(?:\?.*)?$/, "/info")
+      : (_mountPrefix ? _mountPrefix + "/info" : "/info")
+  );
   const INBOX_URL = window.__cfInboxUrl || (
     (window.__cfSlug && window.__cfEventsAllUrl)
       ? window.__cfEventsAllUrl.replace(/\/events$/, "/inbox/" + encodeURIComponent(window.__cfSlug))
@@ -95,6 +100,9 @@
     author: "",                  // optional reader display name; stamped on each comment ("" → "you")
 
     // Inbox + History + polling.
+    docInfo: null,               // parsed /info JSON ({ owner, members, unowned, last_delivery })
+    lastInfoString: "",          // raw last /info fetch, to skip no-op re-renders
+    lastDelivery: null,          // latest structured delivery receipt ({ recipients, sent_at })
     inboxEntries: [],            // parsed /api/v1/inbox/<slug> or feedback/inbox.jsonl entries
     lastInboxString: "",         // raw last inbox fetch, to skip no-op re-renders
     inboxUnavailable: false,     // set true on 404/405 to prevent console/network spam
@@ -159,6 +167,7 @@
     cur.pending = S.pending;
     cur.submittedBatches = S.submittedBatches;
     cur.lastSubmittedBatch = S.lastSubmittedBatch;
+    cur.lastDelivery = S.lastDelivery;
     cur.author = S.author;
     localStorage.setItem(LS_KEY, JSON.stringify(cur));
   }
@@ -244,7 +253,196 @@
     );
   }
 
+  function ensureDeliveryStyles() {
+    if (document.getElementById("cf-delivery-styles")) return;
+    const style = document.createElement("style");
+    style.id = "cf-delivery-styles";
+    style.textContent = [
+      ".cf-recipient-pill{display:none;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 14px;font-size:12px;line-height:1.35;border-bottom:1px solid var(--line,#33405a);background:var(--surface2,#26324a);color:var(--text-2,#cbd5e1);}",
+      ".cf-recipient-pill.cf-recipient-owned{background:rgba(56,189,248,0.1);color:#bae6fd;border-bottom-color:rgba(56,189,248,0.28);}",
+      ".cf-recipient-pill.cf-recipient-unowned{background:rgba(239,68,68,0.16);color:#fecaca;border-bottom-color:rgba(248,113,113,0.45);font-weight:600;}",
+      ".cf-recipient-members{opacity:0.85;font-size:11.5px;}",
+      ".cf-delivery-receipt{margin-top:6px;padding:7px 9px;border-radius:7px;font-size:12px;line-height:1.4;border:1px solid rgba(56,189,248,0.3);background:rgba(56,189,248,0.09);color:#e0f2fe;}",
+      ".cf-delivery-receipt.cf-delivery-ok{border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.14);color:#bbf7d0;}",
+      ".cf-delivery-receipt.cf-delivery-queued{border-color:rgba(251,191,36,0.45);background:rgba(245,158,11,0.13);color:#fde68a;}",
+      ".cf-delivery-receipt.cf-delivery-warn{border-color:rgba(248,113,113,0.6);background:rgba(239,68,68,0.16);color:#fecaca;font-weight:600;}",
+      ".cf-delivery-line{word-break:break-word;}",
+      ".cf-delivery-ts{margin-top:2px;font-size:11px;opacity:0.82;}",
+      ".cf-status-pill.cf-status-delivered{color:#bbf7d0;background:rgba(16,185,129,0.18);border-color:rgba(52,211,153,0.45);}",
+      ".cf-status-pill.cf-status-warn{color:#fecaca;background:rgba(239,68,68,0.18);border-color:rgba(248,113,113,0.5);}",
+    ].join("\n");
+    (document.head || document.body || document.documentElement).appendChild(style);
+  }
+
+  function formatSeatAddress(seat, host) {
+    const s = String(seat || "").trim();
+    const h = String(host || "").trim();
+    if (!s && !h) return "";
+    if (!s) return h;
+    if (!h || s.indexOf("@") !== -1) return s;
+    return s + "@" + h;
+  }
+
+  function shortMsgId(id) {
+    const s = String(id || "").trim();
+    return s ? s.slice(0, 8) : "";
+  }
+
+  function formatRecipientLine(r) {
+    const state = (r && r.state) ? String(r.state).trim().toLowerCase() : "unowned";
+    const addr = formatSeatAddress(r && r.seat, r && r.host);
+    const id8 = shortMsgId(r && r.message_id);
+    if (state === "delivered") {
+      return "Delivered -> " + (addr || "owner") + (id8 ? " (msg " + id8 + ")" : "");
+    }
+    if (state === "stored") {
+      return "Queued in mailbox -> " + (addr || "owner") + (id8 ? " (msg " + id8 + " · will wake on next turn)" : " (will wake on next turn)");
+    }
+    if (state === "failed") {
+      const errTxt = r && r.error ? String(r.error).trim() : "";
+      return "Delivery failed -> " + (addr || "owner") + (errTxt ? " (" + errTxt + ")" : "") + " — saved locally only";
+    }
+    return "Saved locally only — NO seat notified!";
+  }
+
+  function deliverySummary(delivery) {
+    if (!delivery || typeof delivery !== "object") return null;
+    const rawList = Array.isArray(delivery.recipients) ? delivery.recipients : [];
+    const recipients = rawList.length > 0 ? rawList : [{ state: "unowned" }];
+    const lines = recipients.map(formatRecipientLine);
+    const states = recipients.map((r) => (r && r.state) ? String(r.state).trim().toLowerCase() : "unowned");
+    const isWarn = states.some((st) => st === "failed" || st === "unowned" || st === "");
+    const isDelivered = !isWarn && states.every((st) => st === "delivered");
+    const primaryState = isWarn
+      ? (states.includes("failed") ? "failed" : "unowned")
+      : (isDelivered ? "delivered" : "stored");
+    return {
+      recipients,
+      lines,
+      headline: lines[0],
+      isWarn,
+      isDelivered,
+      primaryState,
+      sentAt: delivery.sent_at || null,
+    };
+  }
+
+  function formatDeliveryToast(delivery) {
+    const sum = deliverySummary(delivery);
+    if (!sum) return "sent — moved to History (out for feedback)";
+    return sum.lines.join(" · ");
+  }
+
+  function activeDeliveryFor(awaiting) {
+    if (S.lastSubmittedBatch && S.lastSubmittedBatch.delivery && typeof S.lastSubmittedBatch.delivery === "object") {
+      return S.lastSubmittedBatch.delivery;
+    }
+    const entries = S.inboxEntries || [];
+    if (Array.isArray(awaiting) && awaiting.length > 0) {
+      const awaitingIds = new Set(awaiting.map((c) => c && c.id).filter(Boolean));
+      for (let i = entries.length - 1; i >= 0; i--) {
+        const entry = entries[i];
+        if (!entry || typeof entry !== "object" || !entry.delivery) continue;
+        const list = Array.isArray(entry.comments) ? entry.comments : (entry.id ? [entry] : []);
+        if (list.some((c) => c && c.id && awaitingIds.has(c.id))) {
+          return entry.delivery;
+        }
+      }
+    }
+    if (S.lastDelivery && typeof S.lastDelivery === "object") return S.lastDelivery;
+    if (S.docInfo && S.docInfo.last_delivery && typeof S.docInfo.last_delivery === "object") {
+      return S.docInfo.last_delivery;
+    }
+    for (let i = entries.length - 1; i >= 0; i--) {
+      if (entries[i] && entries[i].delivery && typeof entries[i].delivery === "object") {
+        return entries[i].delivery;
+      }
+    }
+    return null;
+  }
+
+  function buildDeliveryReceiptNode(delivery, fallbackSubmittedAt) {
+    const sum = deliverySummary(delivery);
+    if (!sum) return null;
+    const box = document.createElement("div");
+    box.className = "cf-delivery-receipt " + (
+      sum.isWarn ? "cf-delivery-warn" : (sum.isDelivered ? "cf-delivery-ok" : "cf-delivery-queued")
+    );
+    box.setAttribute("data-cf-delivery-state", sum.primaryState);
+    for (const line of sum.lines) {
+      const row = document.createElement("div");
+      row.className = "cf-delivery-line";
+      row.textContent = line;
+      box.appendChild(row);
+    }
+    const tsRaw = sum.sentAt || fallbackSubmittedAt;
+    if (tsRaw) {
+      const ts = document.createElement("div");
+      ts.className = "cf-delivery-ts";
+      const ft = formatHistoryTime(tsRaw);
+      ts.textContent = "submitted " + relTime(tsRaw) + (ft ? " · " + ft.label : "");
+      box.appendChild(ts);
+    }
+    return box;
+  }
+
+  function renderRecipientPill() {
+    const pill = $("cf-recipient-pill");
+    if (!pill) return;
+    pill.textContent = "";
+    if (!S.docInfo || typeof S.docInfo !== "object") {
+      pill.style.display = "none";
+      pill.classList.remove("cf-recipient-owned", "cf-recipient-unowned");
+      pill.removeAttribute("data-cf-recipient-state");
+      return;
+    }
+    const owner = S.docInfo.owner && typeof S.docInfo.owner === "object" ? S.docInfo.owner : null;
+    const ownerSeat = owner ? String(owner.seat || owner.name || "").trim() : "";
+    const hasExplicitUnowned = typeof S.docInfo.unowned === "boolean";
+    const isUnowned = hasExplicitUnowned ? (S.docInfo.unowned === true || !ownerSeat) : false;
+    if (!isUnowned && !ownerSeat) {
+      pill.style.display = "none";
+      pill.classList.remove("cf-recipient-owned", "cf-recipient-unowned");
+      pill.removeAttribute("data-cf-recipient-state");
+      return;
+    }
+    pill.style.display = "flex";
+    if (isUnowned) {
+      pill.classList.remove("cf-recipient-owned");
+      pill.classList.add("cf-recipient-unowned");
+      pill.setAttribute("data-cf-recipient-state", "unowned");
+      const label = document.createElement("span");
+      label.textContent = "⚠ No recipient bound (inbox.jsonl only)";
+      pill.appendChild(label);
+      return;
+    }
+    pill.classList.remove("cf-recipient-unowned");
+    pill.classList.add("cf-recipient-owned");
+    pill.setAttribute("data-cf-recipient-state", "owned");
+    const addr = formatSeatAddress(ownerSeat, owner.host);
+    const label = document.createElement("span");
+    label.textContent = "Owner: " + addr;
+    pill.appendChild(label);
+
+    const members = Array.isArray(S.docInfo.members) ? S.docInfo.members : [];
+    if (members.length > 0) {
+      const names = members
+        .map((m) => (m && (m.seat || m.name)) ? String(m.seat || m.name).trim() : "")
+        .filter(Boolean);
+      const memEl = document.createElement("span");
+      memEl.className = "cf-recipient-members";
+      if (names.length > 0) {
+        const preview = names.slice(0, 3).join(", ") + (names.length > 3 ? ", …" : "");
+        memEl.textContent = "· +" + members.length + " joined (" + preview + ")";
+      } else {
+        memEl.textContent = "· +" + members.length + " joined";
+      }
+      pill.appendChild(memEl);
+    }
+  }
+
   function buildUI() {
+    ensureDeliveryStyles();
     const root = document.createElement("div");
     root.id = "claude-feedback-root";
     root.innerHTML = [
@@ -259,6 +457,7 @@
       '    <span class="cf-header-hint">F · P · H · T · ? · Esc</span>',
       '    <button id="cf-close" class="cf-icon-btn" aria-label="Close">×</button>',
       '  </div>',
+      '  <div id="cf-recipient-pill" class="cf-recipient-pill" role="status" aria-live="polite"></div>',
       '  <div class="cf-tabs">',
       '    <button data-tab="pending" class="cf-tab cf-tab-active" title="Pending (P)">Pending <span class="cf-kbd-hint">P</span></button>',
       '    <button data-tab="history" class="cf-tab" title="History (H)">History <span class="cf-kbd-hint">H</span> <span id="cf-awaiting-badge" class="cf-awaiting-badge"></span></button>',
@@ -660,8 +859,62 @@
         ? (awaiting[0]._submitted_at || commentTimestamp(awaiting[0], inboxIdx))
         : (S.lastSubmittedBatch && S.lastSubmittedBatch.submitted_at);
       const submittedAgo = submittedAt ? relTime(submittedAt) : "just now";
+      const delivery = activeDeliveryFor(awaiting);
+      const sum = deliverySummary(delivery);
 
-      if (S.isBatchStale && !live) {
+      if (sum) {
+        const row = document.createElement("div");
+        row.className = "cf-processing-row";
+        const icon = document.createElement("div");
+        if (sum.isWarn || (S.isBatchStale && !live)) {
+          icon.className = "cf-stale-icon";
+          icon.textContent = "⚠";
+        } else {
+          icon.className = live ? "cf-pulse" : "cf-out-dot";
+        }
+        icon.setAttribute("aria-hidden", "true");
+        row.appendChild(icon);
+
+        const body = document.createElement("div");
+        body.className = "cf-processing-body";
+        const strong = document.createElement("strong");
+        strong.textContent = (S.isBatchStale && !live)
+          ? `Still waiting (${n} ${itemWord})`
+          : `${n} ${itemWord} submitted`;
+        const meta = document.createElement("span");
+        meta.className = "cf-processing-meta";
+        meta.textContent = `${live ? "agent watching · " : ""}submitted ${submittedAgo}`;
+        body.appendChild(strong);
+        body.appendChild(meta);
+        row.appendChild(body);
+        banner.appendChild(row);
+
+        const receiptNode = buildDeliveryReceiptNode(delivery, submittedAt);
+        if (receiptNode) banner.appendChild(receiptNode);
+
+        const actions = document.createElement("div");
+        actions.className = "cf-processing-actions";
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.className = "cf-btn cf-btn-small cf-view-history-btn";
+        viewBtn.textContent = "View in History →";
+        actions.appendChild(viewBtn);
+        if (S.isBatchStale && !live) {
+          const disBtn = document.createElement("button");
+          disBtn.type = "button";
+          disBtn.className = "cf-btn cf-btn-small";
+          disBtn.id = "cf-dismiss-stale";
+          disBtn.textContent = "dismiss";
+          const waitBtn = document.createElement("button");
+          waitBtn.type = "button";
+          waitBtn.className = "cf-btn cf-btn-small";
+          waitBtn.id = "cf-keep-waiting";
+          waitBtn.textContent = "keep waiting";
+          actions.appendChild(disBtn);
+          actions.appendChild(waitBtn);
+        }
+        banner.appendChild(actions);
+      } else if (S.isBatchStale && !live) {
         banner.innerHTML = `
           <div class="cf-processing-row">
             <div class="cf-stale-icon" aria-hidden="true">⚠</div>
@@ -825,26 +1078,44 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(batch),
     });
-    if (!resp.ok) throw new Error("server returned " + resp.status);
+    if (!resp.ok) {
+      let body = "";
+      try { body = await resp.text(); } catch (_) {}
+      const msg = resp.status === 403
+        ? "Session token expired (server restarted) — copy your note & reload tab to send"
+        : ("server returned " + resp.status);
+      const err = new Error(msg);
+      err.status = resp.status;
+      err.body = body;
+      throw err;
+    }
+    let respData = null;
+    try { respData = await resp.json(); } catch (_) {}
+    const delivery = (respData && respData.delivery && typeof respData.delivery === "object")
+      ? respData.delivery
+      : null;
     S.submittedBatches.push({
       submitted_at: batch.submitted_at,
       comments: snapshot,
+      delivery: delivery,
     });
     S.lastSubmittedBatch = {
       comment_ids: commentIds,
       submitted_at: batch.submitted_at,
       pending_snapshot: snapshot,
+      delivery: delivery,
     };
+    S.lastDelivery = delivery;
     S.isBatchStale = false;
     armStaleTimer();
-    return batch;
+    return { batch, delivery };
   }
 
   async function submitBatch() {
     if (!S.pending.length) return;
     const snapshot = S.pending.slice();
     try {
-      await sendComments(snapshot);
+      const res = await sendComments(snapshot);
       S.pending = [];
       saveLS();
       syncTitle();
@@ -853,9 +1124,28 @@
       setActiveTab("history");
       const histList = $("cf-history-list");
       if (histList) histList.scrollTop = 0;
-      showToast("sent — moved to History (out for feedback)", 3500);
+      const sum = deliverySummary(res && res.delivery);
+      showToast(formatDeliveryToast(res && res.delivery), (sum && sum.isWarn) ? 6500 : 4000);
     } catch (e) {
       console.error(e);
+      if (e && e.status === 403) {
+        renderPending();
+        openPanel();
+        setActiveTab("pending");
+        const ta = $("cf-whisper-text");
+        if (ta && ta.value.trim() === "") {
+          const draft = snapshot
+            .map((c) => String((c && (c.comment || c.note)) || "").trim())
+            .filter(Boolean)
+            .join("\n\n");
+          if (draft) {
+            ta.value = draft;
+            syncWhisperSendState();
+          }
+        }
+        showToast(e.message, 12000);
+        return;
+      }
       showToast("failed to send: " + e.message, 4500);
     }
   }
@@ -877,13 +1167,21 @@
     // Queue onto the SAME pending→inbox path as selections and controls — one
     // submit-batch sends everything together. (A whisper used to POST instantly,
     // bypassing the batch; that surprised the reader and split the conversation.)
-    S.pending.push(comment);
+    const alreadyQueued = S.pending.some(
+      (c) => c && c.type === "general" && String(c.comment || "").trim() === text
+    );
+    if (!alreadyQueued) {
+      S.pending.push(comment);
+    }
     ta.value = "";
     saveLS();
     renderPending();
     openPanel();
     setActiveTab("pending");
-    showToast("queued — submit batch to send ✨", 2800);
+    showToast(
+      alreadyQueued ? "already in pending queue ✨" : "queued — submit batch to send ✨",
+      2800
+    );
     // Box is empty again — a held auto-reload can resume.
     scheduleAutoReload();
     // re-disable until the box has text again
@@ -1037,6 +1335,40 @@
     return entries;
   }
 
+  function adoptLatestDelivery(candidate) {
+    if (!candidate || typeof candidate !== "object") return false;
+    const candMs = parseEpochMs(candidate.sent_at);
+    const curMs = S.lastDelivery ? parseEpochMs(S.lastDelivery.sent_at) : 0;
+    if (!S.lastDelivery || candMs >= curMs) {
+      S.lastDelivery = candidate;
+      return true;
+    }
+    return false;
+  }
+
+  async function fetchInfo() {
+    if (!INFO_URL) return;
+    try {
+      const resp = await fetch(INFO_URL + (INFO_URL.indexOf("?") >= 0 ? "&t=" : "?t=") + Date.now());
+      if (!resp.ok) return;
+      const text = await resp.text();
+      if (text === S.lastInfoString) return;
+      const info = JSON.parse(text);
+      if (!info || typeof info !== "object") return;
+      S.lastInfoString = text;
+      S.docInfo = info;
+      renderRecipientPill();
+      const ld = (info.last_delivery && typeof info.last_delivery === "object")
+        ? info.last_delivery
+        : ((info.delivery && typeof info.delivery === "object") ? info.delivery : null);
+      if (ld && adoptLatestDelivery(ld)) {
+        saveLS();
+        renderPending();
+        renderHistory();
+      }
+    } catch (e) { /* network glitch or standalone static file */ }
+  }
+
   async function fetchInbox() {
     if (!INBOX_URL || S.inboxUnavailable) return;
     try {
@@ -1050,6 +1382,13 @@
       if (text === S.lastInboxString) return;
       S.lastInboxString = text;
       S.inboxEntries = parseInboxResponse(text);
+      for (let i = S.inboxEntries.length - 1; i >= 0; i--) {
+        const entry = S.inboxEntries[i];
+        if (entry && entry.delivery && typeof entry.delivery === "object") {
+          if (adoptLatestDelivery(entry.delivery)) saveLS();
+          break;
+        }
+      }
       renderHistory();
       renderPending();
       updateBadge();
@@ -1132,6 +1471,7 @@
       .map((b) => ({
         submitted_at: b.submitted_at,
         comments: (b.comments || []).filter((c) => c && c.id && !answered.has(c.id)),
+        delivery: b.delivery || null,
       }))
       .filter((b) => b.comments.length > 0);
     if (S.submittedBatches.length > 0) {
@@ -1140,6 +1480,7 @@
         comment_ids: latest.comments.map((c) => c.id),
         submitted_at: latest.submitted_at,
         pending_snapshot: latest.comments,
+        delivery: latest.delivery || S.lastDelivery || null,
       };
     } else {
       S.lastSubmittedBatch = null;
@@ -1415,14 +1756,20 @@
 
       const live = watcherAlive();
       const staleCold = S.isBatchStale && !live;
+      const delivery = activeDeliveryFor(awaiting);
+      const sum = deliverySummary(delivery);
       const header = document.createElement("div");
       header.className = "cf-out-header";
       header.setAttribute("role", "status");
       header.setAttribute("aria-live", "polite");
 
       const icon = document.createElement("span");
-      if (live) icon.className = "cf-pulse";
-      else if (staleCold) {
+      if (sum && sum.isWarn) {
+        icon.className = "cf-stale-icon";
+        icon.textContent = "⚠";
+      } else if (live) {
+        icon.className = "cf-pulse";
+      } else if (staleCold) {
         icon.className = "cf-stale-icon";
         icon.textContent = "⚠";
       } else {
@@ -1435,9 +1782,15 @@
       headerBody.className = "cf-out-header-body";
       const title = document.createElement("div");
       title.className = "cf-out-title";
-      title.textContent = staleCold
-        ? `Still waiting · ${awaiting.length} out for feedback`
-        : `Out for feedback · ${awaiting.length} awaiting`;
+      if (sum) {
+        title.textContent = staleCold
+          ? `Still waiting · ${awaiting.length} awaiting`
+          : sum.headline;
+      } else {
+        title.textContent = staleCold
+          ? `Still waiting · ${awaiting.length} out for feedback`
+          : `Out for feedback · ${awaiting.length} awaiting`;
+      }
       headerBody.appendChild(title);
 
       const newestSubmittedAt = awaiting[0]._submitted_at || commentTimestamp(awaiting[0], inboxIdx);
@@ -1448,6 +1801,11 @@
       headerBody.appendChild(meta);
       header.appendChild(headerBody);
       outSection.appendChild(header);
+
+      if (sum) {
+        const receiptNode = buildDeliveryReceiptNode(delivery, newestSubmittedAt);
+        if (receiptNode) outSection.appendChild(receiptNode);
+      }
 
       if (staleCold) {
         const staleNote = document.createElement("div");
@@ -1476,8 +1834,24 @@
         you.dataset.commentId = c.id;
 
         const pill = document.createElement("span");
-        pill.className = "cf-status-pill cf-status-awaiting";
-        pill.textContent = "⏳ out for feedback";
+        if (sum) {
+          if (sum.primaryState === "delivered") {
+            pill.className = "cf-status-pill cf-status-awaiting cf-status-delivered";
+            pill.textContent = "✓ delivered";
+          } else if (sum.primaryState === "stored") {
+            pill.className = "cf-status-pill cf-status-awaiting";
+            pill.textContent = "⏳ queued";
+          } else if (sum.primaryState === "failed") {
+            pill.className = "cf-status-pill cf-status-awaiting cf-status-warn";
+            pill.textContent = "⚠ delivery failed";
+          } else {
+            pill.className = "cf-status-pill cf-status-awaiting cf-status-warn";
+            pill.textContent = "⚠ local only";
+          }
+        } else {
+          pill.className = "cf-status-pill cf-status-awaiting";
+          pill.textContent = "⏳ out for feedback";
+        }
         appendBubbleWho(you, c.author || "you", commentTimestamp(c, inboxIdx), pill);
 
         if (c.type === "selection" && c.quote) {
@@ -1987,15 +2361,18 @@
       S.submittedBatches = [{
         submitted_at: ls.lastSubmittedBatch.submitted_at || new Date().toISOString(),
         comments: ls.lastSubmittedBatch.pending_snapshot.slice(),
+        delivery: ls.lastSubmittedBatch.delivery || ls.lastDelivery || null,
       }];
     }
     S.lastSubmittedBatch = ls.lastSubmittedBatch || null;
+    S.lastDelivery = ls.lastDelivery || (S.lastSubmittedBatch && S.lastSubmittedBatch.delivery) || null;
     if (!S.lastSubmittedBatch && S.submittedBatches.length > 0) {
       const latest = S.submittedBatches[S.submittedBatches.length - 1];
       S.lastSubmittedBatch = {
         comment_ids: (latest.comments || []).map((c) => c.id),
         submitted_at: latest.submitted_at,
         pending_snapshot: latest.comments || [],
+        delivery: latest.delivery || S.lastDelivery || null,
       };
     }
     S.author = ls.author || "";
@@ -2007,10 +2384,12 @@
       authorInput.addEventListener("blur", syncAuthor);
     }
     syncTitle();
+    renderRecipientPill();
     renderPending();
     renderHistory();
     const shouldAutoTour = sessionStorage.getItem("cf-auto-tour") === "1";
     if (shouldAutoTour) sessionStorage.removeItem("cf-auto-tour");
+    fetchInfo();
     fetchInbox();
     fetchHistory().then(() => {
       if (shouldAutoTour && flattenChanges().length > 0) {
@@ -2025,6 +2404,7 @@
       }
     });
     S.pollTimer = setInterval(() => {
+      fetchInfo();
       fetchInbox();
       fetchHistory();
     }, POLL_INTERVAL_MS);

@@ -6,9 +6,13 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
+
+	"stddoc/pkg/stddocserve"
 )
 
 // heartbeatInterval default cadence (5s).
@@ -52,7 +56,8 @@ func Run(dir string, opt Options) error {
 		fmt.Printf("[server] no --port given; stable default for this doc is %d\n", start)
 	}
 
-	ln, chosen, err := scanBind(start, opt.PortScan, opt.StrictPort)
+	bindHost := listenHost(opt.BindAll)
+	ln, chosen, err := scanBindAddr(bindHost, start, opt.PortScan, opt.StrictPort)
 	if err != nil {
 		if opt.StrictPort {
 			fmt.Printf("[server] FATAL: port %d is unavailable and --strict-port was set (%v).\n", start, err)
@@ -65,13 +70,26 @@ func Run(dir string, opt Options) error {
 		fmt.Printf("[server] port %d busy → advanced to free port %d\n", start, chosen)
 	}
 
+	keyPath := standaloneSandboxKeyPath(opt.StateDir)
+	secret, err := stddocserve.LoadOrFallbackSandboxSecret(keyPath)
+	if err != nil {
+		return fmt.Errorf("sandbox secret init: %w", err)
+	}
+
 	srv := &server{
-		artifactDir: artifactDir,
-		feedbackDir: feedbackDir,
-		clientDir:   clientDir,
-		note:        opt.Note,
-		port:        chosen,
-		recursive:   opt.Recursive,
+		artifactDir:    artifactDir,
+		feedbackDir:    feedbackDir,
+		clientDir:      clientDir,
+		note:           opt.Note,
+		port:           chosen,
+		recursive:      opt.Recursive,
+		bindAll:        opt.BindAll,
+		loopbackPort:   strconv.Itoa(chosen),
+		sandboxKeyPath: keyPath,
+		sandboxSecret:  secret,
+	}
+	if opt.BindAll {
+		srv.loopbackPort = ""
 	}
 	// Decision 2 — serve auto-starts a codraw surface when the doc has a canvas.
 	// A second in-process listener serves the vendored codraw runtime with Go
@@ -112,6 +130,7 @@ func Run(dir string, opt Options) error {
 	inbox := filepath.Join(feedbackDir, "inbox.jsonl")
 	history := filepath.Join(feedbackDir, "history.json")
 	fmt.Printf("[server] serving %s\n", artifactDir)
+	fmt.Printf("[server] bind:    %s\n", ln.Addr().String())
 	fmt.Printf("[server] open http://localhost:%d/\n", chosen)
 	fmt.Printf("[server] inbox:   %s\n", inbox)
 	fmt.Printf("[server] history: %s\n", history)
@@ -146,4 +165,18 @@ func Run(dir string, opt Options) error {
 		return nil
 	}
 	return err
+}
+
+func standaloneSandboxKeyPath(stateDir string) string {
+	if sd := strings.TrimSpace(stateDir); sd != "" {
+		return filepath.Join(sd, "stddoc-sandbox.key")
+	}
+	if cfgDir := strings.TrimSpace(os.Getenv("STDDOC_CONFIG_DIR")); cfgDir != "" {
+		return filepath.Join(cfgDir, "stddoc-sandbox.key")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || strings.TrimSpace(home) == "" {
+		return ""
+	}
+	return filepath.Join(home, ".config", "stddoc", "stddoc-sandbox.key")
 }

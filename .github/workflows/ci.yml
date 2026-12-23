@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.sum
+
+      - name: Build Go module
+        working-directory: go
+        run: go build ./...
+
+      - name: Run Go test suite with race detector
+        working-directory: go
+        run: go test -race ./...
+
+      - name: Run 91-page conformance gate
+        run: bash conformance/run_go.sh
+
+      - name: Verify canonical OSI MIT LICENSE
+        run: |
+          python3 - <<'EOF'
+          import difflib, sys
+
+          CANONICAL_MIT = """MIT License
+
+          Copyright (c) 2026 goldenDragon-7
+
+          Permission is hereby granted, free of charge, to any person obtaining a copy
+          of this software and associated documentation files (the "Software"), to deal
+          in the Software without restriction, including without limitation the rights
+          to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+          copies of the Software, and to permit persons to whom the Software is
+          furnished to do so, subject to the following conditions:
+
+          The above copyright notice and this permission notice shall be included in all
+          copies or substantial portions of the Software.
+
+          THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+          IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+          FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+          AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+          LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+          OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+          SOFTWARE.
+          """
+          with open("LICENSE", "r", encoding="utf-8") as f:
+              actual = f.read()
+          ratio = difflib.SequenceMatcher(None, actual, CANONICAL_MIT).ratio()
+          print(f"LICENSE canonical OSI MIT ratio: {ratio:.6f}")
+          if actual != CANONICAL_MIT or ratio != 1.0:
+              sys.exit("LICENSE does not match canonical OSI MIT text")
+          EOF
+
+      - name: Verify release tarballs include LICENSE, NOTICE, and THIRD_PARTY_NOTICES.md
+        run: |
+          make release VERSION=ci-check
+          for tb in dist/stddoc-*.tar.gz; do
+            echo "Checking $tb"
+            tar tzf "$tb" | grep -Eq '^([^/]+/)?LICENSE$' || { echo "Missing LICENSE in $tb"; exit 1; }
+            tar tzf "$tb" | grep -Eq '^([^/]+/)?NOTICE$' || { echo "Missing NOTICE in $tb"; exit 1; }
+            tar tzf "$tb" | grep -Eq '^([^/]+/)?THIRD_PARTY_NOTICES\.md$' || { echo "Missing THIRD_PARTY_NOTICES.md in $tb"; exit 1; }
+          done

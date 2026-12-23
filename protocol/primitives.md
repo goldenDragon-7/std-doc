@@ -93,7 +93,7 @@ badge. Good for "which build/env has which thing."
 
 ```json
 { "type": "statusboard",
-  "columns": ["build1", "build2"],
+  "columns": ["staging", "prod"],
   "groups": [
     { "label": "Core",
       "rows": [
@@ -395,7 +395,7 @@ two-column verdict+detail layout — already expressible as `split` wrapping a
 wrong/right, coupling/contract framing — already expressible via `compare`'s
 existing `left`/`right` `title`+`pill`+`items`+`accent` fields).
 
-### `landscape-ascii` — a box-drawing ASCII diagram with per-segment semantic color (5 corpus docs — SURVEY-NOTES F5, "CANONICAL — not a one-off")
+### `landscape-ascii` — a box-drawing ASCII diagram with per-segment semantic color (5 corpus docs — canonical across architecture docs)
 
 Flagged "needs-Go (borderline)" in the original candidate writeup: the
 existing `ascii` primitive escapes the whole diagram as one opaque string
@@ -477,7 +477,7 @@ marking "you are entering a new major section."
   "desc": "How the architecture divides into seven planes." }
 ```
 
-### `timeline-infographic` — a vertical numbered walk connected by a drop-line (SURVEY-NOTES F7, the SwiftServe diagram gallery)
+### `timeline-infographic` — a vertical numbered walk connected by a drop-line (vertical alternating-side diagram gallery)
 
 Heavier/more presentational than `howto`/`flow` — built for an
 executive-friendly explanation of a sequential process. Each step: a
@@ -510,15 +510,14 @@ art (use `figure` instead), and `radial` (hub + ring nodes) and
 `layered-integration` are plausible future candidates needing real design
 scoping, not mechanical extraction.
 
-## Leaf-vocabulary extensions — closing the template GAPS worklist
+## Leaf-vocabulary extensions — closing the template gap worklist
 
-Two independent strategists measured that std-doc's CONTAINER vocabulary
+Two independent design analyses measured that std-doc's CONTAINER vocabulary
 (page-layout arrangement) converges — three layout modes permanently close
 arrangement — while the LEAF vocabulary (a primitive's own rendered shape)
-does not: a 22.3x gap between the two convergence curves. `GAPS.md`
-(`stddoc-template-scout`'s branch) names five LEAF gaps, evidenced by
-building real template families. This section closes the two most
-load-bearing ones.
+does not: a 22.3x gap between the two convergence curves. The initial
+template audit identified five LEAF gaps, evidenced by building real template
+families. This section closes the two most load-bearing ones.
 
 ### `panel` — extended with a palette-validated `kind` (gap #6)
 
@@ -588,8 +587,8 @@ before touching `richInline`/`richText`).
 
 ### `cardgrid` — extended with an `owner` (lane-identity) slot (gap #8)
 
-The corpus's `lane l01`..`l10` classes (LEO_ARCHITECTURE.html "The 10
-lanes"; SURVEY-NOTES.md Finding F8) are a dedicated component: a card
+Subsystem lane-card patterns (`lane l01`..`l10` classes in multi-subsystem
+architecture dossiers) are a dedicated component: a card
 carrying an owner/lane-number identity distinct from a generic title+body.
 The scout's own writeup rated this lower-confidence than gaps #2/#6 —
 `cardgrid`'s existing `eyebrow` field substitutes adequately, so this
@@ -613,34 +612,32 @@ the CSS-per-type trap applies identically — no growth to
 
 ### gap #7 — `pattern-header`, resolved before this pass started
 
-GAPS.md gap #7 ("no `pattern-header`: framed chapter-opening h2") was
-already closed by the batch-3 primitive sweep (`e01ee4d`, this repo's own
-history) — the `pattern-header` primitive (era eyebrow + title + desc,
-bordered box) matches the gap's exact ask. No further work needed; noted
-here so a future pass doesn't reopen it.
+Gap #7 ("no `pattern-header`: framed chapter-opening h2") was already closed by
+the batch-3 primitive sweep (`e01ee4d`, this repo's own history) — the
+`pattern-header` primitive (era eyebrow + title + desc, bordered box) matches the
+gap's exact ask. No further work needed; noted here so a future pass doesn't
+reopen it.
 
 ### Leaf-gap status after this pass
 
-Of GAPS.md's five LEAF gaps: **#2, #6, #7, #8 are closed.** Gap #1 and #3
-are CONTAINER gaps (the layout language's problem, not a primitive's).
-Gap #4 is also CONTAINER (a captain/detective dual-view of one node). No
-further LEAF gaps are open as of this writing — the leaf-vocabulary
-backlog GAPS.md handed off is exhausted to the evidence `GAPS.md` itself
-provided; new leaf gaps would need a fresh corpus pass (the scout's sweep
-that produced GAPS.md is separately marked complete on their branch).
+Of the template audit's five LEAF gaps: **#2, #6, #7, #8 are closed.** Gap #1
+and #3 are CONTAINER gaps (the layout language's problem, not a primitive's).
+Gap #4 is also CONTAINER (a summary/findings dual-view of one node). No further
+LEAF gaps are open as of this writing — the leaf-vocabulary backlog handed off
+from the template survey is exhausted; new leaf gaps would need a fresh corpus
+pass.
 
-## Leaf shapes from the leaf-gap worklist (stddoc-html-first-strategist)
+## Leaf shapes from the leaf-gap worklist
 
 A second, independently-measured leaf-gap worklist (document-frequency-ranked
-over a 73-doc deduplicated corpus, `the leaf-gap worklist`,
-`stddoc-html-first-strategist`'s branch) surfaced three real gaps plus three
-more name-mismatches. Batch 1 of that split:
+over a 73-doc deduplicated corpus) surfaced three real gaps plus three more
+name-mismatches. Batch 1 of that split:
 
 ### `quote` — an italic pull-quote with an optional attribution (8 docs)
 
 ```json
-{ "type": "quote", "text": "The kingdom CAN do everything it needs.",
-  "who": "the detective's headline" }
+{ "type": "quote", "text": "The platform can do everything it needs.",
+  "who": "lead investigator" }
 ```
 
 ### `kv` — a key/value grid row, distinct from `table-list` (6 docs)
@@ -857,10 +854,10 @@ document-level 2-line header with multiple palette-colored role spans).
 ```json
 { "type": "stamp", "date": "2026-05-14",
   "roles": [
-    { "name": "Captain Codefactory", "kind": "accent" },
-    { "name": "Mr. Dragon", "kind": "hot" }
+    { "name": "Lead Architect", "kind": "accent" },
+    { "name": "Tech Lead", "kind": "hot" }
   ],
-  "caption": "kingdom architecture · synthesis pass" }
+  "caption": "platform architecture · synthesis pass" }
 ```
 
 **Implementation trap caught by PROVEN RED (empty-degrades test):** the
@@ -878,7 +875,7 @@ after it whenever roles was absent.
   covers this.
 - **`issue-title`** — the Gitea-export dialect (`out-*.html`, auto-rendered
   from Gitea API data), the same "not human-authored" category
-  SURVEY-NOTES already flagged as out-of-scope (the same evidence class
+  the dialect survey already flagged as out-of-scope (the same evidence class
   that made `disclosure`'s corpus precedent zero-hand-authored).
 - **`sig`** — plain multi-line monospace prose with no other chrome (5
   docs, near-identical to what `prose` already renders with a mono

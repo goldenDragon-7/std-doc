@@ -24,9 +24,9 @@ You and the human are **peers on one canvas**. `scene.json` IS the canvas.
 
 ## Setup (once per session)
 
-1. Copy the assets into a working directory (anywhere writable):
+1. Copy the codraw files into a working directory (anywhere writable):
    ```bash
-   mkdir -p codraw && cp -r <skill>/assets/* codraw/ && cd codraw
+   mkdir -p codraw && cp -r <codraw-dir>/* codraw/ && cd codraw
    ```
 2. Start the server (background) and open the canvas:
    ```bash
@@ -114,13 +114,13 @@ If you have a browser-automation tool available, open an isolated tab and confir
 `synced (rev N)`. Then close that tab so it doesn't cause spurious saves.
 
 ## Files
-- `assets/server.py`  — stdlib HTTP server: GET/POST `/scene` (bumps `_rev`),
+- `server.py`  — stdlib HTTP server: GET/POST `/scene` (bumps `_rev`),
   POST `/feedback` (appends to `feedback.jsonl`).
-- `assets/index.html` — the live canvas (Excalidraw 0.17.6 UMD, local-first + CDN
+- `index.html` — the live canvas (Excalidraw 0.17.6 UMD, local-first + CDN
   fallback, self-injecting styles, SVG/PNG export, feedback widget).
-- `assets/codraw.py`  — the diagram builder library.
-- `assets/bump.py`    — bump `_rev` after hand-editing `scene.json`.
-- `assets/example_flow.py` — a runnable example.
+- `codraw.py`  — the diagram builder library.
+- `bump.py`    — bump `_rev` after hand-editing `scene.json`.
+- `example_flow.py` — a runnable example.
 
 ## Gotchas
 - **Rev continuity:** always use `Board.save()` or `bump.py` — a raw write that

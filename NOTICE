@@ -1,29 +1,24 @@
 std-doc
-Copyright (c) 2026 goldenDragon7  ·  https://github.com/goldenDragon-7
+Copyright (c) 2026 goldenDragon-7  ·  https://github.com/goldenDragon-7
 Licensed under the MIT License (see LICENSE).
 
 This product includes and builds upon third-party work, gratefully credited
-below. Each retains its own license; those notices are reproduced here as the
-licenses require.
+below. Each component retains its own license; full inventory and license texts
+are in THIRD_PARTY_NOTICES.md.
 
 ================================================================================
 make-pages-interactive — Paras Chopra
 https://github.com/paraschopra/make-pages-interactive
 License: MIT
 --------------------------------------------------------------------------------
-std-doc's in-page feedback widget — the part that lets a reader select a
-sentence, leave a comment, and watch the page answer back — is BUILT ON Paras
-Chopra's make-pages-interactive. We forked his proven core (snapshot-on-
-selection, the multi-tier anchor fallback, the liveness-aware "is anyone home"
-timer) and grew it from there. The files derived from his work are:
+std-doc's in-page feedback widget is built on Paras Chopra's
+make-pages-interactive (snapshot-on-selection, multi-tier anchor fallback, and
+liveness polling). The derived files are:
 
     go/stddoc-lib/lib/feedback.js   ·   go/stddoc-lib/lib/feedback.css
-    (the std-doc skill ships byte-identical copies of the same files)
+    go/pkg/stddocserve/embedded_lib/feedback.js · feedback.css
 
-The renderer, the primitive library, the in-process diagram engine, the Go
-binary, and the document lifecycle are our own work — but the widget at the
-heart of the conversation started as his, and the credit points backward,
-gladly. His MIT notice:
+MIT License:
 
     MIT License
 
@@ -48,22 +43,27 @@ gladly. His MIT notice:
     SOFTWARE.
 
 ================================================================================
-D2 — Terrastruct (oss.terrastruct.com/d2)
-License: MPL-2.0
+svg-pan-zoom v3.6.1 — Andrea Leofreddi & Anders Riutta
+https://github.com/ariutta/svg-pan-zoom
+License: BSD-2-Clause ("Simplified")
 --------------------------------------------------------------------------------
-In-process diagram rendering uses D2 and its dependency tree. When the source
-tarball vendors dependencies, they live under go/vendor/ with their own license
-files intact. MPL-2.0 source is available from the D2 project.
+Interactive SVG pan-and-zoom support for diagrams is provided by vendored
+svg-pan-zoom v3.6.1 at:
+
+    go/stddoc-lib/lib/vendor/svg-pan-zoom.min.js
+    go/pkg/stddocserve/embedded_lib/vendor/svg-pan-zoom.min.js
+
+Copyright (c) 2009-2010 Andrea Leofreddi
+Copyright (c) 2013-2019 Anders Riutta
+Licensed under the BSD 2-Clause License (full text in THIRD_PARTY_NOTICES.md).
+
 ================================================================================
-flint-chart — Microsoft Corporation
+flint-chart v0.2.2 — Microsoft Corporation
 https://github.com/microsoft/flint-chart
 License: MIT
 --------------------------------------------------------------------------------
-The Flint render engine (engine #3) draws the quantitative/statistical chart
-family. Its authoring layer — microsoft/flint-chart — is vendored at
-go/stddoc-lib/flint/bake/vendor/flint-chart/ (its LICENSE travels intact). A
-gift from Microsoft, welcomed into the family with open arms and credited gladly.
-Its MIT notice:
+The Flint chart authoring layer (microsoft/flint-chart v0.2.2) is vendored at
+go/stddoc-lib/flint/bake/vendor/flint-chart/ with its LICENSE intact:
 
     MIT License
 
@@ -87,9 +87,62 @@ Its MIT notice:
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-Live Flint rendering also uses Vega and Vega-Lite (UW Interactive Data Lab,
-BSD-3-Clause) as the spec→SVG renderer. These are OPTIONAL peer dependencies of
-the live bake, installed via `npm install` in go/stddoc-lib/flint/bake/ — they
-are NOT bundled in the binary, and the zero-dependency Slice-0 path (embedding a
-pre-rendered catalog SVG) needs neither Node nor Vega.
+Optional live Flint baking also uses Vega and Vega-Lite (UW Interactive Data
+Lab, BSD-3-Clause) installed separately via `npm install` in
+go/stddoc-lib/flint/bake/; they are NOT bundled in the std-doc binary.
+
 ================================================================================
+codraw & Vendored Canvas Bundle — Excalidraw & Bundled Assets
+License: MIT / Apache-2.0 / SIL OFL 1.1
+--------------------------------------------------------------------------------
+The local co-drawing canvas surface under go/stddoc-lib/lib/codraw/ is
+licensed under MIT (see go/stddoc-lib/lib/codraw/LICENSE) and bundles
+go/stddoc-lib/lib/codraw/vendor/codraw-bundle.js, which includes:
+
+  - @excalidraw/excalidraw v0.18.1 (MIT)
+  - react & react-dom v18.3.1, scheduler, roughjs, jotai, @radix-ui/*,
+    mermaid, cytoscape, pako, fonteditor-core, pica, image-blob-reduce (MIT)
+  - harfbuzzjs v0.3.6 (MIT / Apache-2.0)
+  - DOMPurify v3.4.14 (Cure53 — dual-licensed Apache-2.0 / MPL-2.0; std-doc
+    explicitly elects Apache-2.0. Upstream source:
+    https://github.com/cure53/DOMPurify)
+  - Bundled font families under
+    go/stddoc-lib/lib/codraw/vendor/excalidraw-0.18.1/fonts/ (Assistant,
+    Cascadia Code, Excalifont, Virgil) under SIL Open Font License 1.1
+    (see OFL-1.1.txt in that directory).
+
+================================================================================
+D2 — Terrastruct (oss.terrastruct.com/d2 v0.7.1)
+https://github.com/terrastruct/d2
+License: MPL-2.0
+--------------------------------------------------------------------------------
+In-process diagram rendering compiles oss.terrastruct.com/d2 v0.7.1 as an
+unmodified Go module dependency declared in go/go.mod. Under MPL-2.0 Section
+3.2, unmodified source code for Covered Software is available upstream at:
+
+    https://github.com/terrastruct/d2
+
+================================================================================
+FreeType-Go (github.com/golang/freetype)
+License: FreeType License (FTL) — Explicitly Elected
+--------------------------------------------------------------------------------
+github.com/golang/freetype (v0.0.0-20170609003504-e2365dfdc4a0) is dual-licensed
+under the FreeType License (FTL) or GPLv2+. std-doc explicitly elects the
+FreeType License (FTL), NOT GPLv2+:
+
+    Portions of this software are copyright (c) The FreeType Project
+    (www.freetype.org). All rights reserved.
+
+================================================================================
+google/pprof (github.com/google/pprof)
+License: Apache-2.0
+--------------------------------------------------------------------------------
+std-doc compiles github.com/google/pprof (v0.0.0-20240927180334-d43a67379298,
+transitively via D2), Copyright Google Inc., licensed under the Apache License,
+Version 2.0 (see THIRD_PARTY_NOTICES.md for the Apache-2.0 notice and text).
+
+================================================================================
+For the complete audited manifest of all 21 compiled Go dependencies, all
+vendored JavaScript/CSS/font assets, and full license texts, see:
+
+    THIRD_PARTY_NOTICES.md

@@ -315,3 +315,25 @@ func TestScanBindStrictFailsOnBusy(t *testing.T) {
 		t.Fatalf("strict scanBind on busy port %d should have failed loudly", occPort)
 	}
 }
+
+func TestScanBind_LoopbackDefaultAndBindAll(t *testing.T) {
+	// Default (BindAll=false) must bind 127.0.0.1, never 0.0.0.0.
+	lnDef, portDef, err := scanBindAddr(listenHost(false), MinPort+150, 50, false)
+	if err != nil {
+		t.Fatalf("default scanBindAddr: %v", err)
+	}
+	defer lnDef.Close()
+	if got := lnDef.Addr().(*net.TCPAddr).IP.String(); got != "127.0.0.1" {
+		t.Fatalf("default bind IP = %q, want 127.0.0.1 (port=%d)", got, portDef)
+	}
+
+	// Explicit BindAll=true must bind 0.0.0.0.
+	lnAll, portAll, err := scanBindAddr(listenHost(true), portDef+1, 50, false)
+	if err != nil {
+		t.Fatalf("bindAll scanBindAddr: %v", err)
+	}
+	defer lnAll.Close()
+	if got := lnAll.Addr().(*net.TCPAddr).IP.String(); got != "0.0.0.0" {
+		t.Fatalf("BindAll bind IP = %q, want 0.0.0.0 (port=%d)", got, portAll)
+	}
+}

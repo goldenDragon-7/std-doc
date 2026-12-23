@@ -184,15 +184,16 @@ heartbeat — the old inject + server + watch jobs folded into one command. The
 client (`go/stddoc-lib/lib/feedback.{js,css}`) is the floating 💬:
 select-to-comment, polls `history.json`, auto-reloads on a new batch.
 
-One command does inject + serve + heartbeat:
+One command launches an isolated per-folder server (inject + serve + heartbeat):
 
 ```bash
-~/.claude/skills/std-doc/setup.sh <your-doc-dir> [port]   # wraps `stddoc serve`
+~/.claude/skills/std-doc/setup.sh <your-doc-dir> [port]   # wraps `stddoc serve --standalone`
 ```
 
-It injects, picks a free port (33333+), and prints the URL. The server **keeps
+It injects, picks a free port (33333+), and prints the `http://127.0.0.1:…`
+URL and `<your-doc-dir>/feedback/inbox.jsonl` path. The server **keeps
 serving after `setup.sh` exits** and stays up for **24 hours past the last
-touch** — a page load or an edit to the doc. Open the **`http://localhost:…`**
+touch** — a page load or an edit to the doc. Open the **`http://127.0.0.1:…`**
 URL, *not* the `file://` one (only the served copy listens). Direct equivalent:
 
 ```bash
@@ -201,16 +202,17 @@ stddoc serve <dir> --slug <name> --note "<label>"   # mount into active host -> 
 stddoc serve <dir> --standalone --port 33333        # isolated single-doc server (--recursive for subfolders)
 ```
 
-**Single-host discovery & read-only overlay (v0.15.0).** Unless `--standalone` is
+**Single-host discovery & read-only overlay (v0.15.0+).** Unless `--standalone` is
 passed, `stddoc serve` discovers a live multi-doc host in strict order —
-`STDDOC_HOST_URL` → `~/.config/stddoc/cf-serve.json` → `~/.config/stddoc/daemon.json`
-(verified via `GET /health`) — mounts the directory at `/d/<slug>/`, lists it on
-the Hub Dashboard (`/`), and stores feedback/codraw state in an out-of-tree
-overlay (`~/.config/stddoc/state/<slug>/`) so the document directory is never
-mutated (even on `0555` read-only mounts). The daemon binds `127.0.0.1` by
-default (opt-in `--bind-all`) and streams live `reload`, `feedback`, and
-`presence` updates over SSE at `/d/<slug>/events`. Use `stddoc daemon status`,
-`stddoc daemon stop`, and `stddoc unmount <slug>` to manage mounts.
+`STDDOC_HOST_URL` → an embedding host-gateway discovery file → `~/.config/stddoc/daemon.json`
+(verified via `GET /health`), or auto-starts the local daemon — mounts the
+directory at `/d/<slug>/`, lists it on the Hub Dashboard (`/`), and stores
+feedback/codraw state in an out-of-tree overlay (`~/.config/stddoc/state/<slug>/`)
+so the document directory is never mutated (even on `0555` read-only mounts).
+The daemon binds `127.0.0.1` by default (opt-in `--bind-all`) and streams live
+`reload`, `feedback`, and `presence` updates over SSE at `/d/<slug>/events`.
+Use `stddoc daemon status`, `stddoc daemon stop`, and `stddoc unmount <slug>` to
+manage mounts.
 
 In `--standalone` mode, `--port` is a **preference, not a claim**: the server force-checks it by binding
 (atomic — no lsof race), and if it's busy it **advances to the next free port**,
@@ -234,7 +236,7 @@ Monitor (persistent, long timeout) on:
   tail -n 0 -F <state_dir>/feedback/inbox.jsonl | grep --line-buffered .
 ```
 
-Use the exact **`[stddoc] inbox:` `<state_dir>/feedback/inbox.jsonl`** path printed by `stddoc serve` for mounted docs (e.g. `~/.config/stddoc/state/<slug>/feedback/inbox.jsonl` or `~/.config/cfv3/stddoc/<slug>/feedback/inbox.jsonl`); only `--standalone` writes `<dir>/feedback/inbox.jsonl`.
+Use the exact **`[stddoc] inbox:` `<state_dir>/feedback/inbox.jsonl`** path printed by `stddoc serve` for mounted docs (for example, `~/.config/stddoc/state/<slug>/feedback/inbox.jsonl`, or the embedding host-gateway's configured state directory); only `--standalone` (and `setup.sh`) writes `<dir>/feedback/inbox.jsonl`.
 
 The heartbeat is what tells the reader's page **you're home**: a fresh beat
 shows a calm "● watching" dot and an animated "Claude is on it ✨" pulse while a
@@ -347,7 +349,7 @@ documents (`/stddoc/api/v1/mp/*` and MCP verbs `stddoc__share`, `stddoc__join`,
 `stddoc__members`):
 
 1. **Mount on the host:** `stddoc serve <dir> --slug <slug>` (auto-discovers
-   `cf-serve.json`) or `stddoc__mount`.
+   an active host gateway or local daemon) or `stddoc__mount`.
 2. **Share & mint an invite:** `stddoc__share` or `POST /stddoc/api/v1/mp/share`
    with `slug`, `role` (`commenter` default, or `owner` / `editor` / `reader`),
    `ttl_hours` (default `24`, max `168`), `max_uses` (`1..64`, enforced

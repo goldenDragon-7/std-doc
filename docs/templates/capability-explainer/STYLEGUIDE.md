@@ -53,10 +53,10 @@ non-blocking suggestion, addressed above: `flow` for modes was deliberate,
 
 ## Anti-patterns
 
-- **Pitch with no grounding.** `tmp-shepherd-capability.html`'s own strength
-  is section 9, "What's Live Right Now" — without it, sections 1-2 are just
-  marketing. Never ship the problem/promise callout without a live-status
-  table nearby to prove it's not aspirational.
+- **Pitch with no grounding.** A capability explainer needs a live-status
+  table nearby — without it, sections 1-2 are just marketing. Never ship the
+  problem/promise callout without a "What's Live Right Now" table to prove it
+  is not aspirational.
 - **Command examples that are pseudocode.** If your `code` block command
   wouldn't actually run, you've drifted from explainer into brochure. Copy
   the real invocation.
@@ -66,14 +66,10 @@ non-blocking suggestion, addressed above: `flow` for modes was deliberate,
   about to back up." Same primitive, different epistemic weight — say so if
   your doc might be read by someone used to the other register.
 
-## Evidence (corpus `file:line`)
+## Provenance & section pattern
 
-- `curate/samples/00-existing/tmp-shepherd-capability.html` — full shape:
-  "1 · TL;DR", "2 · The Problem & The Promise", "3 · By the Numbers",
-  "4 · Architecture", "5 · The Three Modes & the Kill Switch", "6 · The Five
-  Phases", "7 · The Captain CLI", "8 · The Policy YAML", "9 · What's Live
-  Right Now", "10 · Promoting DRY_RUN → ACTIVE", "11 · Operational Notes"
-- `curate/samples/00-existing/tmp-shepherd.html` — the non-capability
-  sibling doc; comparing the two confirmed the `-capability` variant is a
-  distinct, deliberate register rather than an alternate draft of the same
-  content
+Derived from real-world capability rollout explainers structured around:
+"1 · TL;DR", "2 · The Problem & The Promise", "3 · By the Numbers",
+"4 · Architecture", "5 · Modes & the Kill Switch", "6 · Rollout Phases",
+"7 · CLI", "8 · Policy YAML", "9 · What's Live Right Now", "10 · Promoting
+DRY_RUN -> ACTIVE", and "11 · Operational Notes".

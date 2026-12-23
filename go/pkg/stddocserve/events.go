@@ -158,6 +158,7 @@ func (h *Host) handleAllEvents(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	w.Header().Set("Connection", "keep-alive")
+	SetBaseSecurityHeaders(w.Header())
 	h.applyCORS(w, r)
 	w.WriteHeader(http.StatusOK)
 
@@ -208,6 +209,7 @@ func (h *Host) handleEvents(w http.ResponseWriter, r *http.Request, slug string)
 	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 	w.Header().Set("Connection", "keep-alive")
+	SetBaseSecurityHeaders(w.Header())
 	h.applyCORS(w, r)
 	w.WriteHeader(http.StatusOK)
 

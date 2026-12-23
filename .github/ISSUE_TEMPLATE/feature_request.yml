@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a primitive, layout template, CLI improvement, or authoring workflow idea.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the document shape, workflow friction, or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: How should this look in `source.json`, `stddoc` CLI, or rendered HTML?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing primitives or templates that almost fit, and where they fall short.

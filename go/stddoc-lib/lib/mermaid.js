@@ -1,7 +1,7 @@
 /* std-doc mermaid kit — SERVED-mode controller.
  *
- * Served at /lib/mermaid.js. Depends on two CDN globals that `stddoc serve` adds
- * alongside this file: `mermaid` (mermaid@11) and `svgPanZoom` (svg-pan-zoom).
+ * Served at /lib/mermaid.js. Depends on two globals that `stddoc serve` adds
+ * alongside this file: `mermaid` (CDN mermaid@11) and `svgPanZoom` (local vendored /lib/vendor/svg-pan-zoom.min.js).
  *
  * Renders every .mermaid block with the dark theme (protocol/mermaid-gotchas.md
  * Bug 3), then wires each .diagram-card's ⛶ button to a fullscreen pan-zoom

@@ -38,7 +38,6 @@ that a marker substring is present.
 | `flat` | legacy `groups` + per-node `group` (one synthesized level) |
 | `twolevel` / `fourlevel` | author-nested `children`, legal numbering |
 | `self-doc` | std-doc documenting itself — nearly every primitive |
-| `prd-python-prep` | the historical Go-migration work plan, as a living doc |
 
 ## Reseeding
 

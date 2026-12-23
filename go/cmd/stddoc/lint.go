@@ -74,7 +74,7 @@ func cmdLint(args []string) error {
 		return err
 	}
 
-	// C1 — the authored-vs-rendered gate (gitea #11/#12, redirects #13).
+	// C1 — the authored-vs-rendered gate (authored vs rendered + redirects).
 	// core.Lint() never renders, by a documented invariant; this second pass
 	// does render, and its findings merge into the SAME exit-code decision
 	// below. Without this, `stddoc lint` printed "clean ✓" exit 0 on a doc

@@ -41,7 +41,7 @@ func TestScoutBatch3Primitives(t *testing.T) {
 					{"num": "STEP 2", "name": "Render"}
 				]},
 				{"type": "pattern-header", "era": "Rebuild Era · 2026", "title": "The Seven Planes",
-				 "desc": "How the kingdom's architecture divides into seven planes."},
+				 "desc": "How the platform architecture divides into seven planes."},
 				{"type": "timeline-infographic", "steps": [
 					{"num": 1, "title": "Client Sends Request", "desc": "Picks a transport.",
 					 "icons": ["🐍", "🐹"], "timing": "~1ms", "kind": "glow"},

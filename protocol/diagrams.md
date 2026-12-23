@@ -80,9 +80,8 @@ type unambiguously fixes the engine.
 
 ## Authoring the source well (D2)
 
-The structural families are only excellent if you honor the contract the diagram
-team paid for in the walk (`knowledge-pack/D2_TECHNIQUES_DOSSIER.md` is the full
-dossier; the load-bearing bits):
+The structural families are only excellent if you honor the contract learned from
+walking the diagram engine's behavior:
 
 - **Contrast contract.** `shape: class` / `shape: sql_table` headers are
   **theme-locked** (saturated) regardless of `style.fill`. For full color control

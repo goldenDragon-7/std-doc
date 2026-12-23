@@ -1,7 +1,7 @@
 package core
 
-// prose_inline_code_conformance_test.go — the ATTESTER's minted fixture guard
-// for gitea #10 (attester-std-doc-stage3-r1, 2026-11-05).
+// prose_inline_code_conformance_test.go — minted fixture guard
+// for issue #10 (prose inline code attestation, 2026-11-05).
 //
 // WHY THIS EXISTS (review note, 2026-11-05):
 //
@@ -33,7 +33,7 @@ package core
 //
 //	--- FAIL: TestProseInlineCodeFixtureIntent
 //	    prose_inline_code_conformance_test.go:NN: prose-rich.html: authored `type`
-//	    must render as an inline <code> chip, not a literal backtick — gitea #10
+//	    must render as an inline <code> chip, not a literal backtick — issue #10
 //	--- FAIL: TestConformanceCases_ByteIdentical/prose-inline-code
 
 import (
@@ -75,20 +75,20 @@ func TestProseInlineCodeFixtureIntent(t *testing.T) {
 	for _, want := range []string{">type</code>", ">templates.json</code>", ">prose</code>"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("prose-rich.html: authored backticked span must render as an inline "+
-				"<code> chip (missing %q) — gitea #10", want)
+				"<code> chip (missing %q) — issue #10", want)
 		}
 	}
 
 	// 2. No literal backtick survives into the reader's page. The defect's
 	//    reader-visible signature was the backtick itself.
 	if strings.Contains(page, "`type`") || strings.Contains(page, "`prose`") {
-		t.Error("prose-rich.html: literal backtick characters must NOT reach the reader — gitea #10")
+		t.Error("prose-rich.html: literal backtick characters must NOT reach the reader — issue #10")
 	}
 
 	// 3. prose gets the WHOLE richText contract, not just code spans — the same
 	//    superset callout.body already enjoyed.
 	if !strings.Contains(page, `<a href="https://example.com/t">the tracker</a>`) {
-		t.Error("prose-rich.html: an authored markdown link must render as an anchor — gitea #10")
+		t.Error("prose-rich.html: an authored markdown link must render as an anchor — issue #10")
 	}
 
 	// 4. THE SAFETY HALF, and the reason this fixture is not just a feature

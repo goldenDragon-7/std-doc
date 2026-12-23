@@ -15,7 +15,7 @@ import (
 // routing) and `canvas` (live codraw, v2 per-board) were entirely missing
 // from a tour that's supposed to show off what std-doc does. Locks it the
 // same way the gallery is locked: publish for real, no std-doc-error
-// anywhere, PLUS a hard regression guard for the exact bug Dragon found —
+// anywhere, PLUS a hard regression guard for the exact bug visual review found —
 // a hardcoded "N of 7" progress badge that drifted out of sync with the
 // pager's own auto-computed "N / M" once the tour grew past 7 stops. That
 // hardcoded field is now REMOVED entirely (the pager already computes it;
@@ -57,7 +57,7 @@ func TestOnboardingTour_RendersCleanly(t *testing.T) {
 		if strings.Contains(html, "std-doc-error") {
 			t.Errorf("onboarding page %s carries a std-doc-error", name)
 		}
-		// The bug Dragon found: a hardcoded "N of <stale total>" progress
+		// The bug visual review found: a hardcoded "N of <stale total>" progress
 		// string that disagrees with the pager's own auto "N / M" counter.
 		// No page may EVER carry a literal " of " progress phrase again —
 		// the pager header is the single source of truth for position.
@@ -257,7 +257,7 @@ func TestOnboardingCanvas_HasStarterScene(t *testing.T) {
 	}
 	els, ok := scene["elements"].([]any)
 	if !ok || len(els) == 0 {
-		t.Error("starter scene must carry at least one element — an empty elements list is the exact blank-canvas Dragon flagged")
+		t.Error("starter scene must carry at least one element — an empty elements list is the exact blank-canvas bug flagged in review")
 	}
 	if scene["type"] != "excalidraw" {
 		t.Error("starter scene must be a valid excalidraw scene document")

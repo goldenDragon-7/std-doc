@@ -19,4 +19,4 @@ open http://localhost:8747/ && python3 example_flow.py
 
 Merry early Christmas.
 
-— the Christmas Dragon 🐉❤️
+— the std-doc contributors

@@ -6,12 +6,16 @@
 # Example: ./setup.sh examples/hello-living-doc        # serves on :33333, lives 24h past the last touch
 #          ./setup.sh examples/hello-living-doc 5070
 #
-# One binary, zero Python. `stddoc serve` does all three jobs that used to
-# be three separate Python scripts:
+# One binary, zero Python. `stddoc serve --standalone` does all three jobs that
+# used to be three separate Python scripts:
 #   1. injects the feedback layer into every *.html in <doc-dir>
-#   2. serves the directory + the feedback inbox API            
+#   2. serves the directory + the feedback inbox API (in-tree <doc-dir>/feedback/)
 #   3. writes the presence heartbeat so the page shows "Claude is
 #      on it ✨" instead of falsely going stale
+#
+# (Without --standalone, `stddoc serve <doc-dir>` mounts into the single-host
+# daemon at /d/<slug>/ with out-of-tree state; setup.sh uses --standalone for
+# the self-contained per-folder watcher flow.)
 #
 # It does NOT arm the comment-watcher in your agent session — that has to
 # happen inside the session (see protocol/responding.md). The Monitor
@@ -79,20 +83,75 @@ if [[ ! -d "$DIR" ]]; then
   echo "error: '$DIR' is not a directory" >&2
   exit 1
 fi
-DIR="$(cd "$DIR" && pwd)"
+DIR="$(cd "$DIR" && pwd -P)"
 
 mkdir -p "$DIR/feedback"
+
+read_port_marker() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  local raw
+  raw="$(cat "$f" 2>/dev/null || true)"
+  if [[ "$raw" =~ ^[0-9]+$ ]]; then
+    echo "$raw"
+    return 0
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import json,sys
+try:
+    d=json.load(open(sys.argv[1]))
+    if isinstance(d, dict) and d.get("port"):
+        print(int(d["port"]))
+except Exception:
+    pass' "$f" 2>/dev/null || true
+    return 0
+  fi
+  printf '%s' "$raw" | sed -n 's/.*"port"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n1
+}
+
+read_pid_marker() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import json,sys
+try:
+    d=json.load(open(sys.argv[1]))
+    if isinstance(d, dict) and d.get("pid"):
+        print(int(d["pid"]))
+except Exception:
+    pass' "$f" 2>/dev/null || true
+    return 0
+  fi
+  sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$f" | head -n1
+}
+
+port_in_use() {
+  local p="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -ti:"$p" >/dev/null 2>&1
+    return $?
+  elif command -v ss >/dev/null 2>&1; then
+    ss -ltn "sport = :$p" 2>/dev/null | grep -q ":$p[[:space:]]"
+    return $?
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(0.5); rc=s.connect_ex(("127.0.0.1", int(sys.argv[1]))); s.close(); sys.exit(0 if rc==0 else 1)' "$p"
+    return $?
+  else
+    curl -s --max-time 1 "http://127.0.0.1:$p/info" >/dev/null 2>&1
+    return $?
+  fi
+}
 
 # free / reuse the port if something is already holding it.
 # Reuse if THIS dir is already being served. We don't know the port up front
 # (the server picks a stable per-doc default), so we check the port this doc
 # used last time — its own feedback/.port — not a hardcoded 33333.
 PORT=""
-CHECK_PORT="${USER_PORT:-$(cat "$DIR/feedback/.port" 2>/dev/null || true)}"
+CHECK_PORT="${USER_PORT:-$(read_port_marker "$DIR/feedback/.port")}"
 EXISTS=0
-if [[ -n "$CHECK_PORT" ]] && lsof -ti:"$CHECK_PORT" >/dev/null 2>&1; then
+if [[ -n "$CHECK_PORT" ]] && port_in_use "$CHECK_PORT"; then
   echo "▶ port $CHECK_PORT busy — checking /info ..."
-  if curl -s --max-time 2 "http://localhost:$CHECK_PORT/info" | grep -q "$DIR"; then
+  if curl -s --max-time 2 "http://127.0.0.1:$CHECK_PORT/info" | grep -q "$DIR"; then
     echo "  already serving THIS dir; reusing :$CHECK_PORT."
     PORT="$CHECK_PORT"
     EXISTS=1
@@ -111,11 +170,11 @@ fi
 if [[ "$EXISTS" != "1" ]]; then
   # The server picks the real port and writes it to feedback/.port. Clear any
   # stale marker first so we read THIS launch's port, not a previous run's.
-  rm -f "$DIR/feedback/.port"
+  : > "$DIR/feedback/.port"
   if [[ -n "$USER_PORT" ]]; then
-    echo "▶ injecting + serving $DIR (requested :$USER_PORT, auto-advances if busy; lives 24h past the last touch) ..."
+    echo "▶ injecting + serving $DIR (standalone, requested :$USER_PORT, auto-advances if busy; lives 24h past the last touch) ..."
   else
-    echo "▶ injecting + serving $DIR (stable per-doc default port, auto-advances if busy; lives 24h past the last touch) ..."
+    echo "▶ injecting + serving $DIR (standalone, stable per-doc default port, auto-advances if busy; lives 24h past the last touch) ..."
   fi
   # macOS-safe background start: no setsid, and none needed. `&` is enough —
   # the server is reparented to init when this script exits and keeps serving,
@@ -123,26 +182,26 @@ if [[ "$EXISTS" != "1" ]]; then
   # or an edit), not by whether this script is still around. This script exiting
   # used to kill it within ~5s, right after printing "LIVE" below.
   #
+  # Pass --standalone explicitly so feedback/.port and feedback/inbox.jsonl stay
+  # in-tree inside <doc-dir>/feedback/.
   # No --idle-timeout here: the binary's 24h default is the behaviour we want.
   # Pass --port only when the caller asked for one; otherwise let the binary
   # pick the stable per-doc default.
-  "$STDDOC" serve "$DIR" ${USER_PORT:+--port "$USER_PORT"} \
+  "$STDDOC" serve "$DIR" --standalone ${USER_PORT:+--port "$USER_PORT"} \
     >"$DIR/feedback/server.log" 2>&1 &
   SERVER_PID=$!
   # learn the ACTUAL port the server bound (it writes feedback/.port) — never
   # assume the requested port — then wait for it to answer.
   for _ in $(seq 1 25); do
-    [[ -f "$DIR/feedback/.port" ]] && break
+    PORT="$(read_port_marker "$DIR/feedback/.port")"
+    [[ -n "$PORT" ]] && break
     sleep 0.2
   done
-  if [[ -f "$DIR/feedback/.port" ]]; then
-    PORT="$(cat "$DIR/feedback/.port")"
-  fi
 
   # NEVER print "LIVE" without proving it. This script used to declare success
   # whether or not the server had actually come up: if the binary died at
   # startup, .port was never written and the banner cheerfully printed
-  # "http://localhost:/index.html" — an empty port, nothing listening. From the
+  # "http://127.0.0.1:/index.html" — an empty port, nothing listening. From the
   # reader's side that is indistinguishable from "the server grabbed a bad
   # port", and it sent them back to their agent saying "it stopped".
   #
@@ -151,7 +210,7 @@ if [[ "$EXISTS" != "1" ]]; then
   SERVING=0
   if [[ -n "$PORT" ]]; then
     for _ in $(seq 1 25); do
-      if curl -s --max-time 1 "http://localhost:$PORT/info" >/dev/null 2>&1; then
+      if curl -s --max-time 1 "http://127.0.0.1:$PORT/info" >/dev/null 2>&1; then
         SERVING=1
         break
       fi
@@ -163,7 +222,7 @@ if [[ "$EXISTS" != "1" ]]; then
     echo "" >&2
     echo "✖ FAILED to serve $DIR — the server did not come up." >&2
     if [[ -z "$PORT" ]]; then
-      echo "  It never reported a port (no $DIR/feedback/.port)." >&2
+      echo "  It never reported a port (no valid $DIR/feedback/.port)." >&2
     else
       echo "  It claimed port $PORT but never answered there." >&2
     fi
@@ -188,20 +247,29 @@ FIRST_HTML="${FIRST_HTML:-index.html}"
 # living document that cannot be talked to is just a web page, and the whole
 # failure mode here was a 200-OK page with no 💬. So fetch the page we are about
 # to advertise and assert the widget tag is in it — the only honest check.
-if ! curl -s --max-time 2 "http://localhost:$PORT/$FIRST_HTML" | grep -q 'src="/lib/feedback.js"'; then
+if ! curl -s --max-time 2 "http://127.0.0.1:$PORT/$FIRST_HTML" | grep -q 'src="/lib/feedback.js"'; then
   echo "" >&2
   echo "✖ SERVING, but the page carries no feedback widget — it cannot be talked to." >&2
-  echo "  http://localhost:$PORT/$FIRST_HTML answered, but /lib/feedback.js is not in it." >&2
+  echo "  http://127.0.0.1:$PORT/$FIRST_HTML answered, but /lib/feedback.js is not in it." >&2
   echo "  Re-run setup.sh (it re-injects), or check $DIR/feedback/server.log." >&2
   echo "" >&2
   exit 1
+fi
+
+STOP_PID="${SERVER_PID:-$(read_pid_marker "$DIR/feedback/.port")}"
+if [[ -n "$STOP_PID" ]]; then
+  STOP_HINT="kill $STOP_PID"
+elif command -v lsof >/dev/null 2>&1; then
+  STOP_HINT="lsof -ti:$PORT | xargs kill"
+else
+  STOP_HINT="ss -ltnp 'sport = :$PORT'  # find PID, then kill <pid>"
 fi
 
 echo ""
 echo "════════════════════════════════════════════════════════════════"
 echo "  ✅ LIVE.  Open this (NOT the file:// version):"
 echo ""
-echo "      http://localhost:$PORT/$FIRST_HTML"
+echo "      http://127.0.0.1:$PORT/$FIRST_HTML"
 echo ""
 echo "  The server already writes the presence heartbeat (feedback/watcher.json)"
 echo "  every 5s, so the page shows 'Claude is on it ✨' on its own — no separate"
@@ -213,7 +281,7 @@ echo ""
 echo "  When a comment lands: edit the HTML, append a batch to"
 echo "  $DIR/feedback/history.json — the page auto-reloads.  (see protocol/responding.md)"
 echo ""
-echo "  Stop later with:  lsof -ti:$PORT | xargs kill"
+echo "  Stop later with:  $STOP_HINT"
 echo "════════════════════════════════════════════════════════════════"
 
 # Return. Do NOT block.

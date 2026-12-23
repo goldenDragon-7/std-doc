@@ -18,10 +18,12 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -66,6 +68,25 @@ type Config struct {
 
 	// ManifestPath overrides the default <StateRoot>/mounts.json location.
 	ManifestPath string
+
+	// LoopbackPort optionally specifies the bound loopback port when Host is
+	// serving on loopback. Set automatically by Host.Listen when BindAll is false.
+	LoopbackPort string
+
+	// SandboxKeyPath optionally overrides the persistent 32-byte HMAC secret
+	// path (defaults to <StateRoot>/stddoc-sandbox.key when StateRoot is set,
+	// with in-memory random fallback if empty or read-only).
+	SandboxKeyPath string
+
+	// DisableSandbox disables Host's sandbox headers, Host/Origin middleware,
+	// and HTML bridge injection when an outer gateway already owns sandbox
+	// enforcement.
+	//
+	// Embedding hosts with their own gateway security layer (for example,
+	// Tailscale-proxied hosts or callers owning a custom SandboxKeyPath) should
+	// set DisableSandbox: true to avoid double-enforcing loopback Host: 421
+	// rejections or mismatched HMAC keys.
+	DisableSandbox bool
 }
 
 // MountOptions specifies parameters for mounting a document directory.
@@ -142,6 +163,10 @@ type Host struct {
 	sseSubs    map[string]map[chan sseEvent]struct{}
 	sseAllSubs map[chan sseEvent]struct{}
 
+	sandboxSecret  []byte
+	loopbackPortMu sync.RWMutex
+	loopbackPort   string
+
 	// OnFeedback is an optional hook invoked synchronously after a browser
 	// POST /d/<slug>/feedback payload is durably written to inbox.jsonl.
 	// Used by cf-serve's multiplayer coordinator to sign & forward local
@@ -177,20 +202,68 @@ func NewHost(cfg Config) (*Host, error) {
 
 	cfg.LibDir = resolveLibDir(cfg.LibDir)
 
+	keyPath := strings.TrimSpace(cfg.SandboxKeyPath)
+	if keyPath == "" && strings.TrimSpace(cfg.StateRoot) != "" {
+		keyPath = filepath.Join(absState, "stddoc-sandbox.key")
+	}
+	secret, err := LoadOrFallbackSandboxSecret(keyPath)
+	if err != nil {
+		return nil, fmt.Errorf("stddocserve: sandbox secret init: %w", err)
+	}
+
 	h := &Host{
-		cfg:          cfg,
-		stateRoot:    absState,
-		manifestPath: manifestPath,
-		basePrefix:   prefix,
-		mounts:       make(map[string]*Mount),
-		sseSubs:      make(map[string]map[chan sseEvent]struct{}),
-		sseAllSubs:   make(map[chan sseEvent]struct{}),
+		cfg:           cfg,
+		stateRoot:     absState,
+		manifestPath:  manifestPath,
+		basePrefix:    prefix,
+		mounts:        make(map[string]*Mount),
+		sseSubs:       make(map[string]map[chan sseEvent]struct{}),
+		sseAllSubs:    make(map[chan sseEvent]struct{}),
+		sandboxSecret: secret,
+		loopbackPort:  strings.TrimSpace(cfg.LoopbackPort),
 	}
 
 	if err := h.LoadManifest(); err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("stddocserve: load manifest: %w", err)
 	}
 	return h, nil
+}
+
+// SlugToken returns the per-slug HMAC-SHA256 hex token scoping sandboxed
+// Origin: null callbacks strictly to the named slug.
+func (h *Host) SlugToken(slug string) string {
+	if h == nil {
+		return ""
+	}
+	return ComputeSlugToken(h.sandboxSecret, slug)
+}
+
+// VerifySlugToken verifies X-StdDoc-Token (or ?stddoc_token= for EventSource)
+// against SlugToken(slug) in constant time.
+func (h *Host) VerifySlugToken(slug string, r *http.Request) bool {
+	if h == nil {
+		return false
+	}
+	return VerifySlugTokenRequest(h.sandboxSecret, slug, r)
+}
+
+func (h *Host) setLoopbackPort(port int) {
+	if h == nil || h.cfg.BindAll || port <= 0 {
+		return
+	}
+	h.loopbackPortMu.Lock()
+	h.loopbackPort = strconv.Itoa(port)
+	h.loopbackPortMu.Unlock()
+}
+
+func (h *Host) effectiveLoopbackPort() string {
+	if h == nil || h.cfg.BindAll {
+		return ""
+	}
+	h.loopbackPortMu.RLock()
+	p := h.loopbackPort
+	h.loopbackPortMu.RUnlock()
+	return p
 }
 
 // StateRoot returns the resolved runtime state directory.
@@ -223,7 +296,9 @@ func (h *Host) Listen(port, scan int, strict bool) (net.Listener, int, error) {
 		if err != nil {
 			return nil, 0, err
 		}
-		return ln, ln.Addr().(*net.TCPAddr).Port, nil
+		chosen := ln.Addr().(*net.TCPAddr).Port
+		h.setLoopbackPort(chosen)
+		return ln, chosen, nil
 	}
 	if port == 0 {
 		port = DefaultPort
@@ -233,7 +308,9 @@ func (h *Host) Listen(port, scan int, strict bool) (net.Listener, int, error) {
 		if err != nil {
 			return nil, 0, err
 		}
-		return ln, ln.Addr().(*net.TCPAddr).Port, nil
+		chosen := ln.Addr().(*net.TCPAddr).Port
+		h.setLoopbackPort(chosen)
+		return ln, chosen, nil
 	}
 	if scan < 1 {
 		scan = 50
@@ -242,7 +319,9 @@ func (h *Host) Listen(port, scan int, strict bool) (net.Listener, int, error) {
 	for cand := port; cand <= port+scan; cand++ {
 		ln, err := bind(cand)
 		if err == nil {
-			return ln, ln.Addr().(*net.TCPAddr).Port, nil
+			chosen := ln.Addr().(*net.TCPAddr).Port
+			h.setLoopbackPort(chosen)
+			return ln, chosen, nil
 		}
 		lastErr = err
 	}

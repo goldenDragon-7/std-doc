@@ -146,6 +146,9 @@ func TestB18_ZeroSilentFlagSwallowing_AllSubcommands(t *testing.T) {
 		name string
 		args []string
 	}{
+		{"help", []string{"help", badFlag}},
+		{"--help", []string{"--help", badFlag}},
+		{"-h", []string{"-h", badFlag}},
 		{"version", []string{"version", badFlag}},
 		{"--version", []string{"--version", badFlag}},
 		{"-v", []string{"-v", badFlag}},
@@ -181,10 +184,16 @@ func TestB18_ZeroSilentFlagSwallowing_AllSubcommands(t *testing.T) {
 		})
 	}
 
-	// Verify `version`, `--version`, and `-v` still work normally with no extra args.
+	// Verify `version`, `--version`, `-v` and `help`, `--help`, `-h` work cleanly.
 	for _, flag := range []string{"version", "--version", "-v"} {
 		out, err := captureStdout(t, func() error { return run([]string{flag}) })
 		if err != nil || !strings.HasPrefix(out, "stddoc ") {
+			t.Fatalf("%s failed: err=%v out=%q", flag, err, out)
+		}
+	}
+	for _, flag := range []string{"help", "--help", "-h"} {
+		out, err := captureStdout(t, func() error { return run([]string{flag}) })
+		if err != nil || !strings.Contains(out, "Usage:") || !strings.Contains(out, "serve ") {
 			t.Fatalf("%s failed: err=%v out=%q", flag, err, out)
 		}
 	}

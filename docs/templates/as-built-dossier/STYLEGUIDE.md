@@ -4,14 +4,13 @@
 **Multiple people are about to go investigate different parts of ONE system
 independently, and need to start from the same picture.** Use this when you
 are the phase-1 orientation document that precedes N parallel deep-dives —
-LEO_ARCHITECTURE.html's own subtitle says it plainly: "canonical orientation
-for the ten lane detectives." It is the single document every subsequent
-Detective Findings Report in the set will cite back to.
+a canonical orientation for the subsystem investigators. It is the single
+document every subsequent Findings Report in the set will cite back to.
 
 Don't reach for this for a single system (→ Domain/System Reference), and
-don't reach for it as a substitute for the individual lane reports it
-precedes — it deliberately stays shallow per-lane so ten detectives can go
-deep without duplicating each other's context.
+don't reach for it as a substitute for the individual subsystem reports it
+precedes — it deliberately stays shallow per-subsystem so N investigators can
+go deep without duplicating each other's context.
 
 ## The document's shape
 
@@ -36,7 +35,7 @@ deep without duplicating each other's context.
 | Hero | `hero` | |
 | Stats | `stats-bar` | |
 | Marquee findings | `callout` | |
-| Lane grid | `cardgrid` | now with `cards[].owner` (landed on main `4e74d6d`, closing GAPS.md gap #8) — a real lane-identity slot distinct from `title`/`body`, not the `eyebrow` workaround this template originally used. Confirmed rendering as its own `.ec-owner` element, not folded into the eyebrow. |
+| Lane grid | `cardgrid` | now with `cards[].owner` (`4e74d6d`) — a real owner-identity slot distinct from `title`/`body`, not the `eyebrow` workaround this template originally used. Confirmed rendering as its own `.ec-owner` element, not folded into the eyebrow. |
 | Pipeline | `flow` | lint suggested `pipeline`; kept `flow` for the same reason as the other families — this is a narrated trace, not a phase tracker |
 | Seam diagram | `mermaid` | a dashed edge marks the seam-risk itself as distinct from a real call — added in the depth pass, see below |
 | ADR inventory | `table` | lint suggested `statusboard` for the status column — checked, and `statusboard` is actually a different shape (entity × environment matrix, see `p-statusboard` gallery example), not a fit for a flat decision-list. Plain `table` was correct here; noting this so the next author doesn't waste the lint round-trip |
@@ -54,10 +53,9 @@ both addressed above).
 
 ## Anti-patterns
 
-- **Going deep on any one lane inside the dossier.** `LEO_ARCHITECTURE.html`
-  itself resists this well (it's a genuine orientation doc), but the
-  temptation is real — if a lane card's `body` needs more than one sentence,
-  that content belongs in the lane's own Detective Findings Report, not here.
+- **Going deep on any one lane inside the dossier.** An orientation dossier
+  must stay at overview depth — if a lane card's `body` needs more than one
+  sentence, that content belongs in the lane's own Findings Report, not here.
 - **Skipping the marquee-findings callout.** Without it, every lane detective
   independently re-discovers the same system-wide gotcha (here: cron's
   durability assumption) and reports it N times instead of once, shared, up
@@ -67,17 +65,13 @@ both addressed above).
   correctly diagnose their own lane and still miss that the SEAM between them
   is where the real risk lives.
 
-## Evidence (corpus `file:line`)
+## Provenance & composition notes
 
-- `vmshare/docs/v4/LEO_ARCHITECTURE.html` — full shape: "Phase 1 dossier ·
-  canonical orientation for the ten lane detectives", "The marquee findings",
-  "The 10 lanes" (`lane l01`..`l10` classes), "Write pipeline"/"Read pipeline",
-  "ADR inventory", "Transport-irrelevance axiom · system-level verdict",
-  "Cross-lane seams", "Open questions handed to the strategist"
-- SURVEY-NOTES.md Finding F8 — `lane-card`/`lanes-grid` flagged as a novel
-  component to promote; landed as `cardgrid.owner` (main `4e74d6d`) and now
-  used in this template's own worked example, above
-- Companion evidence: this dossier's lane cards are exactly what
+- Built for multi-subsystem phase-1 orientation ("The 10 lanes", write/read
+  pipelines, ADR inventory, system-level invariant verdict, cross-lane seams,
+  and open questions handed to the technical lead).
+- `cardgrid.owner` (`4e74d6d`) gives each card a dedicated owner label, used in
+  this template's worked example above.
+- Companion pattern: this dossier's lane cards are what
   `captain-synthesis-brief`'s "Cross-lane pointers" closing section points
-  back to — the two families are meant to be read together across a real
-  multi-lane investigation
+  back to — the two families work together across a multi-lane investigation.

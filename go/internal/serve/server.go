@@ -13,11 +13,15 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"stddoc/pkg/stddocserve"
 )
 
 // DefaultIdleTimeout is how long a document stays alive after the last time
@@ -67,6 +71,8 @@ type Options struct {
 	Recursive   bool   // recurse subdirs when injecting
 	Note        string // free-text presence tag written into watcher.json
 	LibRoot     string // resolved default-library root; /lib/* served from <LibRoot>/lib
+	BindAll     bool   // bind 0.0.0.0 instead of the loopback-first default 127.0.0.1 (#20)
+	StateDir    string // optional state directory for persistent stddoc-sandbox.key
 
 	// ExitWithParent ties the server's life to the process that launched it.
 	//
@@ -91,8 +97,14 @@ type server struct {
 	clientDir   string // <LibRoot>/lib — where /lib/<file> resolves
 	note        string
 	port        int
-	recursive   bool   // whether serve recurses subdirs (mirrors Options.Recursive; used by /info page count)
-	canvasURL   string // when set, rewrite every canvas mount's src to this auto-started codraw surface
+	recursive      bool   // whether serve recurses subdirs (mirrors Options.Recursive; used by /info page count)
+	canvasURL      string // when set, rewrite every canvas mount's src to this auto-started codraw surface
+	bindAll        bool
+	loopbackPort   string
+	sandboxKeyPath string
+	sandboxSecret  []byte
+	sandboxErr     error
+	secretOnce     sync.Once
 
 	lastActivity    atomic.Int64 // unix-nano of the last touch; powers the idle timeout
 	lastContent     atomic.Int64 // unix-nano of the newest mtime seen under artifactDir
@@ -126,6 +138,71 @@ func withCharset(ct string) string {
 	return ct
 }
 
+const standaloneSandboxSlug = "standalone"
+
+func (s *server) ensureSandboxSecret() ([]byte, error) {
+	s.secretOnce.Do(func() {
+		if len(s.sandboxSecret) > 0 {
+			return
+		}
+		var (
+			secret []byte
+			err    error
+		)
+		if strings.TrimSpace(s.sandboxKeyPath) != "" {
+			secret, err = stddocserve.LoadOrFallbackSandboxSecret(s.sandboxKeyPath)
+		} else {
+			secret, err = stddocserve.GenerateEphemeralSandboxSecret()
+		}
+		if err != nil {
+			s.sandboxErr = err
+			return
+		}
+		s.sandboxSecret = secret
+	})
+	if s.sandboxErr != nil {
+		return nil, s.sandboxErr
+	}
+	return s.sandboxSecret, nil
+}
+
+func (s *server) effectiveLoopbackPort() string {
+	if s.bindAll {
+		return ""
+	}
+	return s.loopbackPort
+}
+
+func hasUnsafeStandalonePath(p string) bool {
+	return strings.Contains(p, "..") || strings.Contains(p, "\\") || strings.Contains(p, "//") || strings.Contains(p, "\x00") ||
+		strings.Contains(p, "/./") || strings.HasSuffix(p, "/.")
+}
+
+func classifyStandaloneRequest(r *http.Request) stddocserve.SecurityRouteInfo {
+	if r == nil {
+		return stddocserve.SecurityRouteInfo{}
+	}
+	p := r.URL.Path
+	if hasUnsafeStandalonePath(p) {
+		return stddocserve.SecurityRouteInfo{}
+	}
+	cleaned := strings.ToLower(path.Clean(p))
+	switch cleaned {
+	case "/info", "/feedback", "/mark-seen", "/feedback/history.json", "/feedback/watcher.json":
+		return stddocserve.SecurityRouteInfo{CallbackSlug: standaloneSandboxSlug}
+	case "/favicon.ico":
+		return stddocserve.SecurityRouteInfo{IsStaticAsset: true}
+	}
+	if strings.HasPrefix(p, "/lib/") {
+		return stddocserve.SecurityRouteInfo{IsStaticAsset: true}
+	}
+	return stddocserve.SecurityRouteInfo{
+		IsDocNav:      true,
+		IsStaticAsset: true,
+		AssetSlug:     standaloneSandboxSlug,
+	}
+}
+
 func isMutatingMethod(method string) bool {
 	switch method {
 	case http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch:
@@ -135,6 +212,7 @@ func isMutatingMethod(method string) bool {
 	}
 }
 
+// isAllowedOrigin is retained for codrawServer in codraw.go (same package).
 func isAllowedOrigin(origin, reqHost string) bool {
 	u, err := url.Parse(origin)
 	if err != nil || u.Host == "" || u.User != nil {
@@ -157,6 +235,7 @@ func isAllowedOrigin(origin, reqHost string) bool {
 	return false
 }
 
+// applyCORS is retained for codrawServer in codraw.go (same package).
 func applyCORS(w http.ResponseWriter, r *http.Request) {
 	if r == nil {
 		return
@@ -171,12 +250,66 @@ func applyCORS(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *server) isAllowedOrigin(origin string, r *http.Request) bool {
+	if r == nil || strings.EqualFold(origin, "null") {
+		return false
+	}
+	reqHost := r.Host
+	effPort := s.effectiveLoopbackPort()
+	if effPort == "" {
+		if addr, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok && addr != nil && addr.Port > 0 {
+			if addr.IP == nil || addr.IP.IsLoopback() {
+				effPort = strconv.Itoa(addr.Port)
+			}
+		}
+	}
+	if !s.bindAll {
+		if effPort == "" && reqHost != "" {
+			if _, p, err := net.SplitHostPort(strings.TrimSpace(reqHost)); err == nil && p != "" {
+				effPort = p
+			}
+		}
+		if !strings.HasPrefix(strings.ToLower(origin), "http://") {
+			return false
+		}
+		hostPort := strings.TrimPrefix(strings.ToLower(origin), "http://")
+		if strings.ContainsAny(hostPort, "/?#") {
+			return false
+		}
+		if effPort != "" {
+			return hostPort == "127.0.0.1:"+effPort || hostPort == "localhost:"+effPort || hostPort == "[::1]:"+effPort
+		}
+		return hostPort == "127.0.0.1" || hostPort == "localhost" || hostPort == "[::1]"
+	}
+	if reqHost != "" {
+		trimmed := strings.TrimPrefix(strings.TrimPrefix(strings.ToLower(origin), "https://"), "http://")
+		if !strings.ContainsAny(trimmed, "/?#") && strings.EqualFold(trimmed, reqHost) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *server) applyCORS(w http.ResponseWriter, r *http.Request) {
+	if r == nil {
+		return
+	}
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		return
+	}
+	if s.isAllowedOrigin(origin, r) {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Vary", "Origin")
+	}
+}
+
 func computeETag(body []byte) string {
 	sum := sha256.Sum256(body)
 	return fmt.Sprintf(`"%x"`, sum[:8])
 }
 
-// commonHeaders sets the no-cache + CORS headers applied to every
+// commonHeaders sets the no-cache + security + CORS headers applied to every
 // response, and pushes back the idle deadline (any response = a live client).
 func (s *server) commonHeaders(w http.ResponseWriter, r *http.Request) {
 	s.touch()
@@ -184,7 +317,8 @@ func (s *server) commonHeaders(w http.ResponseWriter, r *http.Request) {
 	h.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 	h.Set("Pragma", "no-cache")
 	h.Set("Expires", "0")
-	applyCORS(w, r)
+	stddocserve.SetBaseSecurityHeaders(h)
+	s.applyCORS(w, r)
 }
 
 func (s *server) writeJSON(w http.ResponseWriter, r *http.Request, status int, payload any) {
@@ -199,20 +333,27 @@ func (s *server) writeJSON(w http.ResponseWriter, r *http.Request, status int, p
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	origin := strings.TrimSpace(r.Header.Get("Origin"))
-	if r.Method == http.MethodOptions {
-		if origin != "" && !isAllowedOrigin(origin, r.Host) {
-			s.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
-			return
-		}
-		s.commonHeaders(w, r)
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.WriteHeader(http.StatusNoContent)
+	secret, err := s.ensureSandboxSecret()
+	if err != nil {
+		stddocserve.SetBaseSecurityHeaders(w.Header())
+		http.Error(w, "sandbox secret unavailable", http.StatusInternalServerError)
 		return
 	}
-	if origin != "" && !isAllowedOrigin(origin, r.Host) && isMutatingMethod(r.Method) {
-		s.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
+	secured := stddocserve.WithSecurity(http.HandlerFunc(s.handleHTTP), stddocserve.SecurityConfig{
+		BindAll:      s.bindAll,
+		LoopbackPort: s.effectiveLoopbackPort(),
+		Secret:       secret,
+		Classify:     classifyStandaloneRequest,
+	})
+	secured.ServeHTTP(w, r)
+}
+
+func (s *server) handleHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodOptions {
+		s.commonHeaders(w, r)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-StdDoc-Token")
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 
@@ -304,6 +445,11 @@ func (s *server) serveFromLib(w http.ResponseWriter, r *http.Request, rel string
 	}
 	ct = withCharset(ct)
 	s.commonHeaders(w, r)
+	if stddocserve.IsSandboxDocContentType(ct) {
+		stddocserve.SetSandboxHeaders(w.Header())
+	} else {
+		stddocserve.SetBaseSecurityHeaders(w.Header())
+	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("ETag", computeETag(body))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
@@ -316,6 +462,11 @@ func (s *server) serveFromLib(w http.ResponseWriter, r *http.Request, rel string
 // serveStatic serves a file from the artifact dir (the served doc directory),
 // path-traversal-safe, with directory-index fallback to index.html.
 func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/favicon.ico" {
+		s.commonHeaders(w, r)
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	base, err := filepath.Abs(s.artifactDir)
 	if err != nil {
 		http.Error(w, "404 not found", http.StatusNotFound)
@@ -379,7 +530,22 @@ func (s *server) serveStatic(w http.ResponseWriter, r *http.Request) {
 		ct = "application/octet-stream"
 	}
 	ct = withCharset(ct)
+	if strings.Contains(strings.ToLower(ct), "text/html") {
+		secret, err := s.ensureSandboxSecret()
+		if err != nil {
+			stddocserve.SetBaseSecurityHeaders(w.Header())
+			http.Error(w, "sandbox secret unavailable", http.StatusInternalServerError)
+			return
+		}
+		tok := stddocserve.ComputeSlugToken(secret, standaloneSandboxSlug)
+		body = stddocserve.InjectSandboxBridgeHTML(body, "", standaloneSandboxSlug, tok, true)
+	}
 	s.commonHeaders(w, r)
+	if stddocserve.IsSandboxDocContentType(ct) {
+		stddocserve.SetSandboxHeaders(w.Header())
+	} else {
+		stddocserve.SetBaseSecurityHeaders(w.Header())
+	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("ETag", computeETag(body))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
@@ -475,16 +641,27 @@ func (s *server) doPost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// scanBind binds the preferred port, advancing to the next free one when busy
-// (unless strict). Returns the listener and the chosen port. The bind is the
-// atomic, authoritative occupancy test — no lsof TOCTOU race.
+// listenHost returns the IPv4 bind host respecting the loopback-first default.
+func listenHost(bindAll bool) string {
+	if bindAll {
+		return "0.0.0.0"
+	}
+	return "127.0.0.1"
+}
+
+// scanBind binds the preferred port on 127.0.0.1, advancing to the next free
+// one when busy (unless strict). Returns the listener and the chosen port. The
+// bind is the atomic, authoritative occupancy test — no lsof TOCTOU race.
 func scanBind(start, scan int, strict bool) (net.Listener, int, error) {
-	// Bind IPv4 explicitly (0.0.0.0), using an AF_INET socket.
-	// "tcp" would bind the [::] IPv6 socket and SUCCEED even when another
-	// process holds 0.0.0.0:port — defeating the busy-port auto-advance and
-	// leaving 127.0.0.1 clients routed to the other server.
+	return scanBindAddr(listenHost(false), start, scan, strict)
+}
+
+func scanBindAddr(host string, start, scan int, strict bool) (net.Listener, int, error) {
+	// Bind IPv4 explicitly (127.0.0.1 by default, or 0.0.0.0 with --bind-all),
+	// using an AF_INET socket. "tcp" would bind [::] and SUCCEED even when
+	// another process holds the IPv4 port — defeating busy-port auto-advance.
 	bind := func(p int) (net.Listener, error) {
-		return net.Listen("tcp4", fmt.Sprintf("0.0.0.0:%d", p))
+		return net.Listen("tcp4", fmt.Sprintf("%s:%d", host, p))
 	}
 	// SIP floor: never serve below MinPort. Under --strict-port a forbidden
 	// port is an error (we can't honor it); otherwise lift the start to the

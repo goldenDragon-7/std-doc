@@ -5,16 +5,19 @@
 # artifact must ship the binary AND that data dir together. These targets enforce
 # that invariant.
 #
-#   make build     local binary at go/stddoc (current platform)
-#   make release   cross-compiled .tar.gz artifacts for the launch platforms
-#   make verify    conformance gate + smoke publish + First-Run Tour Chrome harness
-#   make test-tour deterministic real-Chrome First-Run Tour integration harness
-#   make dist      pruned public source bundle (git archive HEAD, minus internals)
-#   make sign      codesign + notarize the darwin binaries (needs signing creds)
-#   make serve-kit launch single-host daemon with all 5 connected doc kits & open
-#   make clean     remove build outputs
+#   make build                 local binary at go/stddoc (current platform)
+#   make test                  full Go unit & integration test suite
+#   make release               cross-compiled .tar.gz artifacts for the launch platforms
+#   make verify                conformance gate + smoke publish + Chrome integration harnesses
+#   make test-tour             deterministic real-Chrome First-Run Tour integration harness
+#   make test-feedback-ux      deterministic real-Chrome Feedback History UX harness
+#   make test-pillars          7-pillar adversarial pre-alpha harness
+#   make test-pillars-selftest 4-code contract + wiring self-tests
+#   make sign                  codesign + notarize the darwin binaries (needs signing creds)
+#   make serve-kit             launch single-host daemon with all 5 connected doc kits & open
+#   make clean                 remove build outputs
 
-GO        ?= go
+GO         ?= go
 MODULE_DIR := go
 LIB_DIR    := go/stddoc-lib
 DIST       := dist
@@ -28,28 +31,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION)
 # (no glibc/musl linkage); cross-compiled entirely from one host, no Windows box.
 PLATFORMS := darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64
 
-.PHONY: build release verify test-tour test-feedback-ux test-pillars test-pillars-selftest sign clean version dist check-floor serve-kit
-
-# Internal-only paths pruned from the public source bundle (make dist).
-#
-# Keeping this list correct by hand is NOT the safety mechanism. A denylist only
-# catches what someone already thought of, and on 2026-10-13 four directories
-# added after this line was written (strategy services contrib docs) were sitting
-# inside the public bundle while the documented leak-scan printed "clean". The
-# real gate is the ALLOWLIST in .claude/skills/stddoc-release/preflight.sh, which
-# blocks anything not deliberately admitted. This list is convenience; that gate
-# is the guarantee.
-DIST_EXCLUDE := briefs _audit_out prd HANDOFF.md CLAUDE.md COMING-ATTRACTIONS.md RELEASE.md Makefile.internal \
-                strategy services contrib bridge control GATES.json VERSION.txt instruments probes .agents \
-                docs/design docs/findings docs/primitive-candidates docs/templates/GAPS.md \
-                docs/architecture docs/packages docs/history docs/plans docs/releases \
-                .claude go/LETTER-to-the-next-maker.md go/probably_trash \
-                style-interview/demo/_review-spec style-interview/demo/pager-preview \
-                style-interview/demo/published-pager conformance/cases/prd-python-prep \
-                scripts/control-status.py scripts/check-*.sh scripts/gen_arch_viewer.py \
-                scripts/gen-backlog-triage.py scripts/gates_status_board.sh scripts/post-release-cleanup.sh \
-                scripts/run_advisory.sh scripts/lib
-DIST_NAME    := std-doc-$(VERSION)
+.PHONY: build version test release verify test-tour test-feedback-ux test-pillars test-pillars-selftest sign serve-kit clean _smoke
 
 build:
 	cd $(MODULE_DIR) && $(GO) build -ldflags "$(LDFLAGS)" -o stddoc ./cmd/stddoc
@@ -58,7 +40,10 @@ build:
 version: build
 	@./$(MODULE_DIR)/stddoc version
 
-# Cross-compile each platform and bundle binary + stddoc-lib/ into a .tar.gz.
+test:
+	cd $(MODULE_DIR) && $(GO) test ./...
+
+# Cross-compile each platform and bundle binary + stddoc-lib/ + licenses into a .tar.gz.
 release: clean
 	@mkdir -p $(DIST)
 	@set -e; for plat in $(PLATFORMS); do \
@@ -71,41 +56,14 @@ release: clean
 	  ( cd $(MODULE_DIR) && GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 \
 	      $(GO) build -ldflags "$(LDFLAGS)" -o ../$$stage/stddoc$$ext ./cmd/stddoc ); \
 	  cp -R $(LIB_DIR) $$stage/stddoc-lib; \
+	  cp LICENSE NOTICE $$stage/; \
+	  if [ -f THIRD_PARTY_NOTICES.md ]; then cp THIRD_PARTY_NOTICES.md $$stage/; fi; \
 	  rm -rf $$stage/stddoc-lib/flint/bake/node_modules $$stage/stddoc-lib/flint/bake/package-lock.json; \
 	  find $$stage \( -name '._*' -o -name '.DS_Store' \) -delete; \
 	  ( cd $(DIST) && COPYFILE_DISABLE=1 tar -czf $$name.tar.gz $$name ); \
 	  rm -rf $$stage; \
 	done
 	@echo "----"; ls -la $(DIST)/*.tar.gz
-
-# make dist — the public, GitHub-pushable source bundle. Exports the COMMITTED
-# tree only (git archive HEAD, so no untracked cruft, no .gitignored runtime
-# artifacts), prunes internal-only scratch (DIST_EXCLUDE), and zips it. This is
-# "the repo we'd push" — source, skill framework, self-docs, onboarding,
-# LICENSE, README. Binaries are a separate concern: `make release`.
-dist:
-	@rm -rf $(DIST)/$(DIST_NAME) $(DIST)/$(DIST_NAME)-dist.tar.gz
-	@mkdir -p $(DIST)/$(DIST_NAME)
-	@git archive HEAD | tar -x -C $(DIST)/$(DIST_NAME)
-	@cd $(DIST)/$(DIST_NAME) && rm -rf $(DIST_EXCLUDE)
-	@find $(DIST)/$(DIST_NAME) \( -name '._*' -o -name '.DS_Store' \) -delete
-	@( cd $(DIST) && COPYFILE_DISABLE=1 tar -czf $(DIST_NAME)-dist.tar.gz $(DIST_NAME) )
-	@echo "----"
-	@echo "public bundle:  $(DIST)/$(DIST_NAME)/   (pruned: $(DIST_EXCLUDE))"
-	@echo "dist tarball:   $(DIST)/$(DIST_NAME)-dist.tar.gz"
-	@du -sh $(DIST)/$(DIST_NAME) | sed 's/^/total:          /'
-
-# Tier 0 floor gate — SDLC control plane, ruling propagation, arch reconciliation,
-# package-to-arch link, gates registry, and fast pure-Go unit suites (<2 min).
-check-floor:
-	python3 scripts/control-status.py --verify
-	bash scripts/check-ruling-propagation.sh
-	bash scripts/check-arch-reconciliation.sh
-	bash scripts/check-package-arch-link.sh
-	bash scripts/check-gates-registered.sh
-	bash scripts/check-provisional-gates.sh
-	bash scripts/check-tests-wired.sh
-	cd $(MODULE_DIR) && $(GO) test ./internal/core ./internal/template ./internal/gate ./internal/palette ./internal/sanitize ./internal/wire
 
 # Prove a real artifact works: conformance gate, extract one tarball to a
 # clean dir and smoke-publish from it, and walk the entire First-Run Tour +
@@ -127,7 +85,7 @@ test-pillars: build
 
 test-pillars-selftest:
 	bash scripts/run-7-pillars.sh --selftest
-	bash scripts/check-tests-wired.sh --selftest
+	if [ -f scripts/check-tests-wired.sh ]; then bash scripts/check-tests-wired.sh --selftest; fi
 
 _smoke:
 	@set -e; \
@@ -152,7 +110,7 @@ clean:
 	rm -rf $(DIST)
 	rm -f $(MODULE_DIR)/stddoc
 
-# Maintainer-only targets (golden-master mirroring, etc.). Pruned from the public
-# bundle via DIST_EXCLUDE; `-include` makes its absence a silent no-op, so a clean
-# public checkout builds/verifies/releases without it.
+# Optional maintainer-only targets. Excluded from public source bundles;
+# `-include` makes its absence a silent no-op so clean public checkouts
+# build, verify, and release without it.
 -include Makefile.internal

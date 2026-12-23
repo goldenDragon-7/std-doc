@@ -18,8 +18,8 @@ import (
 // tested here since nothing was built): `card-title`/`card-body` are
 // reachable via the existing `cardgrid` (same title+body shape, different
 // class names — a semantic match, not a byte match); `issue-title` is the
-// Gitea-export dialect (out-*.html, auto-rendered from Gitea API, already
-// flagged out-of-scope by SURVEY-NOTES as "not human-authored", same
+// issue-tracker-export dialect (out-*.html, auto-rendered from tracker API, already
+// flagged out-of-scope by the dialect survey as "not human-authored", same
 // category as the disclosure primitive's evidence); `sig` is plain
 // multi-line monospace prose with no other chrome (5 docs, near-identical
 // to what `prose` already renders) — too low-value/low-differentiation to

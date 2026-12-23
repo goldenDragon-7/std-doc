@@ -7,10 +7,11 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -19,7 +20,16 @@ import (
 // JSON Control API (/api/v1/...), health check (/health), and all path-scoped
 // mounted document routes (/d/<slug>/...).
 func (h *Host) Handler() http.Handler {
-	return http.HandlerFunc(h.serveHTTP)
+	base := http.HandlerFunc(h.serveHTTP)
+	if h.cfg.DisableSandbox {
+		return base
+	}
+	return WithSecurity(base, SecurityConfig{
+		BindAll:        h.cfg.BindAll,
+		LoopbackPortFn: h.effectiveLoopbackPort,
+		Secret:         h.sandboxSecret,
+		Classify:       classifyHostRequest,
+	})
 }
 
 func isMutatingMethod(method string) bool {
@@ -50,26 +60,19 @@ func isValidSSEEventName(name string) bool {
 	return true
 }
 
-func isAllowedOrigin(origin, reqHost string) bool {
-	u, err := url.Parse(origin)
-	if err != nil || u.Host == "" || u.User != nil {
+func (h *Host) isAllowedOrigin(origin string, r *http.Request) bool {
+	if r == nil {
 		return false
 	}
-	if u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return false
+	effPort := h.effectiveLoopbackPort()
+	if effPort == "" {
+		if addr, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok && addr != nil && addr.Port > 0 {
+			if addr.IP == nil || addr.IP.IsLoopback() {
+				effPort = strconv.Itoa(addr.Port)
+			}
+		}
 	}
-	scheme := strings.ToLower(u.Scheme)
-	if scheme != "http" && scheme != "https" {
-		return false
-	}
-	host := strings.ToLower(u.Hostname())
-	if host == "127.0.0.1" || host == "localhost" || host == "::1" {
-		return true
-	}
-	if reqHost != "" && strings.EqualFold(u.Host, reqHost) {
-		return true
-	}
-	return false
+	return isAllowedOriginForRequest(origin, r.Host, h.cfg.BindAll, effPort)
 }
 
 func (h *Host) applyCORS(w http.ResponseWriter, r *http.Request) {
@@ -80,7 +83,7 @@ func (h *Host) applyCORS(w http.ResponseWriter, r *http.Request) {
 	if origin == "" {
 		return
 	}
-	if isAllowedOrigin(origin, r.Host) {
+	if h.isAllowedOrigin(origin, r) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Vary", "Origin")
 	}
@@ -96,6 +99,7 @@ func (h *Host) commonHeaders(w http.ResponseWriter, r *http.Request) {
 	hdr.Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
 	hdr.Set("Pragma", "no-cache")
 	hdr.Set("Expires", "0")
+	SetBaseSecurityHeaders(hdr)
 	h.applyCORS(w, r)
 }
 
@@ -114,17 +118,17 @@ func (h *Host) writeJSON(w http.ResponseWriter, r *http.Request, status int, pay
 func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	origin := strings.TrimSpace(r.Header.Get("Origin"))
 	if r.Method == http.MethodOptions {
-		if origin != "" && !isAllowedOrigin(origin, r.Host) {
+		if h.cfg.DisableSandbox && origin != "" && !h.isAllowedOrigin(origin, r) {
 			h.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
 			return
 		}
 		h.commonHeaders(w, r)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-StdDoc-Token")
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	if origin != "" && !isAllowedOrigin(origin, r.Host) && isMutatingMethod(r.Method) {
+	if h.cfg.DisableSandbox && origin != "" && !h.isAllowedOrigin(origin, r) && isMutatingMethod(r.Method) {
 		h.writeJSON(w, r, http.StatusForbidden, map[string]any{"ok": false, "error": "cross-origin write forbidden"})
 		return
 	}
@@ -147,6 +151,7 @@ func (h *Host) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 
 	case p == "/favicon.ico":
+		SetBaseSecurityHeaders(w.Header())
 		w.WriteHeader(http.StatusNoContent)
 		return
 
@@ -748,7 +753,15 @@ func (h *Host) serveStaticFile(w http.ResponseWriter, r *http.Request, rootDir, 
 		ct = "application/octet-stream"
 	}
 	ct = withCharset(ct)
+	if !h.cfg.DisableSandbox && slug != "" && isHTMLContentType(ct) {
+		body = InjectSandboxBridgeHTML(body, h.basePrefix, slug, h.SlugToken(slug), false)
+	}
 	h.commonHeaders(w, r)
+	if !h.cfg.DisableSandbox && IsSandboxDocContentType(ct) {
+		SetSandboxHeaders(w.Header())
+	} else {
+		SetBaseSecurityHeaders(w.Header())
+	}
 	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Last-Modified", info.ModTime().UTC().Format(http.TimeFormat))
 	w.Header().Set("ETag", computeETag(body))

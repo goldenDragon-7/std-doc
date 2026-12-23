@@ -54,7 +54,7 @@ are absent on a hand-registered doc and present on an ingested one.
   `{ "to": "<slug-or-ref>", "kind": "wikilink" | "href" | "phrase", "raw": "…" }`.
   Sources: `[[slug]]` wiki-links, internal hrefs (`/api/knowledge/docs/<slug>`,
   sibling `*.html`), and `"<X> runbook/PRD/spec/guide/brief"` phrases. This IS
-  the link graph the dragon-ranking rides — a directed edge `this.slug → link.to`.
+  the link graph that priority-ranking rides — a directed edge `this.slug → link.to`.
 - **`embedding`** — reserved as `null`. The Cartography MVP computes the vector;
   the field just carves the slot so nothing reshapes the schema later.
 

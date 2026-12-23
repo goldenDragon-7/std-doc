@@ -1,6 +1,6 @@
 # style-interview — Meet std-doc (the onboarding)
 
-Seven short pages that teach std-doc by *being* it. A stranger (often an AI
+Twelve stops (13 pages) that teach std-doc by *being* it. A stranger (often an AI
 awareness meeting std-doc for the first time) walks the arc:
 
 > **say something → it does things → pick a voice → freeze & ship → give it a home → it was a relationship → come build**

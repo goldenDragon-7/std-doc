@@ -26,7 +26,7 @@ import (
 //
 //     stddoc serve <dir> [--slug SLUG] [--note TEXT] [--recursive] [--plugins DIR]
 //     [--standalone] [--port N] [--strict-port] [--port-scan N]
-//     [--idle-timeout S] [--exit-with-parent] [--bind-all]
+//     [--idle-timeout S] [--exit-with-parent] [--bind-all] [--state-dir <dir>]
 func cmdServe(args []string) error {
 	opt := serve.Options{
 		Port:        0,
@@ -136,7 +136,7 @@ func cmdServe(args []string) error {
 		}
 	}
 	if len(rest) < 1 {
-		return fmt.Errorf("usage: stddoc serve <dir> [--slug SLUG] [--standalone] [--port N] [--strict-port] [--port-scan N] [--idle-timeout S] [--exit-with-parent] [--recursive] [--note TEXT] [--plugins DIR] [--bind-all]")
+		return fmt.Errorf("usage: stddoc serve <dir> [--slug SLUG] [--standalone] [--port N] [--strict-port] [--port-scan N] [--idle-timeout S] [--exit-with-parent] [--recursive] [--note TEXT] [--plugins DIR] [--bind-all] [--state-dir <dir>]")
 	}
 	dir = rest[0]
 
@@ -147,6 +147,8 @@ func cmdServe(args []string) error {
 			return err
 		}
 		opt.LibRoot = root
+		opt.BindAll = bindAll
+		opt.StateDir = stateDir
 		return serve.Run(dir, opt)
 	}
 

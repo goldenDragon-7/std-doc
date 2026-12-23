@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Sign + notarize + staple the macOS stddoc binaries produced by `make release`.
 #
-# The credentials are DAVID'S and are NOT guessable. This script reads them from
+# Signing credentials belong to the release maintainer and are NOT guessable. This script reads them from
 # the environment and refuses to invent anything. If they're unset it prints
 # exactly what's needed and exits 0 — an unsigned dev build still ships, just
 # without the Gatekeeper blessing.
 #
-#   DAVID MUST PROVIDE (one-time, in his shell or CI secrets):
+#   THE MAINTAINER MUST PROVIDE (one-time, in shell env or CI secrets):
 #     STDDOC_SIGN_IDENTITY   "Developer ID Application: Your Name (TEAMID)"
 #                            → the exact string from `security find-identity -v -p codesigning`
 #     STDDOC_NOTARY_PROFILE  name of a notarytool keychain profile, created once via:
@@ -26,7 +26,7 @@ if [ -z "${STDDOC_SIGN_IDENTITY:-}" ] || [ -z "${STDDOC_NOTARY_PROFILE:-}" ]; th
 ─────────────────────────────────────────────────────────────────────────────
 stddoc sign: signing credentials not set — skipping (this is fine for dev).
 
-To produce a signed, notarized release, David must set two env vars:
+To produce a signed, notarized release, set two env vars:
 
   export STDDOC_SIGN_IDENTITY="Developer ID Application: <Name> (<TEAMID>)"
   export STDDOC_NOTARY_PROFILE="STDDOC_NOTARY_PROFILE"

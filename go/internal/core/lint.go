@@ -32,8 +32,8 @@ import (
 
 var slugShapeRe = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
-// evidenceBuiltin is the kingdom's canonical evidence vocabulary (the ANSI
-// Knight's five levels), a SUPERSET of the original three so every existing doc
+// evidenceBuiltin is the canonical evidence vocabulary (six standard
+// confidence levels), a SUPERSET of the original three so every existing doc
 // stays valid. A doc that grades on its own scale declares `evidence_levels`
 // (a list of strings) at the root; effectiveEvidence merges the two. This
 // closes the 2026-08-12 CARRIED-4 finding: the set was locked at three with no

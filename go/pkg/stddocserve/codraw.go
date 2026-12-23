@@ -287,7 +287,15 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 				return
 			}
 			body := []byte(strings.ReplaceAll(string(raw), `"/vendor/`, `"`+h.basePrefix+`/vendor/`))
+			if !h.cfg.DisableSandbox {
+				body = InjectSandboxBridgeHTML(body, h.basePrefix, m.Slug, h.SlugToken(m.Slug), false)
+			}
 			h.commonHeaders(w, r)
+			if !h.cfg.DisableSandbox {
+				SetSandboxHeaders(w.Header())
+			} else {
+				SetBaseSecurityHeaders(w.Header())
+			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.Header().Set("ETag", computeETag(body))
 			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(body)))
@@ -297,7 +305,7 @@ func (h *Host) handleBoard(w http.ResponseWriter, r *http.Request, m *Mount, res
 			}
 			return
 		}
-		h.serveStaticFile(w, r, codrawRoot, rel, false, "", true)
+		h.serveStaticFile(w, r, codrawRoot, rel, false, m.Slug, true)
 		return
 
 	default:

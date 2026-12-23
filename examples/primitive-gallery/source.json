@@ -416,7 +416,7 @@
         },
         {
           "type": "showcase",
-          "label": "LIVE RENDER — with owner (lane identity, GAPS.md gap #8)",
+          "label": "LIVE RENDER — with owner (lane identity)",
           "content": [
             {
               "type": "cardgrid",
@@ -629,7 +629,7 @@
               "variant": "hairline",
               "kind": "frozen",
               "lead": "01 Personality",
-              "body": "Frozen at LOAD_BEARING — the temperature-accented panel (GAPS.md gap #6)."
+              "body": "Frozen at LOAD_BEARING — the temperature-accented panel."
             }
           ]
         },
@@ -650,7 +650,7 @@
         },
         {
           "type": "prose",
-          "text": "With `kind` (palette-validated, GAPS.md gap #6):"
+          "text": "With `kind` (palette-validated):"
         },
         {
           "type": "code",
@@ -778,8 +778,8 @@
             {
               "type": "decisionmatrix",
               "columns": [
-                "build1",
-                "build2"
+                "staging",
+                "prod"
               ],
               "rows": [
                 {
@@ -810,7 +810,7 @@
           "spans": [
             {
               "cls": "plain",
-              "text": "{\n  \"type\": \"decisionmatrix\",\n  \"columns\": [\n    \"build1\",\n    \"build2\"\n  ],\n  \"rows\": [\n    {\n      \"label\": \"gateway\",\n      \"cells\": [\n        {\n          \"verdict\": \"have\",\n          \"text\": \"yes\"\n        },\n        {\n          \"verdict\": \"miss\",\n          \"text\": \"no\"\n        }\n      ]\n    }\n  ]\n}"
+              "text": "{\n  \"type\": \"decisionmatrix\",\n  \"columns\": [\n    \"staging\",\n    \"prod\"\n  ],\n  \"rows\": [\n    {\n      \"label\": \"gateway\",\n      \"cells\": [\n        {\n          \"verdict\": \"have\",\n          \"text\": \"yes\"\n        },\n        {\n          \"verdict\": \"miss\",\n          \"text\": \"no\"\n        }\n      ]\n    }\n  ]\n}"
             }
           ]
         }
@@ -973,8 +973,8 @@
             {
               "type": "statusboard",
               "columns": [
-                "build1",
-                "build2"
+                "staging",
+                "prod"
               ],
               "groups": [
                 {
@@ -1008,7 +1008,7 @@
           "spans": [
             {
               "cls": "plain",
-              "text": "{\n  \"type\": \"statusboard\",\n  \"columns\": [\n    \"build1\",\n    \"build2\"\n  ],\n  \"groups\": [\n    {\n      \"label\": \"Core\",\n      \"rows\": [\n        {\n          \"label\": \"gateway\",\n          \"cells\": [\n            {\n              \"status\": \"LIVE\"\n            },\n            {\n              \"status\": \"DEBT\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}"
+              "text": "{\n  \"type\": \"statusboard\",\n  \"columns\": [\n    \"staging\",\n    \"prod\"\n  ],\n  \"groups\": [\n    {\n      \"label\": \"Core\",\n      \"rows\": [\n        {\n          \"label\": \"gateway\",\n          \"cells\": [\n            {\n              \"status\": \"LIVE\"\n            },\n            {\n              \"status\": \"DEBT\"\n            }\n          ]\n        }\n      ]\n    }\n  ]\n}"
             }
           ]
         }
@@ -2054,7 +2054,7 @@
         },
         {
           "type": "prose",
-          "text": "Rebuilt from a real corpus document (LEO_ARCHITECTURE.html). One shape behind seven class names — stat, stats, stats-bar, stat-val, stat-lbl, stat-label, stat-num — across 45 of 73 documents."
+          "text": "Rebuilt from a real architecture document. One shape behind seven class names — stat, stats, stats-bar, stat-val, stat-lbl, stat-label, stat-num — across 45 of 73 documents."
         },
         {
           "type": "prose",
@@ -2631,7 +2631,7 @@
               "type": "pattern-header",
               "era": "Rebuild Era · 2026",
               "title": "The Seven Planes",
-              "desc": "How the kingdom's architecture divides into seven independently-evolving planes."
+              "desc": "How the platform architecture divides into seven independently-evolving planes."
             }
           ]
         },

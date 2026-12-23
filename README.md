@@ -44,7 +44,7 @@ frozen doc reaches out to nothing.
 Clone this repo into your Claude skills directory and build the binary once:
 
 ```bash
-git clone <this-repo> ~/.claude/skills/std-doc
+git clone https://github.com/goldenDragon-7/std-doc.git ~/.claude/skills/std-doc
 cd ~/.claude/skills/std-doc && make build      # builds the stddoc binary (needs Go)
 ```
 
@@ -70,7 +70,8 @@ unsigned. Clear the quarantine flag once and it runs normally:
 
 ```bash
 # point it at the extracted folder — clears the binary AND stddoc-lib/
-xattr -dr com.apple.quarantine ./stddoc-darwin-arm64/
+xattr -dr com.apple.quarantine ./stddoc-darwin-arm64/   # Apple Silicon
+xattr -dr com.apple.quarantine ./stddoc-darwin-amd64/   # Intel Mac
 ```
 
 Or, in Finder: right-click `stddoc` → **Open** → **Open** (you only confirm once).
@@ -101,7 +102,7 @@ New here? Just say *"introduce yourself"* — it'll open with **Meet std-doc**.
 ### v0.18.0
 
 - **Feedback History UX (`YOU` Timestamps & Immediate Out-for-Feedback Zone):** Both `YOU` and `REPLY` rows display consistent local `YYYY-MM-DD HH:MM:SS` `<time>` timestamps (retroactively backfilling existing `history.json` entries from `/api/v1/inbox/<slug>`, standalone `inbox.jsonl`, or comment ID epoch). Clicking Submit immediately moves queued comments to an amber **Out for feedback** section at the top of History above an `ANSWERED HISTORY` divider (with History tab badge, multi-batch accumulation, partial-reply graduation, and reload persistence). Includes mobile 375px panel fit, per-document style-lock scoping, pager `--accent` preservation, and standalone/frozen `theme-switcher` CSS.
-- **7-Pillar Pre-Alpha Adversarial Harness (`make test-pillars`, `make test-feedback-ux`):** Parallel 7-pillar suite (`62` checks across cleanroom packaging, overlay/lifecycle/presence, security/sanitizer/CORS/freeze-gate, dynamic CLI surface, 14×9 layout/voice & D2/search/fuzz, live-Chrome UX/mobile/controls/tour, and 60-POST concurrency/Slowloris/FIFO chaos) with a strict `0/1/2/3` exit contract, JSON scorecard, detector-level `--selftest` positive controls, and a zero-orphan test registry gate (`scripts/check-tests-wired.sh`).
+- **7-Pillar Pre-Alpha Adversarial Harness (`make test-pillars`, `make test-feedback-ux`):** Parallel 7-pillar suite (`62` checks across cleanroom packaging, overlay/lifecycle/presence, security/sanitizer/CORS/freeze-gate, dynamic CLI surface, 14×9 layout/voice & D2/search/fuzz, live-Chrome UX/mobile/controls/tour, and 60-POST concurrency/Slowloris/FIFO chaos) with a strict `0/1/2/3` exit contract, JSON scorecard, and detector-level `--selftest` positive controls (requires Node 18+ and Chrome / `CHROME_BIN` for browser harnesses).
 - **Security, Server, Freeze & CLI Hardening (49 Verified Fixes):** Loopback/same-host CORS + `403` foreign-write blocking, `EvalSymlinks` confinement & `Recursive=false` enforcement, `--no-lint` slug path-traversal refusal, SVG/canvas/CSS hex-escape & comment sanitization, `onclick` attribute-breakout elimination, `safe_src`/`safe_href`/`action`/`palette` validation, HTML5 tokenizer + CSS escape/comment freeze gate, truthful `watcher.json` presence, `Dir`+`StateDir` `history.json` overlay merging & corrupt-state recovery, mutex+atomic `inbox.jsonl` writes + atomic `graduate`, `413` body limits & `5s` `ReadHeaderTimeout` (Slowloris), SSE CR/LF rejection, strong `ETag` sub-second reload, mounted-slug `stddoc graduate`, `15/15` CLI subcommand parity & unknown-flag refusal, local vendored `svg-pan-zoom` serving, and `freeze` nested subdir HTML + local asset preservation.
 
 ### v0.17.0 & Earlier Highlights
@@ -141,7 +142,7 @@ Mounted document directories are **never written to** by default — feedback (`
 
 Multiplayer Edition layers signed peer-to-peer collaboration over `go/pkg/stddocserve` using an embedding P2P host gateway (which mounts the host at `/stddoc/` and exposes `/stddoc/api/v1/mp/*` and the `stddoc__share` / `stddoc__join` / `stddoc__members` MCP tools):
 
-1. **Mount on the host:** `stddoc serve ./published --slug design-review` (auto-discovers the live host via `STDDOC_HOST_URL` → `~/.config/stddoc/cf-serve.json` → `~/.config/stddoc/daemon.json`) or `stddoc__mount`.
+1. **Mount on the host:** `stddoc serve ./published --slug design-review` (auto-discovers a live host via `STDDOC_HOST_URL`, an embedding host-gateway discovery file, or `~/.config/stddoc/daemon.json`) or `stddoc__mount`.
 2. **Mint an expiring Ed25519 invite:** Call `stddoc__share` or `POST /stddoc/api/v1/mp/share` with `{"slug":"design-review","role":"commenter","ttl_hours":24,"max_uses":5}` to receive a single-doc `stddoc-invite:...` link (default TTL 24h, max 7 days, 1–64 uses enforced host-side).
 3. **Join on a peer host:** Call `stddoc__join` or `POST /stddoc/api/v1/mp/join` with `{"invite":"stddoc-invite:...","name":"maya"}`. The peer verifies the host-signed capability, proves invite possession without sending the invite secret over the relay, pulls the document snapshot (automatically chunked above 40 KiB), and mounts a local browser mirror at `http://127.0.0.1:<port>/stddoc/d/<slug>/`.
 4. **Collaborate live:** Browser comments trigger `Host.OnFeedback`, sign and replicate over the relay, and push SSE `reload`/`feedback` and `presence` updates (`GET/POST /stddoc/api/v1/mp/presence`) straight into connected tabs and `presence-bar` strips.
@@ -163,7 +164,7 @@ Walk through the full worked guide (including HTTP payloads, Go embedding, and s
 
 ## License
 
-MIT — see `LICENSE`.
+MIT — see [LICENSE](LICENSE), [NOTICE](NOTICE), and `THIRD_PARTY_NOTICES.md` (included in release packages when applicable).
 
 ---
 

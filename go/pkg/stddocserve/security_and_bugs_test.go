@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -320,6 +321,8 @@ func TestB7_CORSAndCrossOriginMountProtection(t *testing.T) {
 	}
 	ts := httptest.NewServer(h.Handler())
 	defer ts.Close()
+	tsURL, _ := url.Parse(ts.URL)
+	tsPort := tsURL.Port()
 
 	doReq := func(method, path, origin, hostHeader, body string) *http.Response {
 		t.Helper()
@@ -354,16 +357,14 @@ func TestB7_CORSAndCrossOriginMountProtection(t *testing.T) {
 		t.Fatalf("no-origin GET must not emit ACAO, got %q", acao)
 	}
 
-	// 2. Allowed loopback & same-host origins echo exact origin + Vary: Origin (never "*").
+	// 2. Allowed same-port loopback origins echo exact origin + Vary: Origin (never "*").
 	allowedCases := []struct {
 		origin string
 		host   string
 	}{
-		{"http://127.0.0.1:5173", ""},
-		{"https://127.0.0.1", ""},
-		{"http://localhost:3000", ""},
-		{"http://[::1]:9906", ""},
-		{"https://my-doc-host.ts.net:9906", "my-doc-host.ts.net:9906"},
+		{"http://127.0.0.1:" + tsPort, ""},
+		{"http://localhost:" + tsPort, ""},
+		{"http://[::1]:" + tsPort, ""},
 	}
 	for _, tc := range allowedCases {
 		resp := doReq(http.MethodGet, "/api/v1/mounts", tc.origin, tc.host, "")
@@ -388,6 +389,28 @@ func TestB7_CORSAndCrossOriginMountProtection(t *testing.T) {
 		}
 	}
 
+	// Same-host tailnet origin succeeds when BindAll=true (non-loopback mode).
+	hBindAll, err := NewHost(Config{StateRoot: t.TempDir(), LibDir: makeFakeLibDir(t), BindAll: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hBindAll.Mount(MountOptions{Dir: dir, Slug: "cors-doc"}); err != nil {
+		t.Fatal(err)
+	}
+	tsBindAll := httptest.NewServer(hBindAll.Handler())
+	defer tsBindAll.Close()
+	baReq, _ := http.NewRequest(http.MethodGet, tsBindAll.URL+"/api/v1/mounts", nil)
+	baReq.Host = "my-doc-host.ts.net:9906"
+	baReq.Header.Set("Origin", "https://my-doc-host.ts.net:9906")
+	baResp, err := http.DefaultClient.Do(baReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baResp.Body.Close()
+	if baResp.StatusCode != http.StatusOK || baResp.Header.Get("Access-Control-Allow-Origin") != "https://my-doc-host.ts.net:9906" {
+		t.Fatalf("BindAll same-host GET status=%d ACAO=%q", baResp.StatusCode, baResp.Header.Get("Access-Control-Allow-Origin"))
+	}
+
 	// 3. SSE endpoints also must NOT emit "*" and must echo/omit per applyCORS.
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
@@ -403,21 +426,23 @@ func TestB7_CORSAndCrossOriginMountProtection(t *testing.T) {
 	}
 
 	sseReqAll, _ := http.NewRequestWithContext(ctx, http.MethodGet, ts.URL+"/api/v1/events", nil)
-	sseReqAll.Header.Set("Origin", "http://localhost:8080")
+	sseReqAll.Header.Set("Origin", "http://localhost:"+tsPort)
 	sseAllResp, err := http.DefaultClient.Do(sseReqAll)
 	if err != nil {
 		t.Fatal(err)
 	}
 	sseAllResp.Body.Close()
-	if acao := sseAllResp.Header.Get("Access-Control-Allow-Origin"); acao != "http://localhost:8080" {
+	if acao := sseAllResp.Header.Get("Access-Control-Allow-Origin"); acao != "http://localhost:"+tsPort {
 		t.Fatalf("SSE /api/v1/events allowed origin ACAO=%q", acao)
 	}
 
-	// 4. Disallowed origins: no ACAO on GET, 403 on OPTIONS and all mutating methods.
+	// 4. Disallowed origins (including cross-port loopback): no ACAO on GET, 403 on OPTIONS and all mutating methods.
 	disallowed := []string{
 		"https://evil.example",
 		"http://evil.localhost.example",
 		"http://127.0.0.1.evil.example",
+		"http://localhost:5173",
+		"https://127.0.0.1:" + tsPort,
 		"null",
 	}
 	for _, badOrigin := range disallowed {

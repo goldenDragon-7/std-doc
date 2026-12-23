@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -226,6 +227,23 @@ func TestServeAutoDiscoversCFServeWithZeroDaemonSpawns(t *testing.T) {
 	}
 }
 
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
+
 func TestServeStandaloneLegacyCompat(t *testing.T) {
 	bin, libRoot := buildTestStddocBin(t)
 	cfgDir := t.TempDir()
@@ -236,7 +254,7 @@ func TestServeStandaloneLegacyCompat(t *testing.T) {
 		"STDDOC_CONFIG_DIR="+cfgDir,
 		"STDDOC_LIB="+libRoot,
 	)
-	var buf bytes.Buffer
+	var buf syncBuffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
 	if err := cmd.Start(); err != nil {
@@ -265,8 +283,26 @@ func TestServeStandaloneLegacyCompat(t *testing.T) {
 	if !ok {
 		t.Fatalf("standalone server did not answer /info:\n%s", buf.String())
 	}
+	if !strings.Contains(buf.String(), "127.0.0.1:34610") {
+		t.Fatalf("expected standalone startup log to report 127.0.0.1:34610 loopback bind, got:\n%s", buf.String())
+	}
 	// Prove standalone did NOT create daemon.json.
 	if _, err := os.Stat(filepath.Join(cfgDir, "daemon.json")); !os.IsNotExist(err) {
 		t.Fatalf("standalone mode should not create daemon.json")
+	}
+}
+
+func TestCLI_HelpExitsZero(t *testing.T) {
+	bin, libRoot := buildTestStddocBin(t)
+	for _, arg := range []string{"help", "--help", "-h"} {
+		cmd := exec.Command(bin, arg)
+		cmd.Env = append(os.Environ(), "STDDOC_LIB="+libRoot)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("stddoc %s failed: %v\n%s", arg, err, string(out))
+		}
+		if !strings.Contains(string(out), "Usage:") || !strings.Contains(string(out), "--bind-all") {
+			t.Fatalf("stddoc %s unexpected output:\n%s", arg, string(out))
+		}
 	}
 }

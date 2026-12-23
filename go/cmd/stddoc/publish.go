@@ -132,7 +132,7 @@ func cmdPublish(args []string) error {
 		if lerr != nil {
 			return lerr
 		}
-		// C1 — the authored-vs-rendered gate (gitea #11/#12, redirects #13).
+		// C1 — the authored-vs-rendered gate (authored vs rendered + redirects).
 		// "Renders a broken page silently" is exactly what the comment above
 		// promised to prevent, and exactly what shipped anyway: core.Lint only
 		// typechecks the JSON. This pass asks whether the READER got what the

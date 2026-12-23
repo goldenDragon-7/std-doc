@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Go acceptance gate: build stddoc, then diff its publish output against the
 # language-neutral goldens the Python reference already seeded on disk.
-# Green = empty diff on all cases. See prd/go-build/build-plan.md §0.
+# Green = empty diff on all cases.
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -54,7 +54,8 @@ for dir in "$CASES"/*/; do
   # the real publish command and asserts the attribute is present.
   for f in "$out"/*.html; do
     [ -f "$f" ] || continue
-    LC_ALL=C sed -i '' -E 's/ data-style-default="[^"]*"//g' "$f"
+    tmp="$(mktemp)"
+    LC_ALL=C sed -E 's/ data-style-default="[^"]*"//g' "$f" > "$tmp" && mv "$tmp" "$f"
   done
 
   if diff -r "${DIFF_X[@]}" "$out" "$expected" >/dev/null 2>&1; then

@@ -2,6 +2,17 @@
 
 All notable changes to **std-doc** are documented in this file.
 
+## [v0.18.3] — 2026-12-25
+
+### Signed & Notarized macOS Releases
+- **Developer ID Signed & Apple-Notarized macOS Binaries:** Pre-built `stddoc-darwin-arm64.tar.gz` and `stddoc-darwin-amd64.tar.gz` binaries are now signed with hardened runtime and secure timestamp and notarized by Apple, removing the previous first-run Gatekeeper quarantine workaround and documenting `shasum -a 256 -c SHA256SUMS.txt` verification in `README.md`.
+
+### Multispecies Agent Docs & CI Reliability
+- **Agent-Agnostic & Multispecies Docs (`README.md`, `SKILL.md`, `setup.sh`):** Updated installation and workflow documentation for Claude Code, Gemini CLI / Antigravity, OpenAI Codex, Grok, Cursor, GitHub Copilot, and standalone CLI (`STANDALONE.md`), aligned presence prose with `feedback.js` (`agent watching`), and documented cross-agent reactive `inbox.jsonl` watching.
+- **CI `flintbake_test.go` PATH Fix:** Preserved system `PATH` (falling back to `/bin:/usr/bin`) and enabled `set -e` in `installFakeNode` so fake `node` test wrappers reliably resolve `sleep` and `cat` on both `ubuntu-latest` and `macos-latest` runners.
+
+---
+
 ## [v0.18.2] — 2026-12-22
 
 ### Security & Sandbox Parity

@@ -64,20 +64,17 @@ Prefer not to build from source? Download a release tarball from
 `stddoc` binary plus its `stddoc-lib/`, for macOS (Apple Silicon / Intel), Linux,
 and Windows.
 
-**macOS first run — the binaries are not yet code-signed.** If you download via a
-browser, macOS quarantines the file and Gatekeeper will block it with a *"cannot
-be opened / malware"* warning on first launch. It's not malware — it's just
-unsigned. Clear the quarantine flag once and it runs normally:
+**macOS releases are Developer ID signed and Apple-notarized.** Both pre-built
+macOS tarballs (`stddoc-darwin-arm64.tar.gz` and `stddoc-darwin-amd64.tar.gz`)
+are signed with hardened runtime and notarized by Apple — no Gatekeeper
+quarantine workaround is needed on first run.
+
+To verify your download against the published checksums (attached to each
+release as `SHA256SUMS.txt`):
 
 ```bash
-# point it at the extracted folder — clears the binary AND stddoc-lib/
-xattr -dr com.apple.quarantine ./stddoc-darwin-arm64/   # Apple Silicon
-xattr -dr com.apple.quarantine ./stddoc-darwin-amd64/   # Intel Mac
+shasum -a 256 -c SHA256SUMS.txt
 ```
-
-Or, in Finder: right-click `stddoc` → **Open** → **Open** (you only confirm once).
-Linux and Windows builds have no such prompt. *(Signed builds are coming; until
-then, this one-time step is expected.)*
 
 ### 2. Wire `SKILL.md` into your coding agent
 
@@ -126,6 +123,12 @@ Driving `stddoc` directly from your terminal without an agent? Start with
 ---
 
 ## What's new
+
+### v0.18.3
+
+- **Developer ID Signed & Apple-Notarized macOS Releases:** Pre-built `darwin-arm64` and `darwin-amd64` binaries are now Developer ID signed (hardened runtime + secure timestamp) and Apple-notarized — zero Gatekeeper quarantine workaround needed on first run, with post-sign `SHA256SUMS.txt` verification.
+- **Agent-Agnostic & Multispecies Setup Docs:** Universal binary installation and side-by-side Agent Skills setup across Claude Code, Gemini CLI / Antigravity, OpenAI Codex, Grok, Cursor, GitHub Copilot, and standalone CLI (`STANDALONE.md`), plus cross-agent reactive `inbox.jsonl` watching guidance.
+- **Cross-Platform CI Fix (`flintbake_test.go`):** Preserved system `PATH` and added `set -e` in the fake `node` test wrapper so `TestRenderer_Timeout` passes reliably on both `ubuntu-latest` and `macos-latest`.
 
 ### v0.18.1
 

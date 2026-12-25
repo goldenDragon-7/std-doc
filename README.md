@@ -20,7 +20,10 @@ freeze-clean SVG, no Node in sight. Honest map, not a tidy one: pure-Go in-proce
 (D2) for structure; an optional JS bake (Mermaid, live Flint) when you want it;
 and a no-toolchain embed for the 34-chart quantitative family either way.
 
-You download it, point it at a folder of pages, and it serves them live.
+You download it, point it at a folder of pages, and it serves them live — driven
+by any coding agent (Claude Code, Gemini CLI / Antigravity, Codex, Grok, Cursor,
+GitHub Copilot) via the open Agent Skills format, or directly from the command
+line.
 
 ---
 
@@ -41,22 +44,20 @@ frozen doc reaches out to nothing.
 
 ## Install
 
-Clone this repo into your Claude skills directory and build the binary once:
+std-doc is agent-agnostic: one static Go binary plus a self-contained `SKILL.md`.
+Install the binary once, then wire the skill into whichever coding agent(s) you
+use — or drive the CLI directly with no agent at all ([`STANDALONE.md`](STANDALONE.md)).
+
+### 1. Get the `stddoc` binary
+
+**Option A — Clone and build from source (needs Go):**
 
 ```bash
-git clone https://github.com/goldenDragon-7/std-doc.git ~/.claude/skills/std-doc
-cd ~/.claude/skills/std-doc && make build      # builds the stddoc binary (needs Go)
+git clone https://github.com/goldenDragon-7/std-doc.git ~/src/std-doc
+cd ~/src/std-doc && make build      # builds ./go/stddoc alongside ./go/stddoc-lib/
 ```
 
-Then just talk to Claude: **`/std-doc`**, *"write a living document"*, or *"turn
-this into a doc I can talk to."* `SKILL.md` carries the trigger phrases and the
-four moves; Claude drives the `stddoc` binary for you.
-
-**First time?** Say **`/std-doc` and ask it to introduce you** (or *"give me the
-tour"*) — it'll walk you through **Meet std-doc** (the onboarding) in `style-interview/`,
-the warmest way to meet what a living document is.
-
-### Or grab a pre-built binary
+**Option B — Grab a pre-built release tarball:**
 
 Prefer not to build from source? Download a release tarball from
 [Releases](https://github.com/goldenDragon-7/std-doc/releases/latest) — a single
@@ -78,17 +79,49 @@ Or, in Finder: right-click `stddoc` → **Open** → **Open** (you only confirm 
 Linux and Windows builds have no such prompt. *(Signed builds are coming; until
 then, this one-time step is expected.)*
 
+### 2. Wire `SKILL.md` into your coding agent
+
+Clone or symlink this repo into your agent's skills directory (if you use more
+than one agent, build once and symlink the same checkout into each):
+
+| Agent / Environment | Skill Path | Notes |
+|---|---|---|
+| **Claude Code** | `~/.claude/skills/std-doc` | Global user skill (or `.claude/skills/std-doc` per repo) |
+| **Gemini CLI / Antigravity** | `~/.gemini/skills/std-doc` or `.agents/skills/std-doc` | Supports both user-level `~/.gemini/skills/` and open `.agents/skills/` |
+| **OpenAI Codex** | `~/.codex/skills/std-doc` or `.agents/skills/std-doc` | Standard `SKILL.md` discovery |
+| **Grok / Cursor / GitHub Copilot** | `.agents/skills/std-doc` | Open Agent Skills layout, or point your agent instructions at `SKILL.md` |
+| **Standalone CLI (no agent)** | Any directory on `PATH` | Follow [`STANDALONE.md`](STANDALONE.md) |
+
+```bash
+# Example: symlink one built checkout into whichever agent(s) you use
+mkdir -p ~/.claude/skills && ln -s ~/src/std-doc ~/.claude/skills/std-doc   # Claude Code
+mkdir -p ~/.gemini/skills && ln -s ~/src/std-doc ~/.gemini/skills/std-doc   # Gemini CLI / Antigravity
+mkdir -p ~/.codex/skills  && ln -s ~/src/std-doc ~/.codex/skills/std-doc    # Codex
+mkdir -p .agents/skills   && ln -s ~/src/std-doc .agents/skills/std-doc     # Agent Skills (Grok, Cursor, Copilot, multi-agent repos)
+```
+
+Then just talk to your coding agent: **`/std-doc`**, *"write a living document"*,
+or *"turn this into a doc I can talk to."* `SKILL.md` carries the trigger phrases
+and the four moves; your agent drives the `stddoc` binary for you.
+
+**First time?** Say **`/std-doc` and ask it to introduce you** (or *"give me the
+tour"*) — it'll walk you through **Meet std-doc** (the onboarding) in `style-interview/`,
+the warmest way to meet what a living document is.
+
 ---
 
 ## The 60-second first run
 
-In Claude, say **`/std-doc`** (or *"turn this into a doc I can talk to"*). Claude
-writes the doc, publishes it, serves it, hands you a `http://127.0.0.1:33333/…`
-URL, and watches the inbox. **Select any sentence and leave a comment** — Claude
-edits the doc and it reloads, walking you through exactly what changed. That loop
-— comment → edit → reload-with-walkthrough — *is* std-doc.
+In your coding agent, say **`/std-doc`** (or *"turn this into a doc I can talk
+to"*). Your agent writes the doc, publishes it, serves it, hands you a
+`http://127.0.0.1:33333/…` URL, and watches the inbox. **Select any sentence and
+leave a comment** — your agent edits the doc and it reloads, walking you through
+exactly what changed. That loop — comment → edit → reload-with-walkthrough — *is*
+std-doc.
 
 New here? Just say *"introduce yourself"* — it'll open with **Meet std-doc**.
+Driving `stddoc` directly from your terminal without an agent? Start with
+[`STANDALONE.md`](STANDALONE.md).
 
 ---
 
@@ -156,7 +189,8 @@ Walk through the full worked guide (including HTTP payloads, Go embedding, and s
 
 - **`style-interview/`** — the onboarding tutorial. Twelve short pages that teach the
   voice, modern primitives, drop-in JSON templates, co-drawing, and Multiplayer by *being* the thing they describe. Start here; it's the warmest door.
-- **`SKILL.md`** — the full how-to: the four moves, CLI commands, styles, single-host daemon, and Multiplayer workflow.
+- **`SKILL.md`** — the full how-to: the four moves, CLI commands, cross-agent inbox watching, styles, single-host daemon, and Multiplayer workflow.
+- **`STANDALONE.md`** — CLI-only quickstart and command reference for driving `stddoc` directly from a terminal with no AI agent required.
 - **`self-doc/`** — std-doc documented as a std-doc. It self-hosts; read it served.
 - **`examples/`** — worked, runnable docs: **`visual-dictionary`** (interactive walkthrough, 8 tabbed chapters for 98 primitives, 11 JSON layout template examples `ex-*.html` exercising 11/11 layouts and 98/98 primitives in the wild, and live 9-style switcher), `hello-living-doc`, `structured-controls`, `data-derived-example`, `primitive-gallery`, `layer2-templates` (backward-compatible `page_templates.json` content-slot recipes), and `multiplayer-quickstart` (single-host daemon + Multiplayer Edition guide).
 

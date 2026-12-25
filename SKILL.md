@@ -12,9 +12,11 @@ lands in a local inbox; you (the agent) read it, edit the page in place, and the
 page reloads and walks them through exactly what changed. No chat round-trip —
 the document *is* the conversation.
 
-This skill is self-contained and MIT-licensed. It depends on nothing but the
-single `stddoc` Go binary (one static executable, no runtime) and a browser.
-Everything it needs is in this directory.
+This skill is self-contained, agent-agnostic, and MIT-licensed (compatible with
+Claude Code, Gemini CLI / Antigravity, Codex, Grok, Cursor, GitHub Copilot, and
+any tool supporting the open Agent Skills `SKILL.md` format). It depends on
+nothing but the single `stddoc` Go binary (one static executable, no runtime) and
+a browser. Everything it needs is in this directory.
 
 ## When to invoke
 
@@ -93,7 +95,10 @@ print-inspired light), `obsidian-signal` (deep dark slate), and `studio-slate`
 Precedence: **`--style` flag › `STDDOC_STYLE` env › `techno-dark`** —
 so a reader can set `STDDOC_STYLE=nordic-frost` once for a persistent default. And if
 they ever say *"make `<style>` my default,"* **record it as a one-line note in
-their `~/.claude/CLAUDE.md`** (e.g. `Default std-doc style: nordic-frost`) and honor it
+their user or agent instructions file** (e.g. `Default std-doc style: nordic-frost`
+in `~/.claude/CLAUDE.md`, `~/.gemini/GEMINI.md`, `~/.codex/AGENTS.md`, or your
+agent's persistent preferences file — or export `STDDOC_STYLE=<style>` in their
+shell profile) and honor it
 on every publish thereafter. That note is where a per-reader preference lives —
 the skill has no other persistent state.
 
@@ -187,8 +192,12 @@ select-to-comment, polls `history.json`, auto-reloads on a new batch.
 One command launches an isolated per-folder server (inject + serve + heartbeat):
 
 ```bash
-~/.claude/skills/std-doc/setup.sh <your-doc-dir> [port]   # wraps `stddoc serve --standalone`
+<skill-dir>/setup.sh <your-doc-dir> [port]   # wraps `stddoc serve --standalone`
 ```
+
+*(Where `<skill-dir>` is wherever you installed std-doc — e.g. `~/.claude/skills/std-doc`,
+`~/.gemini/skills/std-doc`, `~/.codex/skills/std-doc`, `.agents/skills/std-doc`, or
+a local checkout.)*
 
 It injects, picks a free port (33333+), and prints the `http://127.0.0.1:…`
 URL and `<your-doc-dir>/feedback/inbox.jsonl` path. The server **keeps
@@ -224,28 +233,44 @@ a log. So concurrent docs never stomp each other on 33333/33334. Pass `--strict-
 fail instead of advancing (when you need an exact port); `--port-scan N` bounds
 how far it climbs (default 50).
 
-Then **arm a persistent Monitor** on the inbox — this is the load-bearing step;
+Then **arm a reactive watcher** on the inbox — this is the load-bearing step;
 without it you are just collecting comments nobody reads. `stddoc serve` reports
 truthful presence via `feedback/watcher.json` (`idle` / `ts: 0` when no watcher
-heartbeat is running, or a live heartbeat when `--note "<your session>"` is
-active) and serves strong `ETag` headers so edits trigger sub-second client
-reloads — so you only need a Monitor that streams each new inbox line:
+heartbeat is running, or a live heartbeat when `--note "<your session>"` or
+`--standalone` is active) and serves strong `ETag` headers so edits trigger
+sub-second client reloads — so you only need a non-polling watcher that wakes
+your agent whenever a new line lands in `inbox.jsonl`:
 
-```
-Monitor (persistent, long timeout) on:
-  tail -n 0 -F <state_dir>/feedback/inbox.jsonl | grep --line-buffered .
-```
+- **Claude Code (`Monitor` tool — persistent stream):**
+  ```text
+  Monitor (persistent, long timeout) on:
+    tail -n 0 -F <state_dir>/feedback/inbox.jsonl | grep --line-buffered .
+  ```
+- **Gemini CLI / Antigravity, Codex, Grok, Cursor, Copilot, or any background-task agent (one-shot reactive wake — re-arm after replying):**
+  ```zsh
+  # zsh (macOS default) — exits immediately on the first new line with zero orphan tail:
+  coproc tail -n 0 -F "<state_dir>/feedback/inbox.jsonl" 2>/dev/null; tp=$!; IFS= read -r -p line; kill "$tp" 2>/dev/null; wait "$tp" 2>/dev/null; printf '%s\n' "$line"
+  ```
+  ```bash
+  # bash 4+ (Linux / Homebrew bash):
+  coproc INBOX { tail -n 0 -F "<state_dir>/feedback/inbox.jsonl" 2>/dev/null; }; IFS= read -r line <&"${INBOX[0]}"; kill "$INBOX_PID" 2>/dev/null; wait "$INBOX_PID" 2>/dev/null; printf '%s\n' "$line"
+  ```
+  Or use your agent's native streaming background-command / file-watcher tool on
+  `tail -n 0 -F "<state_dir>/feedback/inbox.jsonl" | grep --line-buffered .`.
+  *(Avoid `tail -n 0 -F … | head -n 1` for one-shot wakes on macOS/BSD: `tail`
+  does not receive `SIGPIPE` until a second write arrives, so line 1 hangs. The
+  `coproc` pattern above exits cleanly on line 1.)*
 
 Use the exact **`[stddoc] inbox:` `<state_dir>/feedback/inbox.jsonl`** path printed by `stddoc serve` for mounted docs (for example, `~/.config/stddoc/state/<slug>/feedback/inbox.jsonl`, or the embedding host-gateway's configured state directory); only `--standalone` (and `setup.sh`) writes `<dir>/feedback/inbox.jsonl`.
 
 The heartbeat is what tells the reader's page **you're home**: a fresh beat
-shows a calm "● watching" dot and an animated "Claude is on it ✨" pulse while a
-batch is in flight — and it **suppresses the false "no session is watching this
-directory" warning** that otherwise fires when your reply just hasn't landed
-*yet*.
+lights the presence dot on the floating 💬 button and shows `"agent watching"`
+in the pending-feedback banner while a batch is in flight — and it **suppresses
+the false "Still waiting" warning** that otherwise fires when your reply just
+hasn't landed *yet*.
 
-Do not poll in a loop — let the Monitor notification arrive. Gotchas that *will*
-bite are in **`protocol/responding.md`** and below.
+Do not poll in a loop — let the inbox watcher wake you when a new line arrives.
+Gotchas that *will* bite are in **`protocol/responding.md`** and below.
 
 ### Pre-ship checklist (before you call it done)
 
@@ -271,7 +296,7 @@ bite are in **`protocol/responding.md`** and below.
 
 ### Move 4 — Respond: reply inside the page
 
-When the Monitor fires, read the full inbox entry (`cat <state_dir>/feedback/inbox.jsonl` for mounted docs, or `cat <dir>/feedback/inbox.jsonl` for `--standalone`
+When your inbox watcher fires, read the full inbox entry (`cat <state_dir>/feedback/inbox.jsonl` for mounted docs, or `cat <dir>/feedback/inbox.jsonl` for `--standalone`
 — newest line is last) for the exact ids. Each comment carries `id`, `type`,
 `quote`/`text_snippet`, `comment`, and an `anchor.cf_id` that is assigned at
 page-load and is **not** in your file — locate the spot by the **`quote` text**,
@@ -305,7 +330,8 @@ banner); `created_at` on each echoed comment is recommended so History shows the
 exact time the reader attached it (gracefully backfilled from `inbox.jsonl` if
 omitted); `anchor` must equal a `data-cf-change` you actually placed. The page
 polls `history.json`, sees the new `batch_id`, reloads (scroll preserved), and
-walks the reader to each change.
+walks the reader to each change. If you used a one-shot `coproc` watcher, re-arm
+it right away for the next comment.
 
 Promptness is the soul of it: answer the comment that's there (even a test comment
 deserves a real in-doc reply — that *is* the proof the loop works); act in the
@@ -437,7 +463,7 @@ To bring an archived doc back, re-`publish` from its versioned `source.json` and
 ## Files in this skill
 
 ```
-~/.claude/skills/std-doc/
+std-doc/                          # install in .agents/skills/std-doc, ~/.claude/skills/std-doc, ~/.gemini/skills/std-doc, etc.
 ├── SKILL.md                      # this file
 ├── LICENSE                       # MIT
 ├── setup.sh                      # inject + serve (24h touch-based lifetime, macOS-safe)

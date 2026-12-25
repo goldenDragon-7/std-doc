@@ -10,16 +10,16 @@
 # used to be three separate Python scripts:
 #   1. injects the feedback layer into every *.html in <doc-dir>
 #   2. serves the directory + the feedback inbox API (in-tree <doc-dir>/feedback/)
-#   3. writes the presence heartbeat so the page shows "Claude is
-#      on it ✨" instead of falsely going stale
+#   3. writes the presence heartbeat so the page shows "agent watching"
+#      instead of falsely going stale
 #
 # (Without --standalone, `stddoc serve <doc-dir>` mounts into the single-host
 # daemon at /d/<slug>/ with out-of-tree state; setup.sh uses --standalone for
 # the self-contained per-folder watcher flow.)
 #
 # It does NOT arm the comment-watcher in your agent session — that has to
-# happen inside the session (see protocol/responding.md). The Monitor
-# command to tail the inbox is printed at the end.
+# happen inside the session (see SKILL.md and protocol/responding.md). The
+# tail command to watch the inbox is printed at the end.
 #
 # macOS-safe: there is no `setsid` here, and none is needed. We launch the
 # server, read its real port, print the banner, and EXIT — the server is
@@ -272,11 +272,12 @@ echo ""
 echo "      http://127.0.0.1:$PORT/$FIRST_HTML"
 echo ""
 echo "  The server already writes the presence heartbeat (feedback/watcher.json)"
-echo "  every 5s, so the page shows 'Claude is on it ✨' on its own — no separate"
-echo "  watcher to run. You only need to WATCH THE INBOX in your agent session so"
-echo "  you reply when a comment lands. Arm this Monitor (persistent):"
+echo "  every 5s, so the page shows 'agent watching' on its own — no separate"
+echo "  heartbeat process to run. You only need to WATCH THE INBOX in your agent"
+echo "  session so you reply when a comment lands (Claude Monitor, coproc, or"
+echo "  agent-native file/task watcher — see SKILL.md):"
 echo ""
-echo "      tail -n0 -F $DIR/feedback/inbox.jsonl"
+echo "      tail -n 0 -F $DIR/feedback/inbox.jsonl | grep --line-buffered ."
 echo ""
 echo "  When a comment lands: edit the HTML, append a batch to"
 echo "  $DIR/feedback/history.json — the page auto-reloads.  (see protocol/responding.md)"

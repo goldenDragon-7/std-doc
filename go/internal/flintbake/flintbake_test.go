@@ -26,10 +26,14 @@ func installFakeNode(t *testing.T, body string) {
 	t.Helper()
 	binDir := t.TempDir()
 	nodePath := filepath.Join(binDir, "node")
-	if err := os.WriteFile(nodePath, []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+	if err := os.WriteFile(nodePath, []byte("#!/bin/sh\nset -e\n"+body+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PATH", binDir)
+	basePath := os.Getenv("PATH")
+	if basePath == "" {
+		basePath = "/bin:/usr/bin"
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+basePath)
 }
 
 func TestRenderer_MissingScriptError(t *testing.T) {
